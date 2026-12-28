@@ -1,6 +1,23 @@
 # Repository instructions for all coding agents
 
-Source of truth:
+## Repository layout
+
+- `apps/web`: the main TanStack Start web application
+- `apps/web/src/routes`: file-based routes and role/workspace route groups
+- `apps/web/src/modules`: domain modules; keep business logic within its domain
+- `apps/web/src/components`: shared application layouts, navigation and components
+- `apps/web/src/server`: server-only authentication, authorization, tenancy, storage and integrations
+- `apps/web/src/hooks`, `styles`, `utils`: cross-cutting frontend code
+- `apps/web/public`: static web assets
+- `packages`: shared packages only when more than one app needs them
+- `docs`: product, architecture, security and engineering source documents
+- `tests`: automated tests
+- `scripts`: repository scripts
+
+Do not create placeholder business functionality merely to fill directories. Use TanStack file-based routing conventions when adding route files. Keep server-only code out of browser imports.
+
+## Source of truth
+
 - Order of precedence: see `CLAUDE.md`
 - Requirements: `docs/requirements/PRODUCT_REQUIREMENTS.md`
 - Approved rules: `docs/APPROVED_RULES.md`

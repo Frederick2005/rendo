@@ -1,15 +1,17 @@
 # Status
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
-**Stage 1: project foundation.**
+**Stage 1: repository and application foundation.**
 
 - [x] Requirements and starter documents reviewed
-- [x] Project documents assembled
-- [x] Application scaffold (TanStack Start, strict TypeScript, Tailwind, shadcn/ui)
-- [x] Format, lint, type check, tests and build in GitHub Actions
-- [x] A fresh copy installs and runs from written steps
+- [x] Product, architecture, security and delivery documents assembled
+- [x] TanStack Start application scaffold created
+- [x] Web application organised under `apps/web`
+- [x] Route, domain-module, shared-component and server-boundary directories established
+- [x] Workspace configuration and application path aliases updated
+- [x] Format, lint, type check, tests and build configured in GitHub Actions
 
-**Next:** Stage 2, starting with the database, school separation and its tests.
+**Next:** Verify the reorganised application with the full CI pipeline, then begin Stage 2: database foundations, school separation and their security tests.
 
-Note: the repository is public for now by the founder's choice (28 December 2026). No secrets or real data.
+The directory skeleton is intentional. Empty modules are not implemented features; build each module only when its implementation stage begins. No real learner or school data is stored in the application.
