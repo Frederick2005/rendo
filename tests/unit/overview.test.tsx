@@ -5,7 +5,11 @@ import { Overview } from '~/components/shared/overview'
 
 describe('Rendo role workspaces', () => {
   it('renders the school owner workspace with clearly labelled demo data', () => {
-    const html = renderToStaticMarkup(<AppShell><Overview /></AppShell>)
+    const html = renderToStaticMarkup(
+      <AppShell>
+        <Overview />
+      </AppShell>,
+    )
     expect(html).toContain('Good morning, Jane')
     expect(html).toContain('Total students')
     expect(html).toContain('DEMO ENVIRONMENT')

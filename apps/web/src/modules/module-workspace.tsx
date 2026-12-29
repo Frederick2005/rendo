@@ -37,8 +37,8 @@ type DomainConfig = {
   title: string
   description: string
   singular: string
-  tabs: string[]
-  stats: [string, string, string, string][]
+  tabs: [string, ...string[]]
+  stats: [string, string, string][]
   columns: [string, keyof RecordRow][]
   rows: RecordRow[]
   formFields: string[]
@@ -52,45 +52,170 @@ const row = (
   status: RecordRow['status'],
   detail: string,
   amount?: string,
-): RecordRow => ({ id, title, subtitle, meta, status, detail, amount })
+): RecordRow => ({ id, title, subtitle, meta, status, detail, ...(amount ? { amount } : {}) })
 
 const commonStudents = [
-  row('REN-2401', 'Amina Nambasa', 'S.4 North · Female', 'Student · Joined Feb 2024', 'Active', 'Amina is enrolled in Senior 4 North. Guardian: Sarah Nambasa. Attendance this term: 96%.'),
-  row('REN-2388', 'Brian Ochieng', 'S.3 East · Male', 'Student · Joined Jan 2025', 'Active', 'Brian is enrolled in Senior 3 East. Guardian: Peter Ochieng. Attendance this term: 91%.'),
-  row('REN-2374', 'Cynthia Ayaa', 'S.2 West · Female', 'Student · Joined Feb 2025', 'Needs review', 'Cynthia has one document pending verification. Guardian: Grace Ayaa.'),
-  row('REN-2369', 'Daniel Mugisha', 'S.5 North · Male', 'Student · Joined Feb 2023', 'Active', 'Daniel is enrolled in Senior 5 North. Subject combination: BCM/ICT.'),
-  row('REN-2352', 'Esther Nakato', 'S.1 East · Female', 'Student · Joined Feb 2026', 'Pending', 'Admission is approved. Final enrolment documents are being checked.'),
-  row('REN-2341', 'Frank Ssemanda', 'S.6 Arts · Male', 'Student · Joined Feb 2022', 'Active', 'Frank is enrolled in Senior 6 Arts. Candidate number is assigned.'),
+  row(
+    'REN-2401',
+    'Amina Nambasa',
+    'S.4 North · Female',
+    'Student · Joined Feb 2024',
+    'Active',
+    'Amina is enrolled in Senior 4 North. Guardian: Sarah Nambasa. Attendance this term: 96%.',
+  ),
+  row(
+    'REN-2388',
+    'Brian Ochieng',
+    'S.3 East · Male',
+    'Student · Joined Jan 2025',
+    'Active',
+    'Brian is enrolled in Senior 3 East. Guardian: Peter Ochieng. Attendance this term: 91%.',
+  ),
+  row(
+    'REN-2374',
+    'Cynthia Ayaa',
+    'S.2 West · Female',
+    'Student · Joined Feb 2025',
+    'Needs review',
+    'Cynthia has one document pending verification. Guardian: Grace Ayaa.',
+  ),
+  row(
+    'REN-2369',
+    'Daniel Mugisha',
+    'S.5 North · Male',
+    'Student · Joined Feb 2023',
+    'Active',
+    'Daniel is enrolled in Senior 5 North. Subject combination: BCM/ICT.',
+  ),
+  row(
+    'REN-2352',
+    'Esther Nakato',
+    'S.1 East · Female',
+    'Student · Joined Feb 2026',
+    'Pending',
+    'Admission is approved. Final enrolment documents are being checked.',
+  ),
+  row(
+    'REN-2341',
+    'Frank Ssemanda',
+    'S.6 Arts · Male',
+    'Student · Joined Feb 2022',
+    'Active',
+    'Frank is enrolled in Senior 6 Arts. Candidate number is assigned.',
+  ),
 ]
 
 const domains: Record<Domain, DomainConfig> = {
   platform: {
     title: 'Platform operations',
-    description: 'Manage the Rendo school network, subscriptions, platform access and service health.',
+    description:
+      'Manage the Rendo school network, subscriptions, platform access and service health.',
     singular: 'school account',
     tabs: ['All schools', 'Subscriptions', 'Support access', 'System health'],
-    stats: [['248', 'Active schools', '+12 this month'], ['186,420', 'Learners', 'Across the network'], ['UGX 42.8M', 'Monthly recurring', '+6.4% this month'], ['99.98%', 'Availability', 'Last 30 days']],
-    columns: [['School / account', 'title'], ['Plan & location', 'subtitle'], ['Account reference', 'id'], ['Status', 'status'], ['Subscription', 'amount']],
+    stats: [
+      ['248', 'Active schools', '+12 this month'],
+      ['186,420', 'Learners', 'Across the network'],
+      ['UGX 42.8M', 'Monthly recurring', '+6.4% this month'],
+      ['99.98%', 'Availability', 'Last 30 days'],
+    ],
+    columns: [
+      ['School / account', 'title'],
+      ['Plan & location', 'subtitle'],
+      ['Account reference', 'id'],
+      ['Status', 'status'],
+      ['Subscription', 'amount'],
+    ],
     rows: [
-      row('SCH-001', 'Greenhill College', 'Premium · Kampala', 'SCH-001', 'Active', 'Premium plan. 1,284 learners, 86 staff. Renewal date: 31 January 2027.', 'UGX 1.8M / yr'),
-      row('SCH-002', 'Lakeview Secondary School', 'Standard · Mbarara', 'SCH-002', 'Active', 'Standard plan. 842 learners, 54 staff. Renewal date: 14 February 2027.', 'UGX 1.2M / yr'),
-      row('SCH-003', 'Bright Future Primary', 'Starter · Wakiso', 'SCH-003', 'Pending', 'Onboarding is 72% complete. School owner invitation is pending.', 'UGX 650K / yr'),
-      row('SCH-004', 'Starlight Academy', 'Premium · Mukono', 'SCH-004', 'Suspended', 'Subscription is overdue. Data is retained and the school is in read-only state.', 'UGX 1.8M / yr'),
+      row(
+        'SCH-001',
+        'Greenhill College',
+        'Premium · Kampala',
+        'SCH-001',
+        'Active',
+        'Premium plan. 1,284 learners, 86 staff. Renewal date: 31 January 2027.',
+        'UGX 1.8M / yr',
+      ),
+      row(
+        'SCH-002',
+        'Lakeview Secondary School',
+        'Standard · Mbarara',
+        'SCH-002',
+        'Active',
+        'Standard plan. 842 learners, 54 staff. Renewal date: 14 February 2027.',
+        'UGX 1.2M / yr',
+      ),
+      row(
+        'SCH-003',
+        'Bright Future Primary',
+        'Starter · Wakiso',
+        'SCH-003',
+        'Pending',
+        'Onboarding is 72% complete. School owner invitation is pending.',
+        'UGX 650K / yr',
+      ),
+      row(
+        'SCH-004',
+        'Starlight Academy',
+        'Premium · Mukono',
+        'SCH-004',
+        'Suspended',
+        'Subscription is overdue. Data is retained and the school is in read-only state.',
+        'UGX 1.8M / yr',
+      ),
     ],
     formFields: ['School name', 'District', 'Primary contact', 'Subscription plan'],
   },
   approvals: {
     title: 'Approval centre',
-    description: 'Review submissions that require a second person, with reasons and an auditable decision trail.',
+    description:
+      'Review submissions that require a second person, with reasons and an auditable decision trail.',
     singular: 'approval request',
     tabs: ['All requests', 'Academic', 'Attendance', 'Finance', 'Access changes'],
-    stats: [['8', 'Open requests', 'Across 4 workflows'], ['3', 'Urgent', 'Due today'], ['14', 'Approved this week', 'By authorised reviewers'], ['2', 'Returned', 'Need more information']],
-    columns: [['Request', 'title'], ['Submitted by / area', 'subtitle'], ['Request ID', 'id'], ['Decision state', 'status']],
+    stats: [
+      ['8', 'Open requests', 'Across 4 workflows'],
+      ['3', 'Urgent', 'Due today'],
+      ['14', 'Approved this week', 'By authorised reviewers'],
+      ['2', 'Returned', 'Need more information'],
+    ],
+    columns: [
+      ['Request', 'title'],
+      ['Submitted by / area', 'subtitle'],
+      ['Request ID', 'id'],
+      ['Decision state', 'status'],
+    ],
     rows: [
-      row('APR-081', 'S.4 Mathematics marks', 'Agnes Nanyonga · Examinations', 'APR-081', 'Pending', 'Marks are submitted and awaiting moderation before publication.'),
-      row('APR-079', 'Attendance correction', 'Mary Achieng · Attendance', 'APR-079', 'Needs review', 'A late attendance correction was requested with a guardian explanation.'),
-      row('APR-075', 'Fee discount request', 'Peter Nsubuga · Finance', 'APR-075', 'Pending', 'A student-specific fee waiver request requires owner approval.'),
-      row('APR-072', 'Staff role change', 'Sarah Namuli · Access', 'APR-072', 'Completed', 'Role update approved by the school owner and recorded in the audit history.'),
+      row(
+        'APR-081',
+        'S.4 Mathematics marks',
+        'Agnes Nanyonga · Examinations',
+        'APR-081',
+        'Pending',
+        'Marks are submitted and awaiting moderation before publication.',
+      ),
+      row(
+        'APR-079',
+        'Attendance correction',
+        'Mary Achieng · Attendance',
+        'APR-079',
+        'Needs review',
+        'A late attendance correction was requested with a guardian explanation.',
+      ),
+      row(
+        'APR-075',
+        'Fee discount request',
+        'Peter Nsubuga · Finance',
+        'APR-075',
+        'Pending',
+        'A student-specific fee waiver request requires owner approval.',
+      ),
+      row(
+        'APR-072',
+        'Staff role change',
+        'Sarah Namuli · Access',
+        'APR-072',
+        'Completed',
+        'Role update approved by the school owner and recorded in the audit history.',
+      ),
     ],
     formFields: ['Request title', 'Workflow category', 'Submitted by', 'Reason for request'],
   },
@@ -99,53 +224,191 @@ const domains: Record<Domain, DomainConfig> = {
     description: 'Configure the institution, academic calendar, school structure and access.',
     singular: 'configuration',
     tabs: ['School profile', 'Academic calendar', 'Classes & streams', 'Users & roles', 'Modules'],
-    stats: [['Greenhill College', 'School profile', 'Secondary · Day & boarding'], ['2026', 'Academic year', 'Current year'], ['34', 'Classes & streams', 'Across 6 levels'], ['86', 'Staff accounts', '8 role groups']],
-    columns: [['Configuration', 'title'], ['Description', 'subtitle'], ['Reference', 'id'], ['Status', 'status']],
+    stats: [
+      ['Greenhill College', 'School profile', 'Secondary · Day & boarding'],
+      ['2026', 'Academic year', 'Current year'],
+      ['34', 'Classes & streams', 'Across 6 levels'],
+      ['86', 'Staff accounts', '8 role groups'],
+    ],
+    columns: [
+      ['Configuration', 'title'],
+      ['Description', 'subtitle'],
+      ['Reference', 'id'],
+      ['Status', 'status'],
+    ],
     rows: [
-      row('CFG-01', 'School identity', 'Name, logo, contacts and address', 'Updated 20 Dec 2026', 'Active', 'Greenhill College · Plot 18, Kira Road, Kampala. School code: GHC-001.'),
-      row('CFG-02', 'Academic calendar', '2026 academic year · Term III', 'Current term', 'Active', 'Term III runs from 14 September to 4 December 2026. Next year setup is in draft.'),
-      row('CFG-03', 'Class structure', 'Nursery, primary and secondary', '34 class groups', 'Active', 'Six levels, 34 streams, and 48 active subjects.'),
-      row('CFG-04', 'User access', 'Roles, invitations and permissions', '86 staff accounts', 'Needs review', 'Three invitations are awaiting acceptance; two accounts need role review.'),
+      row(
+        'CFG-01',
+        'School identity',
+        'Name, logo, contacts and address',
+        'Updated 20 Dec 2026',
+        'Active',
+        'Greenhill College · Plot 18, Kira Road, Kampala. School code: GHC-001.',
+      ),
+      row(
+        'CFG-02',
+        'Academic calendar',
+        '2026 academic year · Term III',
+        'Current term',
+        'Active',
+        'Term III runs from 14 September to 4 December 2026. Next year setup is in draft.',
+      ),
+      row(
+        'CFG-03',
+        'Class structure',
+        'Nursery, primary and secondary',
+        '34 class groups',
+        'Active',
+        'Six levels, 34 streams, and 48 active subjects.',
+      ),
+      row(
+        'CFG-04',
+        'User access',
+        'Roles, invitations and permissions',
+        '86 staff accounts',
+        'Needs review',
+        'Three invitations are awaiting acceptance; two accounts need role review.',
+      ),
     ],
     formFields: ['Setting name', 'Value', 'Effective date', 'Notes'],
   },
   students: {
     title: 'Student information',
-    description: 'A central learner record shared by admissions, academics, attendance and finance.',
+    description:
+      'A central learner record shared by admissions, academics, attendance and finance.',
     singular: 'student',
     tabs: ['All students', 'Enrolment', 'Class allocation', 'Documents', 'Progression'],
-    stats: [['1,284', 'Total learners', '+4.8% this year'], ['1,203', 'Allocated', '93.7% placed'], ['46', 'New this year', 'Across 6 levels'], ['12', 'Records to review', 'Documents or details']],
-    columns: [['Student', 'title'], ['Class / details', 'subtitle'], ['Student ID', 'id'], ['Record status', 'status']],
+    stats: [
+      ['1,284', 'Total learners', '+4.8% this year'],
+      ['1,203', 'Allocated', '93.7% placed'],
+      ['46', 'New this year', 'Across 6 levels'],
+      ['12', 'Records to review', 'Documents or details'],
+    ],
+    columns: [
+      ['Student', 'title'],
+      ['Class / details', 'subtitle'],
+      ['Student ID', 'id'],
+      ['Record status', 'status'],
+    ],
     rows: commonStudents,
-    formFields: ['Student full name', 'Date of birth', 'Gender', 'Class and stream', 'Guardian name', 'Guardian phone'],
+    formFields: [
+      'Student full name',
+      'Date of birth',
+      'Gender',
+      'Class and stream',
+      'Guardian name',
+      'Guardian phone',
+    ],
   },
   admissions: {
     title: 'Admissions & enrolment',
     description: 'Manage applications from first enquiry through review, offer and enrolment.',
     singular: 'application',
     tabs: ['Applications', 'Review queue', 'Waiting list', 'Offers', 'Re-enrolment'],
-    stats: [['46', 'Applications', '2027 intake'], ['18', 'Awaiting review', '6 need documents'], ['12', 'Offers issued', '7 accepted'], ['84%', 'Conversion rate', 'Last intake']],
-    columns: [['Applicant', 'title'], ['Applying for', 'subtitle'], ['Application no.', 'id'], ['Stage', 'status']],
-    rows: [
-      row('APP-27041', 'Miriam Atim', 'Senior 1 · Day', 'APP-27041', 'Pending', 'Application received 18 December. Birth certificate and previous school report uploaded.'),
-      row('APP-27039', 'Joel Kato', 'Primary 5 · Day', 'APP-27039', 'Needs review', 'Previous school report is missing. Reviewer: Sarah Namuli.'),
-      row('APP-27031', 'Lydia Nansubuga', 'Senior 3 · Boarding', 'APP-27031', 'Completed', 'Offer accepted. Awaiting final enrolment confirmation.'),
-      row('APP-27028', 'Samuel Okello', 'Senior 1 · Boarding', 'APP-27028', 'Overdue', 'Offer expires in 2 days. Follow-up call scheduled.'),
+    stats: [
+      ['46', 'Applications', '2027 intake'],
+      ['18', 'Awaiting review', '6 need documents'],
+      ['12', 'Offers issued', '7 accepted'],
+      ['84%', 'Conversion rate', 'Last intake'],
     ],
-    formFields: ['Applicant full name', 'Applying class', 'Parent / guardian', 'Contact phone', 'Previous school'],
+    columns: [
+      ['Applicant', 'title'],
+      ['Applying for', 'subtitle'],
+      ['Application no.', 'id'],
+      ['Stage', 'status'],
+    ],
+    rows: [
+      row(
+        'APP-27041',
+        'Miriam Atim',
+        'Senior 1 · Day',
+        'APP-27041',
+        'Pending',
+        'Application received 18 December. Birth certificate and previous school report uploaded.',
+      ),
+      row(
+        'APP-27039',
+        'Joel Kato',
+        'Primary 5 · Day',
+        'APP-27039',
+        'Needs review',
+        'Previous school report is missing. Reviewer: Sarah Namuli.',
+      ),
+      row(
+        'APP-27031',
+        'Lydia Nansubuga',
+        'Senior 3 · Boarding',
+        'APP-27031',
+        'Completed',
+        'Offer accepted. Awaiting final enrolment confirmation.',
+      ),
+      row(
+        'APP-27028',
+        'Samuel Okello',
+        'Senior 1 · Boarding',
+        'APP-27028',
+        'Overdue',
+        'Offer expires in 2 days. Follow-up call scheduled.',
+      ),
+    ],
+    formFields: [
+      'Applicant full name',
+      'Applying class',
+      'Parent / guardian',
+      'Contact phone',
+      'Previous school',
+    ],
   },
   staff: {
     title: 'Staff & human resources',
     description: 'Maintain staff records, assignments, attendance, leave and payroll preparation.',
     singular: 'staff member',
     tabs: ['Directory', 'Assignments', 'Attendance', 'Leave', 'Payroll'],
-    stats: [['86', 'Staff members', '78 active · 8 support'], ['42', 'Teaching staff', 'Across 6 departments'], ['7', 'Leave requests', '2 awaiting approval'], ['UGX 68.4M', 'Payroll estimate', 'Monthly gross']],
-    columns: [['Staff member', 'title'], ['Role / department', 'subtitle'], ['Staff ID', 'id'], ['Employment', 'status']],
+    stats: [
+      ['86', 'Staff members', '78 active · 8 support'],
+      ['42', 'Teaching staff', 'Across 6 departments'],
+      ['7', 'Leave requests', '2 awaiting approval'],
+      ['UGX 68.4M', 'Payroll estimate', 'Monthly gross'],
+    ],
+    columns: [
+      ['Staff member', 'title'],
+      ['Role / department', 'subtitle'],
+      ['Staff ID', 'id'],
+      ['Employment', 'status'],
+    ],
     rows: [
-      row('STF-014', 'Agnes Nanyonga', 'Mathematics · Science', 'STF-014', 'Active', 'Teacher. Assigned to S.4 North and S.2 West. Joined January 2021.'),
-      row('STF-009', 'Peter Nsubuga', 'Bursar · Finance', 'STF-009', 'Active', 'Bursar. Finance approver. Joined March 2019.'),
-      row('STF-022', 'Sarah Namuli', 'Registrar · Administration', 'STF-022', 'Active', 'Registrar. Admissions and student records. Joined August 2020.'),
-      row('STF-031', 'Robert Kizito', 'Science · Teaching', 'STF-031', 'Pending', 'Contract renewal awaiting headteacher approval.'),
+      row(
+        'STF-014',
+        'Agnes Nanyonga',
+        'Mathematics · Science',
+        'STF-014',
+        'Active',
+        'Teacher. Assigned to S.4 North and S.2 West. Joined January 2021.',
+      ),
+      row(
+        'STF-009',
+        'Peter Nsubuga',
+        'Bursar · Finance',
+        'STF-009',
+        'Active',
+        'Bursar. Finance approver. Joined March 2019.',
+      ),
+      row(
+        'STF-022',
+        'Sarah Namuli',
+        'Registrar · Administration',
+        'STF-022',
+        'Active',
+        'Registrar. Admissions and student records. Joined August 2020.',
+      ),
+      row(
+        'STF-031',
+        'Robert Kizito',
+        'Science · Teaching',
+        'STF-031',
+        'Pending',
+        'Contract renewal awaiting headteacher approval.',
+      ),
     ],
     formFields: ['Staff full name', 'Job title', 'Department', 'Phone number', 'Employment type'],
   },
@@ -154,13 +417,51 @@ const domains: Record<Domain, DomainConfig> = {
     description: 'Set up the academic structure, teaching assignments, curriculum and timetable.',
     singular: 'academic item',
     tabs: ['Academic years', 'Terms', 'Classes & streams', 'Subjects', 'Timetable', 'Curriculum'],
-    stats: [['2026', 'Current academic year', 'Term III'], ['34', 'Class groups', '6 levels'], ['48', 'Subjects', 'Across departments'], ['92%', 'Timetable coverage', '32 of 34 classes']],
-    columns: [['Class / subject', 'title'], ['Academic structure', 'subtitle'], ['Reference', 'id'], ['Status', 'status']],
+    stats: [
+      ['2026', 'Current academic year', 'Term III'],
+      ['34', 'Class groups', '6 levels'],
+      ['48', 'Subjects', 'Across departments'],
+      ['92%', 'Timetable coverage', '32 of 34 classes'],
+    ],
+    columns: [
+      ['Class / subject', 'title'],
+      ['Academic structure', 'subtitle'],
+      ['Reference', 'id'],
+      ['Status', 'status'],
+    ],
     rows: [
-      row('CLS-S4N', 'Senior 4 North', 'S.4 · 38 learners · Class teacher: Agnes N.', 'CLS-S4N', 'Active', 'Subjects: Mathematics, English, Physics, Chemistry, Biology, Geography, History and ICT.'),
-      row('SUB-MAT', 'Mathematics', 'Core subject · 8 class groups', 'SUB-MAT', 'Active', 'Department: Mathematics. Weekly periods: 6. Head of department: Agnes Nanyonga.'),
-      row('TMT-032', 'Senior 3 East timetable', '32 periods · 8 subjects', 'TMT-032', 'Needs review', 'Two timetable clashes are flagged for review before publishing.'),
-      row('ACD-2027', '2027 academic year', 'Draft · 3 terms planned', 'ACD-2027', 'Draft', 'Calendar setup is 60% complete. Start date and holidays need confirmation.'),
+      row(
+        'CLS-S4N',
+        'Senior 4 North',
+        'S.4 · 38 learners · Class teacher: Agnes N.',
+        'CLS-S4N',
+        'Active',
+        'Subjects: Mathematics, English, Physics, Chemistry, Biology, Geography, History and ICT.',
+      ),
+      row(
+        'SUB-MAT',
+        'Mathematics',
+        'Core subject · 8 class groups',
+        'SUB-MAT',
+        'Active',
+        'Department: Mathematics. Weekly periods: 6. Head of department: Agnes Nanyonga.',
+      ),
+      row(
+        'TMT-032',
+        'Senior 3 East timetable',
+        '32 periods · 8 subjects',
+        'TMT-032',
+        'Needs review',
+        'Two timetable clashes are flagged for review before publishing.',
+      ),
+      row(
+        'ACD-2027',
+        '2027 academic year',
+        'Draft · 3 terms planned',
+        'ACD-2027',
+        'Draft',
+        'Calendar setup is 60% complete. Start date and holidays need confirmation.',
+      ),
     ],
     formFields: ['Name', 'Academic year', 'Class / stream', 'Teacher in charge', 'Notes'],
   },
@@ -169,58 +470,250 @@ const domains: Record<Domain, DomainConfig> = {
     description: 'Record daily and lesson attendance, review exceptions and follow up absences.',
     singular: 'attendance register',
     tabs: ['Daily register', 'Lesson attendance', 'Staff attendance', 'Corrections', 'Reports'],
-    stats: [['94.2%', 'Present today', '1,209 of 1,284'], ['31', 'Absent', '11 authorised'], ['44', 'Late arrivals', 'Across 9 classes'], ['6', 'Registers open', 'Need submission']],
-    columns: [['Class / register', 'title'], ['Teacher / period', 'subtitle'], ['Register ID', 'id'], ['Submission', 'status']],
-    rows: [
-      row('ATT-901', 'S.4 North', 'Agnes Nanyonga · Morning', 'ATT-901', 'Completed', '38 learners: 35 present, 2 absent, 1 late. Submitted at 08:16.'),
-      row('ATT-898', 'S.3 East', 'James Okello · Morning', 'ATT-898', 'Pending', '42 learners. Register started but not submitted.'),
-      row('ATT-894', 'S.2 West', 'Mary Achieng · Mathematics', 'ATT-894', 'Needs review', 'One attendance correction requested with a parent note.'),
-      row('ATT-889', 'S.5 North', 'Agnes Nanyonga · Morning', 'ATT-889', 'Completed', '34 learners: 32 present, 1 absent, 1 late.'),
+    stats: [
+      ['94.2%', 'Present today', '1,209 of 1,284'],
+      ['31', 'Absent', '11 authorised'],
+      ['44', 'Late arrivals', 'Across 9 classes'],
+      ['6', 'Registers open', 'Need submission'],
     ],
-    formFields: ['Class / staff group', 'Register date', 'Register type', 'Responsible teacher', 'Notes'],
+    columns: [
+      ['Class / register', 'title'],
+      ['Teacher / period', 'subtitle'],
+      ['Register ID', 'id'],
+      ['Submission', 'status'],
+    ],
+    rows: [
+      row(
+        'ATT-901',
+        'S.4 North',
+        'Agnes Nanyonga · Morning',
+        'ATT-901',
+        'Completed',
+        '38 learners: 35 present, 2 absent, 1 late. Submitted at 08:16.',
+      ),
+      row(
+        'ATT-898',
+        'S.3 East',
+        'James Okello · Morning',
+        'ATT-898',
+        'Pending',
+        '42 learners. Register started but not submitted.',
+      ),
+      row(
+        'ATT-894',
+        'S.2 West',
+        'Mary Achieng · Mathematics',
+        'ATT-894',
+        'Needs review',
+        'One attendance correction requested with a parent note.',
+      ),
+      row(
+        'ATT-889',
+        'S.5 North',
+        'Agnes Nanyonga · Morning',
+        'ATT-889',
+        'Completed',
+        '34 learners: 32 present, 1 absent, 1 late.',
+      ),
+    ],
+    formFields: [
+      'Class / staff group',
+      'Register date',
+      'Register type',
+      'Responsible teacher',
+      'Notes',
+    ],
   },
   exams: {
     title: 'Examinations & assessment',
     description: 'Configure assessments, capture marks, moderate results and prepare report cards.',
     singular: 'assessment',
-    tabs: ['Assessments', 'Marks entry', 'Moderation', 'Grading scales', 'Report cards', 'Analysis'],
-    stats: [['12', 'Assessments', 'Current academic year'], ['86%', 'Marks submitted', '1,104 of 1,284'], ['8', 'Awaiting moderation', 'Across 4 subjects'], ['3', 'Publication tasks', 'Headteacher review']],
-    columns: [['Assessment', 'title'], ['Class / subject', 'subtitle'], ['Assessment ID', 'id'], ['Workflow', 'status']],
-    rows: [
-      row('EXM-T3-01', 'Term III examination', 'All classes · 8–28 Nov', 'EXM-T3-01', 'Completed', 'Marks entry closed. 98% of marks captured; two approved missing-mark exceptions.'),
-      row('EXM-T3-02', 'Senior 4 Mathematics test', 'S.4 North · Mathematics', 'EXM-T3-02', 'Needs review', 'Marks submitted by Agnes Nanyonga. Awaiting moderation by HOD.'),
-      row('EXM-T3-03', 'Senior 3 Physics project', 'S.3 East · Physics', 'EXM-T3-03', 'Pending', 'Marks entry is open until 5 January 2027.'),
-      row('RPT-2026-T3', 'Term III report cards', 'All learners · Term III', 'RPT-2026-T3', 'Draft', 'Preview available. Publication requires headteacher approval.'),
+    tabs: [
+      'Assessments',
+      'Assessment plans',
+      'Marks entry',
+      'Moderation',
+      'Rubrics',
+      'Grading scales',
+      'Report cards',
+      'Analysis',
     ],
-    formFields: ['Assessment name', 'Assessment category', 'Academic term', 'Class / subject', 'Closing date'],
+    stats: [
+      ['12', 'Assessments', 'Current academic year'],
+      ['86%', 'Marks submitted', '1,104 of 1,284'],
+      ['8', 'Awaiting moderation', 'Across 4 subjects'],
+      ['3', 'Publication tasks', 'Headteacher review'],
+    ],
+    columns: [
+      ['Assessment', 'title'],
+      ['Class / subject', 'subtitle'],
+      ['Assessment ID', 'id'],
+      ['Workflow', 'status'],
+    ],
+    rows: [
+      row(
+        'EXM-T3-01',
+        'Term III examination',
+        'All classes · 8–28 Nov',
+        'EXM-T3-01',
+        'Completed',
+        'Marks entry closed. 98% of marks captured; two approved missing-mark exceptions.',
+      ),
+      row(
+        'EXM-T3-02',
+        'Senior 4 Mathematics test',
+        'S.4 North · Mathematics',
+        'EXM-T3-02',
+        'Needs review',
+        'Marks submitted by Agnes Nanyonga. Awaiting moderation by HOD.',
+      ),
+      row(
+        'EXM-T3-03',
+        'Senior 3 Physics project',
+        'S.3 East · Physics',
+        'EXM-T3-03',
+        'Pending',
+        'Marks entry is open until 5 January 2027.',
+      ),
+      row(
+        'RPT-2026-T3',
+        'Term III report cards',
+        'All learners · Term III',
+        'RPT-2026-T3',
+        'Draft',
+        'Preview available. Publication requires headteacher approval.',
+      ),
+    ],
+    formFields: [
+      'Assessment name',
+      'Assessment category',
+      'Academic term',
+      'Class / subject',
+      'Closing date',
+    ],
   },
   finance: {
     title: 'Finance & bursary',
     description: 'Manage fee structures, invoices, verified payments, expenses and reconciliation.',
     singular: 'finance record',
-    tabs: ['Overview', 'Fee structures', 'Invoices', 'Payments', 'Expenses', 'Reconciliation', 'Reports'],
-    stats: [['UGX 286.4M', 'Collected this term', '+12.6% vs last term'], ['UGX 74.8M', 'Outstanding', 'Across 312 accounts'], ['UGX 8.65M', 'Received today', '34 verified payments'], ['6', 'To reconcile', '2 unmatched references']],
-    columns: [['Transaction / account', 'title'], ['Description', 'subtitle'], ['Reference', 'id'], ['Status', 'status'], ['Amount', 'amount']],
-    rows: [
-      row('PAY-84301', 'Amina Nambasa', 'Term III fees · Mobile Money', 'PAY-84301', 'Completed', 'Provider reference MM-982744 verified and allocated to invoice INV-2401.', 'UGX 850,000'),
-      row('PAY-84298', 'Brian Ochieng', 'Term III fees · Bank transfer', 'PAY-84298', 'Pending', 'Awaiting bank statement match. Funds are not marked paid until verified.', 'UGX 620,000'),
-      row('INV-24102', 'Cynthia Ayaa', 'Term III fees · Due 15 Jan', 'INV-24102', 'Overdue', 'Invoice balance is UGX 420,000. Payment plan not yet requested.', 'UGX 1,020,000'),
-      row('EXP-1108', 'Laboratory supplies', 'Science department · Supplier invoice', 'EXP-1108', 'Needs review', 'Expense claim submitted by department head. Awaiting bursar approval.', 'UGX 1,460,000'),
+    tabs: [
+      'Overview',
+      'Fee structures',
+      'Invoices',
+      'Payments',
+      'Expenses',
+      'Reconciliation',
+      'Reports',
     ],
-    formFields: ['Payer / supplier', 'Transaction type', 'Amount (UGX)', 'Payment method', 'Reference / description'],
+    stats: [
+      ['UGX 286.4M', 'Collected this term', '+12.6% vs last term'],
+      ['UGX 74.8M', 'Outstanding', 'Across 312 accounts'],
+      ['UGX 8.65M', 'Received today', '34 verified payments'],
+      ['6', 'To reconcile', '2 unmatched references'],
+    ],
+    columns: [
+      ['Transaction / account', 'title'],
+      ['Description', 'subtitle'],
+      ['Reference', 'id'],
+      ['Status', 'status'],
+      ['Amount', 'amount'],
+    ],
+    rows: [
+      row(
+        'PAY-84301',
+        'Amina Nambasa',
+        'Term III fees · Mobile Money',
+        'PAY-84301',
+        'Completed',
+        'Provider reference MM-982744 verified and allocated to invoice INV-2401.',
+        'UGX 850,000',
+      ),
+      row(
+        'PAY-84298',
+        'Brian Ochieng',
+        'Term III fees · Bank transfer',
+        'PAY-84298',
+        'Pending',
+        'Awaiting bank statement match. Funds are not marked paid until verified.',
+        'UGX 620,000',
+      ),
+      row(
+        'INV-24102',
+        'Cynthia Ayaa',
+        'Term III fees · Due 15 Jan',
+        'INV-24102',
+        'Overdue',
+        'Invoice balance is UGX 420,000. Payment plan not yet requested.',
+        'UGX 1,020,000',
+      ),
+      row(
+        'EXP-1108',
+        'Laboratory supplies',
+        'Science department · Supplier invoice',
+        'EXP-1108',
+        'Needs review',
+        'Expense claim submitted by department head. Awaiting bursar approval.',
+        'UGX 1,460,000',
+      ),
+    ],
+    formFields: [
+      'Payer / supplier',
+      'Transaction type',
+      'Amount (UGX)',
+      'Payment method',
+      'Reference / description',
+    ],
   },
   communications: {
     title: 'Communication centre',
     description: 'Coordinate announcements, messages and notifications with delivery visibility.',
     singular: 'announcement',
     tabs: ['Announcements', 'Messages', 'Notification queue', 'Templates', 'Delivery reports'],
-    stats: [['8', 'Active announcements', '3 school-wide'], ['1,842', 'Recipients reached', 'This month'], ['96.8%', 'Delivery success', 'SMS & email'], ['UGX 184K', 'SMS usage', 'This month']],
-    columns: [['Message / campaign', 'title'], ['Audience / channel', 'subtitle'], ['Reference', 'id'], ['Delivery', 'status']],
+    stats: [
+      ['8', 'Active announcements', '3 school-wide'],
+      ['1,842', 'Recipients reached', 'This month'],
+      ['96.8%', 'Delivery success', 'SMS & email'],
+      ['UGX 184K', 'SMS usage', 'This month'],
+    ],
+    columns: [
+      ['Message / campaign', 'title'],
+      ['Audience / channel', 'subtitle'],
+      ['Reference', 'id'],
+      ['Delivery', 'status'],
+    ],
     rows: [
-      row('MSG-2026-88', 'Term III closing arrangements', 'All parents · SMS + in-app', 'MSG-2026-88', 'Completed', 'Sent to 1,284 guardian contacts. Delivery success: 98.1%.'),
-      row('MSG-2026-86', 'S.4 parent meeting', 'S.4 guardians · SMS', 'MSG-2026-86', 'Pending', 'Scheduled for 30 December at 10:00. Awaiting final approval.'),
-      row('MSG-2026-83', 'Staff briefing reminder', 'All staff · Email', 'MSG-2026-83', 'Completed', 'Sent to 86 staff accounts. 82 delivered, 4 bounced.'),
-      row('MSG-2026-81', 'Fee balance reminder', 'Guardians with balances · SMS', 'MSG-2026-81', 'Needs review', 'Draft audience contains 12 duplicate contact numbers.'),
+      row(
+        'MSG-2026-88',
+        'Term III closing arrangements',
+        'All parents · SMS + in-app',
+        'MSG-2026-88',
+        'Completed',
+        'Sent to 1,284 guardian contacts. Delivery success: 98.1%.',
+      ),
+      row(
+        'MSG-2026-86',
+        'S.4 parent meeting',
+        'S.4 guardians · SMS',
+        'MSG-2026-86',
+        'Pending',
+        'Scheduled for 30 December at 10:00. Awaiting final approval.',
+      ),
+      row(
+        'MSG-2026-83',
+        'Staff briefing reminder',
+        'All staff · Email',
+        'MSG-2026-83',
+        'Completed',
+        'Sent to 86 staff accounts. 82 delivered, 4 bounced.',
+      ),
+      row(
+        'MSG-2026-81',
+        'Fee balance reminder',
+        'Guardians with balances · SMS',
+        'MSG-2026-81',
+        'Needs review',
+        'Draft audience contains 12 duplicate contact numbers.',
+      ),
     ],
     formFields: ['Announcement title', 'Audience', 'Channel', 'Message', 'Schedule date'],
   },
@@ -229,13 +722,51 @@ const domains: Record<Domain, DomainConfig> = {
     description: 'Explore school performance, operational summaries and export-ready reports.',
     singular: 'report',
     tabs: ['Overview', 'Academic', 'Attendance', 'Finance', 'Staff', 'Custom reports'],
-    stats: [['24', 'Saved reports', 'Across 5 categories'], ['8', 'Scheduled', 'Weekly and monthly'], ['12', 'Ready to export', 'Latest reporting period'], ['29 Dec', 'Last refresh', 'Demo dataset']],
-    columns: [['Report', 'title'], ['Category / period', 'subtitle'], ['Report ID', 'id'], ['Availability', 'status']],
+    stats: [
+      ['24', 'Saved reports', 'Across 5 categories'],
+      ['8', 'Scheduled', 'Weekly and monthly'],
+      ['12', 'Ready to export', 'Latest reporting period'],
+      ['29 Dec', 'Last refresh', 'Demo dataset'],
+    ],
+    columns: [
+      ['Report', 'title'],
+      ['Category / period', 'subtitle'],
+      ['Report ID', 'id'],
+      ['Availability', 'status'],
+    ],
     rows: [
-      row('RPT-001', 'Term III academic performance', 'Academics · 2026 Term III', 'RPT-001', 'Completed', 'Class and subject performance, grade distribution and learner progress summary.'),
-      row('RPT-002', 'Fee collection and arrears', 'Finance · 2026 Term III', 'RPT-002', 'Completed', 'Collections by payment method, outstanding balances and ageing summary.'),
-      row('RPT-003', 'Attendance by class', 'Attendance · December 2026', 'RPT-003', 'Completed', 'Daily attendance trends and absentee follow-up by class.'),
-      row('RPT-004', 'Staff attendance summary', 'HR · December 2026', 'RPT-004', 'Draft', 'Monthly staff attendance report awaiting review.'),
+      row(
+        'RPT-001',
+        'Term III academic performance',
+        'Academics · 2026 Term III',
+        'RPT-001',
+        'Completed',
+        'Class and subject performance, grade distribution and learner progress summary.',
+      ),
+      row(
+        'RPT-002',
+        'Fee collection and arrears',
+        'Finance · 2026 Term III',
+        'RPT-002',
+        'Completed',
+        'Collections by payment method, outstanding balances and ageing summary.',
+      ),
+      row(
+        'RPT-003',
+        'Attendance by class',
+        'Attendance · December 2026',
+        'RPT-003',
+        'Completed',
+        'Daily attendance trends and absentee follow-up by class.',
+      ),
+      row(
+        'RPT-004',
+        'Staff attendance summary',
+        'HR · December 2026',
+        'RPT-004',
+        'Draft',
+        'Monthly staff attendance report awaiting review.',
+      ),
     ],
     formFields: ['Report name', 'Report category', 'Date range', 'Format', 'Recipients'],
   },
@@ -243,14 +774,59 @@ const domains: Record<Domain, DomainConfig> = {
     title: 'Settings & access',
     description: 'Manage workspace preferences, roles, permissions and operational defaults.',
     singular: 'setting',
-    tabs: ['General', 'Users & roles', 'Permissions', 'Notifications', 'Data & imports', 'Security'],
-    stats: [['86', 'User accounts', '3 invitations pending'], ['8', 'Role groups', 'School-configured'], ['42', 'Permissions', 'Across active modules'], ['2', 'Review items', 'Access needs attention']],
-    columns: [['Setting / user', 'title'], ['Scope / role', 'subtitle'], ['Reference', 'id'], ['State', 'status']],
+    tabs: [
+      'General',
+      'Users & roles',
+      'Permissions',
+      'Notifications',
+      'Data & imports',
+      'Security',
+    ],
+    stats: [
+      ['86', 'User accounts', '3 invitations pending'],
+      ['8', 'Role groups', 'School-configured'],
+      ['42', 'Permissions', 'Across active modules'],
+      ['2', 'Review items', 'Access needs attention'],
+    ],
+    columns: [
+      ['Setting / user', 'title'],
+      ['Scope / role', 'subtitle'],
+      ['Reference', 'id'],
+      ['State', 'status'],
+    ],
     rows: [
-      row('USR-001', 'Jane Mukasa', 'School owner · Full school administration', 'USR-001', 'Active', 'Owner account. MFA enabled. Last sign-in: 29 December 2026.'),
-      row('USR-009', 'Peter Nsubuga', 'Bursar · Finance workspace', 'USR-009', 'Active', 'Can record and reconcile payments. Refunds require a second approver.'),
-      row('USR-014', 'Agnes Nanyonga', 'Teacher · Academic workspace', 'USR-014', 'Active', 'Can manage assigned classes, lesson attendance and marks drafts.'),
-      row('INV-003', 'New staff invitation', 'Teaching · Invitation sent 27 Dec', 'INV-003', 'Pending', 'Invitation expires 3 January 2027.'),
+      row(
+        'USR-001',
+        'Jane Mukasa',
+        'School owner · Full school administration',
+        'USR-001',
+        'Active',
+        'Owner account. MFA enabled. Last sign-in: 29 December 2026.',
+      ),
+      row(
+        'USR-009',
+        'Peter Nsubuga',
+        'Bursar · Finance workspace',
+        'USR-009',
+        'Active',
+        'Can record and reconcile payments. Refunds require a second approver.',
+      ),
+      row(
+        'USR-014',
+        'Agnes Nanyonga',
+        'Teacher · Academic workspace',
+        'USR-014',
+        'Active',
+        'Can manage assigned classes, lesson attendance and marks drafts.',
+      ),
+      row(
+        'INV-003',
+        'New staff invitation',
+        'Teaching · Invitation sent 27 Dec',
+        'INV-003',
+        'Pending',
+        'Invitation expires 3 January 2027.',
+      ),
     ],
     formFields: ['User / setting name', 'Role or category', 'Permission scope', 'Effective date'],
   },
@@ -259,13 +835,56 @@ const domains: Record<Domain, DomainConfig> = {
     description: 'Track school assets, stock, suppliers, purchase requests and issue history.',
     singular: 'inventory item',
     tabs: ['Stock overview', 'Items & assets', 'Purchase requests', 'Suppliers', 'Stock movements'],
-    stats: [['1,482', 'Tracked items', 'Across 18 categories'], ['UGX 184.6M', 'Asset value', 'Illustrative book value'], ['14', 'Low-stock alerts', 'Need replenishment'], ['8', 'Purchase requests', '3 awaiting approval']],
-    columns: [['Item / asset', 'title'], ['Category / location', 'subtitle'], ['Stock code', 'id'], ['Status', 'status'], ['Value', 'amount']],
+    stats: [
+      ['1,482', 'Tracked items', 'Across 18 categories'],
+      ['UGX 184.6M', 'Asset value', 'Illustrative book value'],
+      ['14', 'Low-stock alerts', 'Need replenishment'],
+      ['8', 'Purchase requests', '3 awaiting approval'],
+    ],
+    columns: [
+      ['Item / asset', 'title'],
+      ['Category / location', 'subtitle'],
+      ['Stock code', 'id'],
+      ['Status', 'status'],
+      ['Value', 'amount'],
+    ],
     rows: [
-      row('INV-001', 'Laptop computers', 'ICT · Computer laboratory', 'INV-001', 'Active', '24 devices in service. 3 are awaiting repair. Asset custodian: ICT department.', 'UGX 48.0M'),
-      row('INV-014', 'Science laboratory reagents', 'Laboratory · Science block', 'INV-014', 'Needs review', 'Current stock is below the minimum threshold. Reorder request is recommended.', 'UGX 2.4M'),
-      row('INV-026', 'Student desks', 'Furniture · Main store', 'INV-026', 'Active', '186 desks in stock. 12 issued to Senior 1 classrooms.', 'UGX 18.6M'),
-      row('PR-2026-08', 'Library textbook replenishment', 'Procurement · Supplier quote received', 'PR-2026-08', 'Pending', 'Purchase request awaits budget-holder approval.', 'UGX 4.8M'),
+      row(
+        'INV-001',
+        'Laptop computers',
+        'ICT · Computer laboratory',
+        'INV-001',
+        'Active',
+        '24 devices in service. 3 are awaiting repair. Asset custodian: ICT department.',
+        'UGX 48.0M',
+      ),
+      row(
+        'INV-014',
+        'Science laboratory reagents',
+        'Laboratory · Science block',
+        'INV-014',
+        'Needs review',
+        'Current stock is below the minimum threshold. Reorder request is recommended.',
+        'UGX 2.4M',
+      ),
+      row(
+        'INV-026',
+        'Student desks',
+        'Furniture · Main store',
+        'INV-026',
+        'Active',
+        '186 desks in stock. 12 issued to Senior 1 classrooms.',
+        'UGX 18.6M',
+      ),
+      row(
+        'PR-2026-08',
+        'Library textbook replenishment',
+        'Procurement · Supplier quote received',
+        'PR-2026-08',
+        'Pending',
+        'Purchase request awaits budget-holder approval.',
+        'UGX 4.8M',
+      ),
     ],
     formFields: ['Item / asset name', 'Category', 'Quantity', 'Location', 'Supplier / source'],
   },
@@ -274,57 +893,211 @@ const domains: Record<Domain, DomainConfig> = {
     description: 'Manage the catalogue, circulation, reservations, returns and overdue items.',
     singular: 'library record',
     tabs: ['Catalogue', 'Issue & return', 'Reservations', 'Overdue items', 'Library reports'],
-    stats: [['8,420', 'Catalogue items', 'Books and resources'], ['1,284', 'Active borrowers', 'Student and staff'], ['126', 'Currently issued', 'Across 9 classes'], ['18', 'Overdue items', 'Follow-up required']],
-    columns: [['Book / resource', 'title'], ['Author / category', 'subtitle'], ['Accession no.', 'id'], ['Circulation', 'status']],
-    rows: [
-      row('LIB-00821', 'New Oxford Secondary Mathematics', 'Textbook · Mathematics', 'LIB-00821', 'Active', '12 copies available. 4 copies currently issued. Shelf: MATH-02.'),
-      row('LIB-00614', 'Biology for Advanced Level', 'Textbook · Biology', 'LIB-00614', 'Pending', 'One copy reserved by Tendo Mutesi. Expected return: 5 January 2027.'),
-      row('LIB-00409', 'East African History Reader', 'Reference · History', 'LIB-00409', 'Overdue', 'Copy issued to Senior 5 learner. Return was due 22 December 2026.'),
-      row('LIB-00902', 'The River Between', 'Literature · Fiction', 'LIB-00902', 'Active', '8 copies available. 3 copies currently issued. Shelf: LIT-01.'),
+    stats: [
+      ['8,420', 'Catalogue items', 'Books and resources'],
+      ['1,284', 'Active borrowers', 'Student and staff'],
+      ['126', 'Currently issued', 'Across 9 classes'],
+      ['18', 'Overdue items', 'Follow-up required'],
     ],
-    formFields: ['Book / resource title', 'Author', 'Category', 'Accession number', 'Number of copies'],
+    columns: [
+      ['Book / resource', 'title'],
+      ['Author / category', 'subtitle'],
+      ['Accession no.', 'id'],
+      ['Circulation', 'status'],
+    ],
+    rows: [
+      row(
+        'LIB-00821',
+        'New Oxford Secondary Mathematics',
+        'Textbook · Mathematics',
+        'LIB-00821',
+        'Active',
+        '12 copies available. 4 copies currently issued. Shelf: MATH-02.',
+      ),
+      row(
+        'LIB-00614',
+        'Biology for Advanced Level',
+        'Textbook · Biology',
+        'LIB-00614',
+        'Pending',
+        'One copy reserved by Tendo Mutesi. Expected return: 5 January 2027.',
+      ),
+      row(
+        'LIB-00409',
+        'East African History Reader',
+        'Reference · History',
+        'LIB-00409',
+        'Overdue',
+        'Copy issued to Senior 5 learner. Return was due 22 December 2026.',
+      ),
+      row(
+        'LIB-00902',
+        'The River Between',
+        'Literature · Fiction',
+        'LIB-00902',
+        'Active',
+        '8 copies available. 3 copies currently issued. Shelf: LIT-01.',
+      ),
+    ],
+    formFields: [
+      'Book / resource title',
+      'Author',
+      'Category',
+      'Accession number',
+      'Number of copies',
+    ],
   },
   transport: {
     title: 'Transport management',
-    description: 'Manage school routes, vehicles, drivers, learner allocations and transport charges.',
+    description:
+      'Manage school routes, vehicles, drivers, learner allocations and transport charges.',
     singular: 'transport record',
     tabs: ['Routes', 'Vehicles', 'Drivers', 'Learner allocation', 'Transport fees'],
-    stats: [['12', 'Active routes', 'Across Kampala and Wakiso'], ['18', 'School vehicles', '16 operational'], ['624', 'Learners assigned', '48.6% of enrolment'], ['2', 'Route exceptions', 'Need attention']],
-    columns: [['Route / vehicle', 'title'], ['Driver / coverage', 'subtitle'], ['Route ID', 'id'], ['Operational status', 'status']],
+    stats: [
+      ['12', 'Active routes', 'Across Kampala and Wakiso'],
+      ['18', 'School vehicles', '16 operational'],
+      ['624', 'Learners assigned', '48.6% of enrolment'],
+      ['2', 'Route exceptions', 'Need attention'],
+    ],
+    columns: [
+      ['Route / vehicle', 'title'],
+      ['Driver / coverage', 'subtitle'],
+      ['Route ID', 'id'],
+      ['Operational status', 'status'],
+    ],
     rows: [
-      row('RTE-001', 'Ntinda – School', 'Bus UBA 214K · 42 learners', 'RTE-001', 'Active', 'Driver: Michael Ssebuufu. Morning departure 06:20. Afternoon departure 16:10.'),
-      row('RTE-004', 'Kira – School', 'Bus UBB 081P · 38 learners', 'RTE-004', 'Active', 'Driver: James Kato. Morning departure 06:35.'),
-      row('RTE-008', 'Entebbe Road – School', 'Van UBE 441R · 14 learners', 'RTE-008', 'Needs review', 'Route allocation exceeds the configured seat capacity by two learners.'),
-      row('VEH-016', 'Bus UBA 330C', 'Maintenance · Inspection due', 'VEH-016', 'Pending', 'Vehicle inspection is due before the next school term.'),
+      row(
+        'RTE-001',
+        'Ntinda – School',
+        'Bus UBA 214K · 42 learners',
+        'RTE-001',
+        'Active',
+        'Driver: Michael Ssebuufu. Morning departure 06:20. Afternoon departure 16:10.',
+      ),
+      row(
+        'RTE-004',
+        'Kira – School',
+        'Bus UBB 081P · 38 learners',
+        'RTE-004',
+        'Active',
+        'Driver: James Kato. Morning departure 06:35.',
+      ),
+      row(
+        'RTE-008',
+        'Entebbe Road – School',
+        'Van UBE 441R · 14 learners',
+        'RTE-008',
+        'Needs review',
+        'Route allocation exceeds the configured seat capacity by two learners.',
+      ),
+      row(
+        'VEH-016',
+        'Bus UBA 330C',
+        'Maintenance · Inspection due',
+        'VEH-016',
+        'Pending',
+        'Vehicle inspection is due before the next school term.',
+      ),
     ],
     formFields: ['Route name', 'Vehicle registration', 'Driver', 'Pickup area', 'Capacity'],
   },
   boarding: {
     title: 'Boarding management',
-    description: 'Manage boarding houses, beds, allocations, check-ins, welfare and boarding charges.',
+    description:
+      'Manage boarding houses, beds, allocations, check-ins, welfare and boarding charges.',
     singular: 'boarding record',
     tabs: ['Boarding overview', 'Houses & rooms', 'Bed allocation', 'Check-in / out', 'Welfare'],
-    stats: [['486', 'Boarding learners', '37.9% of enrolment'], ['512', 'Available beds', '26 vacancies'], ['8', 'House groups', 'Boys and girls'], ['5', 'Welfare follow-ups', 'Restricted access']],
-    columns: [['Learner / room', 'title'], ['House / class', 'subtitle'], ['Boarding ID', 'id'], ['Allocation', 'status']],
+    stats: [
+      ['486', 'Boarding learners', '37.9% of enrolment'],
+      ['512', 'Available beds', '26 vacancies'],
+      ['8', 'House groups', 'Boys and girls'],
+      ['5', 'Welfare follow-ups', 'Restricted access'],
+    ],
+    columns: [
+      ['Learner / room', 'title'],
+      ['House / class', 'subtitle'],
+      ['Boarding ID', 'id'],
+      ['Allocation', 'status'],
+    ],
     rows: [
-      row('BRD-0214', 'Daniel Mugisha', 'Kintu House · Room K-12 · S.5', 'BRD-0214', 'Active', 'Bed K-12-B. Parent contact verified. Boarding fee account linked.'),
-      row('BRD-0198', 'Miriam Atim', 'Nambi House · Room N-04 · S.1', 'BRD-0198', 'Active', 'Bed N-04-A. New boarder orientation completed.'),
-      row('BRD-0181', 'Frank Ssemanda', 'Kintu House · Room K-09 · S.6', 'BRD-0181', 'Needs review', 'Weekend leave request requires house-parent approval.'),
-      row('BRD-0230', 'Joel Kato', 'Nambi House · Allocation pending', 'BRD-0230', 'Pending', 'Admission accepted. Room and bed allocation not yet completed.'),
+      row(
+        'BRD-0214',
+        'Daniel Mugisha',
+        'Kintu House · Room K-12 · S.5',
+        'BRD-0214',
+        'Active',
+        'Bed K-12-B. Parent contact verified. Boarding fee account linked.',
+      ),
+      row(
+        'BRD-0198',
+        'Miriam Atim',
+        'Nambi House · Room N-04 · S.1',
+        'BRD-0198',
+        'Active',
+        'Bed N-04-A. New boarder orientation completed.',
+      ),
+      row(
+        'BRD-0181',
+        'Frank Ssemanda',
+        'Kintu House · Room K-09 · S.6',
+        'BRD-0181',
+        'Needs review',
+        'Weekend leave request requires house-parent approval.',
+      ),
+      row(
+        'BRD-0230',
+        'Joel Kato',
+        'Nambi House · Allocation pending',
+        'BRD-0230',
+        'Pending',
+        'Admission accepted. Room and bed allocation not yet completed.',
+      ),
     ],
     formFields: ['Learner name / ID', 'Boarding house', 'Room', 'Bed', 'Allocation date'],
   },
   family: {
     title: 'Family portal',
-    description: 'A connected view of children’s learning, attendance, fees and school communication.',
+    description:
+      'A connected view of children’s learning, attendance, fees and school communication.',
     singular: 'family item',
     tabs: ['My children', 'Attendance', 'Results', 'Fees & payments', 'Announcements', 'Documents'],
-    stats: [['2', 'Children enrolled', 'Both active'], ['96.4%', 'Attendance', 'Combined this term'], ['UGX 420K', 'Fee balance', 'Next due 15 Jan'], ['2', 'New updates', 'Since last visit']],
-    columns: [['Child / item', 'title'], ['Class / update', 'subtitle'], ['Reference', 'id'], ['Status', 'status']],
+    stats: [
+      ['2', 'Children enrolled', 'Both active'],
+      ['96.4%', 'Attendance', 'Combined this term'],
+      ['UGX 420K', 'Fee balance', 'Next due 15 Jan'],
+      ['2', 'New updates', 'Since last visit'],
+    ],
+    columns: [
+      ['Child / item', 'title'],
+      ['Class / update', 'subtitle'],
+      ['Reference', 'id'],
+      ['Status', 'status'],
+    ],
     rows: [
-      row('REN-2374', 'Tendo Mutesi', 'S.2 West · Attendance 97.1%', 'REN-2374', 'Active', 'Latest result average: 82.4%. No outstanding library items.'),
-      row('REN-2369', 'Mirembe Mutesi', 'S.5 North · Attendance 95.7%', 'REN-2369', 'Active', 'Latest result average: 78.6%. Parent meeting scheduled Friday.'),
-      row('INV-2411', 'Term III fee statement', 'Both children · Updated 28 Dec', 'INV-2411', 'Pending', 'Combined balance: UGX 420,000.'),
+      row(
+        'REN-2374',
+        'Tendo Mutesi',
+        'S.2 West · Attendance 97.1%',
+        'REN-2374',
+        'Active',
+        'Latest result average: 82.4%. No outstanding library items.',
+      ),
+      row(
+        'REN-2369',
+        'Mirembe Mutesi',
+        'S.5 North · Attendance 95.7%',
+        'REN-2369',
+        'Active',
+        'Latest result average: 78.6%. Parent meeting scheduled Friday.',
+      ),
+      row(
+        'INV-2411',
+        'Term III fee statement',
+        'Both children · Updated 28 Dec',
+        'INV-2411',
+        'Pending',
+        'Combined balance: UGX 420,000.',
+      ),
     ],
     formFields: ['Message subject', 'Child', 'Message'],
   },
@@ -333,13 +1106,51 @@ const domains: Record<Domain, DomainConfig> = {
     description: 'A personal learning workspace for timetable, assignments, results and resources.',
     singular: 'learning item',
     tabs: ['My timetable', 'Assignments', 'My results', 'Attendance', 'Resources', 'Announcements'],
-    stats: [['97.1%', 'Attendance', 'This term'], ['3', 'Assignments due', '1 due today'], ['82.4%', 'Latest average', '+4.2% this term'], ['4', 'Lessons today', 'Next: Mathematics']],
-    columns: [['Learning activity', 'title'], ['Subject / due date', 'subtitle'], ['Reference', 'id'], ['Progress', 'status']],
+    stats: [
+      ['97.1%', 'Attendance', 'This term'],
+      ['3', 'Assignments due', '1 due today'],
+      ['82.4%', 'Latest average', '+4.2% this term'],
+      ['4', 'Lessons today', 'Next: Mathematics'],
+    ],
+    columns: [
+      ['Learning activity', 'title'],
+      ['Subject / due date', 'subtitle'],
+      ['Reference', 'id'],
+      ['Progress', 'status'],
+    ],
     rows: [
-      row('ASN-104', 'Ecology worksheet', 'Biology · Due today, 4:00 PM', 'ASN-104', 'Pending', 'Complete questions 1–8 and upload the worksheet before 4:00 PM.'),
-      row('ASN-099', 'Source analysis', 'History · Due tomorrow', 'ASN-099', 'Needs review', 'Draft saved. Add citations and submit final response.'),
-      row('ASN-095', 'Algebra practice', 'Mathematics · Submitted 27 Dec', 'ASN-095', 'Completed', 'Marked 18/20. Teacher feedback: show working for question 6.'),
-      row('RES-021', 'Chapter 6 reading', 'Biology · Learning resource', 'RES-021', 'Active', 'Read pages 84–102 before the next Biology lesson.'),
+      row(
+        'ASN-104',
+        'Ecology worksheet',
+        'Biology · Due today, 4:00 PM',
+        'ASN-104',
+        'Pending',
+        'Complete questions 1–8 and upload the worksheet before 4:00 PM.',
+      ),
+      row(
+        'ASN-099',
+        'Source analysis',
+        'History · Due tomorrow',
+        'ASN-099',
+        'Needs review',
+        'Draft saved. Add citations and submit final response.',
+      ),
+      row(
+        'ASN-095',
+        'Algebra practice',
+        'Mathematics · Submitted 27 Dec',
+        'ASN-095',
+        'Completed',
+        'Marked 18/20. Teacher feedback: show working for question 6.',
+      ),
+      row(
+        'RES-021',
+        'Chapter 6 reading',
+        'Biology · Learning resource',
+        'RES-021',
+        'Active',
+        'Read pages 84–102 before the next Biology lesson.',
+      ),
     ],
     formFields: ['Activity title', 'Subject', 'Due date', 'Instructions'],
   },
@@ -351,21 +1162,69 @@ function resolveDomain(role: RoleId, view: string): Domain {
   if (label.includes('approval')) return 'approvals'
   if (role === 'parent') return 'family'
   if (role === 'student') return 'learning'
-  if (label.includes('admission') || label.includes('application') || label.includes('enrol')) return 'admissions'
+  if (label.includes('admission') || label.includes('application') || label.includes('enrol'))
+    return 'admissions'
   if (role === 'bursar' && label.includes('student balance')) return 'finance'
-  if (label.includes('student') || label.includes('child') || label.includes('document') || label.includes('record') || label.includes('import')) return 'students'
-  if (label.includes('inventory') || label.includes('procurement') || label.includes('stock')) return 'inventory'
+  if (
+    label.includes('student') ||
+    label.includes('child') ||
+    label.includes('document') ||
+    label.includes('record') ||
+    label.includes('import')
+  )
+    return 'students'
+  if (label.includes('inventory') || label.includes('procurement') || label.includes('stock'))
+    return 'inventory'
   if (label.includes('library') || label.includes('book')) return 'library'
-  if (label.includes('transport') || label.includes('route') || label.includes('vehicle')) return 'transport'
-  if (label.includes('boarding') || label.includes('house') || label.includes('bed allocation')) return 'boarding'
-  if (label.includes('staff') || label.includes('leave') || label.includes('payroll')) return 'staff'
+  if (label.includes('transport') || label.includes('route') || label.includes('vehicle'))
+    return 'transport'
+  if (label.includes('boarding') || label.includes('house') || label.includes('bed allocation'))
+    return 'boarding'
+  if (label.includes('staff') || label.includes('leave') || label.includes('payroll'))
+    return 'staff'
   if (label.includes('attendance') || label.includes('register')) return 'attendance'
-  if (label.includes('exam') || label.includes('mark') || label.includes('result') || label.includes('grade') || label.includes('report card')) return 'exams'
-  if (label.includes('finance') || label.includes('fee') || label.includes('payment') || label.includes('invoice') || label.includes('expense') || label.includes('reconcil')) return 'finance'
-  if (label.includes('announcement') || label.includes('message') || label.includes('notification') || label.includes('communication')) return 'communications'
+  if (
+    label.includes('exam') ||
+    label.includes('mark') ||
+    label.includes('result') ||
+    label.includes('grade') ||
+    label.includes('report card')
+  )
+    return 'exams'
+  if (
+    label.includes('finance') ||
+    label.includes('fee') ||
+    label.includes('payment') ||
+    label.includes('invoice') ||
+    label.includes('expense') ||
+    label.includes('reconcil')
+  )
+    return 'finance'
+  if (
+    label.includes('announcement') ||
+    label.includes('message') ||
+    label.includes('notification') ||
+    label.includes('communication')
+  )
+    return 'communications'
   if (label.includes('report') || label.includes('analytics')) return 'reports'
-  if (label.includes('academic') || label.includes('class') || label.includes('subject') || label.includes('timetable') || label.includes('assignment') || label.includes('resource')) return role === 'teacher' || role === 'student' ? 'learning' : 'academics'
-  if (label.includes('setting') || label.includes('profile') || label.includes('user') || label.includes('role') || label.includes('module')) return 'settings'
+  if (
+    label.includes('academic') ||
+    label.includes('class') ||
+    label.includes('subject') ||
+    label.includes('timetable') ||
+    label.includes('assignment') ||
+    label.includes('resource')
+  )
+    return role === 'teacher' ? 'learning' : 'academics'
+  if (
+    label.includes('setting') ||
+    label.includes('profile') ||
+    label.includes('user') ||
+    label.includes('role') ||
+    label.includes('module')
+  )
+    return 'settings'
   return 'school'
 }
 
@@ -376,10 +1235,464 @@ function statusClass(status: RecordRow['status']) {
   return 'module-status review'
 }
 
+function StudentRecordWorkflow({
+  tab,
+  onNotice,
+}: {
+  tab: string
+  onNotice: (message: string) => void
+}) {
+  const [selectedLearner, setSelectedLearner] = useState('Amina Nambasa')
+  const [allocation, setAllocation] = useState('Senior 4 North')
+  const [documentState, setDocumentState] = useState<Record<string, string>>({
+    'Birth certificate': 'Verified',
+    'Previous school report': 'Verified',
+    'Medical information': 'Missing',
+    'Guardian consent': 'Pending',
+  })
+  const [progressionDecision, setProgressionDecision] = useState('Promote')
+  const learners = [
+    {
+      name: 'Amina Nambasa',
+      id: 'REN-2401',
+      current: 'Senior 3 North',
+      attendance: '96%',
+      average: '78.4%',
+    },
+    {
+      name: 'Brian Ochieng',
+      id: 'REN-2388',
+      current: 'Senior 3 East',
+      attendance: '91%',
+      average: '64.2%',
+    },
+    {
+      name: 'Cynthia Ayaa',
+      id: 'REN-2374',
+      current: 'Senior 2 West',
+      attendance: '88%',
+      average: '81.0%',
+    },
+  ] as const
+  const learner = learners.find((item) => item.name === selectedLearner) ?? learners[0]
+  return (
+    <section className="workflow-panel">
+      <div className="workflow-heading">
+        <div>
+          <span className="module-eyebrow">STUDENT RECORD WORKFLOW</span>
+          <h2>
+            {tab}: {learner.name}
+          </h2>
+          <p>
+            {learner.id} · Current placement: {learner.current} · Guardian-linked learner record
+          </p>
+        </div>
+        <span className="workflow-count">
+          {tab === 'Progression' ? '2027 cycle' : 'Record verified'}
+        </span>
+      </div>
+      <div className="workflow-form-grid">
+        <label>
+          Student record
+          <select
+            value={selectedLearner}
+            onChange={(event) => setSelectedLearner(event.target.value)}
+          >
+            {learners.map((item) => (
+              <option key={item.id}>{item.name}</option>
+            ))}
+          </select>
+        </label>
+        {tab === 'Class allocation' && (
+          <label>
+            Proposed class / stream
+            <select value={allocation} onChange={(event) => setAllocation(event.target.value)}>
+              <option>Senior 4 North</option>
+              <option>Senior 4 East</option>
+              <option>Senior 4 West</option>
+              <option>Senior 3 North</option>
+            </select>
+          </label>
+        )}
+        {tab === 'Progression' && (
+          <label>
+            Progression decision
+            <select
+              value={progressionDecision}
+              onChange={(event) => setProgressionDecision(event.target.value)}
+            >
+              <option>Promote</option>
+              <option>Repeat year</option>
+              <option>Hold for review</option>
+              <option>Transfer out</option>
+            </select>
+          </label>
+        )}
+      </div>
+      {tab === 'Documents' ? (
+        <div className="workflow-checklist">
+          {Object.entries(documentState).map(([name, state]) => (
+            <label className="workflow-document-row" key={name}>
+              <span>{name}</span>
+              <select
+                aria-label={name + ' status'}
+                value={state}
+                onChange={(event) =>
+                  setDocumentState((current) => ({ ...current, [name]: event.target.value }))
+                }
+              >
+                <option>Verified</option>
+                <option>Pending</option>
+                <option>Missing</option>
+                <option>Rejected</option>
+              </select>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <div className="workflow-checklist">
+          <span>✓ Guardian contact linked to student record</span>
+          <span>✓ Attendance history available: {learner.attendance}</span>
+          <span>✓ Academic summary available: {learner.average}</span>
+          <span>! Changes require registrar review before becoming official</span>
+        </div>
+      )}
+      <div className="workflow-footer">
+        <span>No official student record is changed in this preview.</span>
+        <button
+          className="module-button primary"
+          onClick={() =>
+            onNotice(
+              tab === 'Class allocation'
+                ? learner.name +
+                    ' proposed for ' +
+                    allocation +
+                    '. Registrar approval is still required.'
+                : tab === 'Progression'
+                  ? learner.name + ': ' + progressionDecision + ' recommendation sent for review.'
+                  : tab === 'Documents'
+                    ? 'Document checklist updated in this preview only.'
+                    : 'Student enrolment checklist reviewed in this preview.',
+            )
+          }
+        >
+          {tab === 'Class allocation'
+            ? 'Submit allocation'
+            : tab === 'Progression'
+              ? 'Submit recommendation'
+              : tab === 'Documents'
+                ? 'Save checklist'
+                : 'Review enrolment'}
+        </button>
+      </div>
+    </section>
+  )
+}
 
-function SpecializedWorkflow({ domain, tab, onNotice }: { domain: Domain; tab: string; onNotice: (message: string) => void }) {
-  const [attendance, setAttendance] = useState<Record<string, string>>({ Amina: 'Present', Brian: 'Present', Cynthia: 'Absent', Daniel: 'Present' })
-  const [marks, setMarks] = useState<Record<string, string>>({ Amina: '78', Brian: '64', Cynthia: '81', Daniel: '56' })
+function AcademicDeliveryWorkflow({
+  tab,
+  onNotice,
+}: {
+  tab: string
+  onNotice: (message: string) => void
+}) {
+  const [week, setWeek] = useState('Week 3')
+  const [teacher, setTeacher] = useState('Agnes Nanyonga')
+  const [room, setRoom] = useState('Room 12')
+  const [topic, setTopic] = useState('Quadratic equations')
+  const [progress, setProgress] = useState('In progress')
+  const periods = [
+    {
+      day: 'Monday',
+      time: '08:00–08:40',
+      subject: 'Mathematics',
+      teacher: 'Agnes Nanyonga',
+      room: 'Room 12',
+      state: 'Confirmed',
+    },
+    {
+      day: 'Monday',
+      time: '08:40–09:20',
+      subject: 'English',
+      teacher: 'James Okello',
+      room: 'Room 04',
+      state: 'Confirmed',
+    },
+    {
+      day: 'Tuesday',
+      time: '10:20–11:00',
+      subject: 'Physics',
+      teacher: 'Mary Achieng',
+      room: 'Lab 1',
+      state: 'Conflict',
+    },
+    {
+      day: 'Wednesday',
+      time: '11:20–12:00',
+      subject: 'Mathematics',
+      teacher: 'Agnes Nanyonga',
+      room: 'Room 12',
+      state: 'Confirmed',
+    },
+  ]
+  return (
+    <section className="workflow-panel">
+      <div className="workflow-heading">
+        <div>
+          <span className="module-eyebrow">
+            {tab === 'Timetable' ? 'TIMETABLE BUILDER' : 'CURRICULUM DELIVERY'}
+          </span>
+          <h2>
+            {tab === 'Timetable'
+              ? 'Senior 4 North · Weekly schedule'
+              : 'Senior 4 Mathematics · Scheme of work'}
+          </h2>
+          <p>
+            {tab === 'Timetable'
+              ? 'Review teacher, room and period allocations before publishing.'
+              : 'Track planned topics, lesson delivery and syllabus coverage.'}
+          </p>
+        </div>
+        <span className="workflow-count">
+          {tab === 'Timetable' ? '1 clash flagged' : '68% syllabus covered'}
+        </span>
+      </div>
+      {tab === 'Timetable' ? (
+        <>
+          <div className="workflow-form-grid">
+            <label>
+              Academic week
+              <select value={week} onChange={(event) => setWeek(event.target.value)}>
+                <option>Week 3</option>
+                <option>Week 4</option>
+                <option>Week 5</option>
+              </select>
+            </label>
+            <label>
+              Reassign teacher
+              <select value={teacher} onChange={(event) => setTeacher(event.target.value)}>
+                <option>Agnes Nanyonga</option>
+                <option>James Okello</option>
+                <option>Mary Achieng</option>
+              </select>
+            </label>
+            <label>
+              Room allocation
+              <select value={room} onChange={(event) => setRoom(event.target.value)}>
+                <option>Room 12</option>
+                <option>Room 08</option>
+                <option>Science Lab 1</option>
+                <option>Science Lab 2</option>
+              </select>
+            </label>
+          </div>
+          <div className="workflow-checklist">
+            {periods.map((period) => (
+              <span key={period.day + period.time}>
+                <b>
+                  {period.day} · {period.time}
+                </b>{' '}
+                — {period.subject} · {period.teacher} · {period.room}{' '}
+                <em>{period.state === 'Conflict' ? '⚠ Conflict' : '✓ Clear'}</em>
+              </span>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="workflow-form-grid">
+            <label>
+              Current topic
+              <input value={topic} onChange={(event) => setTopic(event.target.value)} />
+            </label>
+            <label>
+              Delivery status
+              <select value={progress} onChange={(event) => setProgress(event.target.value)}>
+                <option>Not started</option>
+                <option>In progress</option>
+                <option>Completed</option>
+                <option>Needs support</option>
+              </select>
+            </label>
+          </div>
+          <div className="workflow-checklist">
+            <span>✓ Number systems and algebraic expressions · Completed</span>
+            <span>✓ Linear equations and inequalities · Completed</span>
+            <span>
+              ◷ {topic} · {progress}
+            </span>
+            <span>○ Statistics and probability · Planned</span>
+            <span>○ Geometry and trigonometry · Planned</span>
+          </div>
+        </>
+      )}
+      <div className="workflow-footer">
+        <span>Changes remain drafts until authorised review.</span>
+        <button
+          className="module-button primary"
+          onClick={() =>
+            onNotice(
+              tab === 'Timetable'
+                ? 'Timetable draft for ' +
+                    week +
+                    ' saved with ' +
+                    teacher +
+                    ' and ' +
+                    room +
+                    '. Conflict review is still required.'
+                : 'Scheme of work updated: ' + topic + ' marked ' + progress + ' in this preview.',
+            )
+          }
+        >
+          {tab === 'Timetable' ? 'Save timetable draft' : 'Update scheme of work'}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function AssessmentDesignWorkflow({
+  tab,
+  onNotice,
+}: {
+  tab: string
+  onNotice: (message: string) => void
+}) {
+  const [planName, setPlanName] = useState('Term III Mathematics')
+  const [weight, setWeight] = useState('40')
+  const [criterion, setCriterion] = useState('Problem solving')
+  const [level, setLevel] = useState('Proficient')
+  return (
+    <section className="workflow-panel">
+      <div className="workflow-heading">
+        <div>
+          <span className="module-eyebrow">ASSESSMENT DESIGN</span>
+          <h2>
+            {tab === 'Assessment plans'
+              ? 'Assessment plan builder'
+              : tab === 'Rubrics'
+                ? 'Competency rubric designer'
+                : 'Grading scale configuration'}
+          </h2>
+          <p>
+            {tab === 'Assessment plans'
+              ? 'Define assessment components, weightings and evidence before marks entry.'
+              : tab === 'Rubrics'
+                ? 'Describe observable performance levels for consistent competency assessment.'
+                : 'Configure school-approved grade bands and progression rules.'}
+          </p>
+        </div>
+        <span className="workflow-count">
+          {tab === 'Assessment plans'
+            ? '100% total required'
+            : tab === 'Rubrics'
+              ? '4 performance levels'
+              : 'School scale · Draft'}
+        </span>
+      </div>
+      {tab === 'Assessment plans' ? (
+        <div className="workflow-form-grid">
+          <label>
+            Plan name
+            <input value={planName} onChange={(event) => setPlanName(event.target.value)} />
+          </label>
+          <label>
+            Coursework weight (%)
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={weight}
+              onChange={(event) => setWeight(event.target.value)}
+            />
+          </label>
+          <label>
+            Examination weight (%)
+            <input type="number" value={100 - Number(weight || 0)} readOnly />
+          </label>
+        </div>
+      ) : tab === 'Rubrics' ? (
+        <>
+          <div className="workflow-form-grid">
+            <label>
+              Assessment criterion
+              <input value={criterion} onChange={(event) => setCriterion(event.target.value)} />
+            </label>
+            <label>
+              Performance level
+              <select value={level} onChange={(event) => setLevel(event.target.value)}>
+                <option>Beginning</option>
+                <option>Developing</option>
+                <option>Proficient</option>
+                <option>Advanced</option>
+              </select>
+            </label>
+          </div>
+          <div className="workflow-checklist">
+            <span>Advanced · Applies concepts independently and explains reasoning.</span>
+            <span>Proficient · Solves familiar problems accurately with clear working.</span>
+            <span>Developing · Demonstrates partial understanding with some support.</span>
+            <span>Beginning · Requires guided support to identify key concepts.</span>
+          </div>
+        </>
+      ) : (
+        <div className="workflow-checklist">
+          <span>A · 80–100 · Excellent mastery</span>
+          <span>B · 70–79 · Very good achievement</span>
+          <span>C · 60–69 · Good achievement</span>
+          <span>D · 50–59 · Basic achievement</span>
+          <span>E · 0–49 · Below expected standard</span>
+        </div>
+      )}
+      <div className="workflow-footer">
+        <span>Rubrics and grade scales require school approval before official use.</span>
+        <button
+          className="module-button primary"
+          onClick={() =>
+            onNotice(
+              tab === 'Assessment plans'
+                ? Number(weight) >= 0 && Number(weight) <= 100
+                  ? planName +
+                    ' saved as a draft with ' +
+                    weight +
+                    '% coursework and ' +
+                    (100 - Number(weight)) +
+                    '% examination.'
+                  : 'Enter a valid coursework weight from 0 to 100.'
+                : tab === 'Rubrics'
+                  ? 'Rubric criterion "' + criterion + '" set to ' + level + ' in this preview.'
+                  : 'Grading scale preview saved for authorised review.',
+            )
+          }
+        >
+          Save draft
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function SpecializedWorkflow({
+  domain,
+  tab,
+  onNotice,
+}: {
+  domain: Domain
+  tab: string
+  onNotice: (message: string) => void
+}) {
+  const [attendance, setAttendance] = useState<Record<string, string>>({
+    Amina: 'Present',
+    Brian: 'Present',
+    Cynthia: 'Absent',
+    Daniel: 'Present',
+  })
+  const [marks, setMarks] = useState<Record<string, string>>({
+    Amina: '78',
+    Brian: '64',
+    Cynthia: '81',
+    Daniel: '56',
+  })
   const [decision, setDecision] = useState('Approve')
   const [reason, setReason] = useState('')
   const [paymentRef, setPaymentRef] = useState('MM-982744')
@@ -387,26 +1700,362 @@ function SpecializedWorkflow({ domain, tab, onNotice }: { domain: Domain; tab: s
 
   if (domain === 'attendance' && (tab === 'Daily register' || tab === 'Lesson attendance')) {
     const present = Object.values(attendance).filter((value) => value === 'Present').length
-    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">LIVE REGISTER PREVIEW</span><h2>{tab}: Senior 4 North</h2><p>29 December 2026 · Morning session · Class teacher: Agnes Nanyonga</p></div><span className="workflow-count">{present} / 4 present</span></div><div className="workflow-register">{Object.entries(attendance).map(([name, value]) => <div className="workflow-register-row" key={name}><strong>{name === 'Amina' ? 'Amina Nambasa' : name === 'Brian' ? 'Brian Ochieng' : name === 'Cynthia' ? 'Cynthia Ayaa' : 'Daniel Mugisha'}</strong><span className="workflow-muted">S.4 North</span><select aria-label={name + ' attendance'} value={value} onChange={(event) => setAttendance((current) => ({ ...current, [name]: event.target.value }))}><option>Present</option><option>Absent</option><option>Late</option><option>Excused</option></select></div>)}</div><div className="workflow-footer"><span>Changes are held in this preview only.</span><button className="module-button primary" onClick={() => onNotice('Attendance register preview submitted for review. No school record was changed.')}>Submit register</button></div></section>
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">LIVE REGISTER PREVIEW</span>
+            <h2>{tab}: Senior 4 North</h2>
+            <p>29 December 2026 · Morning session · Class teacher: Agnes Nanyonga</p>
+          </div>
+          <span className="workflow-count">{present} / 4 present</span>
+        </div>
+        <div className="workflow-register">
+          {Object.entries(attendance).map(([name, value]) => (
+            <div className="workflow-register-row" key={name}>
+              <strong>
+                {name === 'Amina'
+                  ? 'Amina Nambasa'
+                  : name === 'Brian'
+                    ? 'Brian Ochieng'
+                    : name === 'Cynthia'
+                      ? 'Cynthia Ayaa'
+                      : 'Daniel Mugisha'}
+              </strong>
+              <span className="workflow-muted">S.4 North</span>
+              <select
+                aria-label={name + ' attendance'}
+                value={value}
+                onChange={(event) =>
+                  setAttendance((current) => ({ ...current, [name]: event.target.value }))
+                }
+              >
+                <option>Present</option>
+                <option>Absent</option>
+                <option>Late</option>
+                <option>Excused</option>
+              </select>
+            </div>
+          ))}
+        </div>
+        <div className="workflow-footer">
+          <span>Changes are held in this preview only.</span>
+          <button
+            className="module-button primary"
+            onClick={() =>
+              onNotice(
+                'Attendance register preview submitted for review. No school record was changed.',
+              )
+            }
+          >
+            Submit register
+          </button>
+        </div>
+      </section>
+    )
   }
   if (domain === 'exams' && (tab === 'Marks entry' || tab === 'Moderation')) {
-    const average = Object.values(marks).reduce((sum, value) => sum + (Number(value) || 0), 0) / Math.max(1, Object.values(marks).length)
-    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">ASSESSMENT WORKSPACE</span><h2>{tab}: Senior 4 Mathematics</h2><p>Term III examination · Maximum mark 100 · Teacher: Agnes Nanyonga</p></div><span className="workflow-count">Average {average.toFixed(1)}%</span></div><div className="workflow-marks">{Object.entries(marks).map(([name, value]) => <label key={name}><span><strong>{name}</strong><small>{name === 'Amina' ? 'REN-2401' : name === 'Brian' ? 'REN-2388' : name === 'Cynthia' ? 'REN-2374' : 'REN-2369'}</small></span><input aria-label={name + ' mark'} type="number" min="0" max="100" value={value} onChange={(event) => setMarks((current) => ({ ...current, [name]: event.target.value }))}/><b>{Number(value) >= 80 ? 'A' : Number(value) >= 70 ? 'B' : Number(value) >= 60 ? 'C' : Number(value) >= 50 ? 'D' : 'E'}</b></label>)}</div><div className="workflow-footer"><span>Marks remain unpublished until moderation and approval.</span><button className="module-button primary" onClick={() => onNotice(tab === 'Moderation' ? 'Moderation decision recorded in this preview only.' : 'Marks submitted to the moderation queue in this preview.')}>{tab === 'Moderation' ? 'Complete moderation' : 'Submit marks'}</button></div></section>
+    const average =
+      Object.values(marks).reduce((sum, value) => sum + (Number(value) || 0), 0) /
+      Math.max(1, Object.values(marks).length)
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">ASSESSMENT WORKSPACE</span>
+            <h2>{tab}: Senior 4 Mathematics</h2>
+            <p>Term III examination · Maximum mark 100 · Teacher: Agnes Nanyonga</p>
+          </div>
+          <span className="workflow-count">Average {average.toFixed(1)}%</span>
+        </div>
+        <div className="workflow-marks">
+          {Object.entries(marks).map(([name, value]) => (
+            <label key={name}>
+              <span>
+                <strong>{name}</strong>
+                <small>
+                  {name === 'Amina'
+                    ? 'REN-2401'
+                    : name === 'Brian'
+                      ? 'REN-2388'
+                      : name === 'Cynthia'
+                        ? 'REN-2374'
+                        : 'REN-2369'}
+                </small>
+              </span>
+              <input
+                aria-label={name + ' mark'}
+                type="number"
+                min="0"
+                max="100"
+                value={value}
+                onChange={(event) =>
+                  setMarks((current) => ({ ...current, [name]: event.target.value }))
+                }
+              />
+              <b>
+                {Number(value) >= 80
+                  ? 'A'
+                  : Number(value) >= 70
+                    ? 'B'
+                    : Number(value) >= 60
+                      ? 'C'
+                      : Number(value) >= 50
+                        ? 'D'
+                        : 'E'}
+              </b>
+            </label>
+          ))}
+        </div>
+        <div className="workflow-footer">
+          <span>Marks remain unpublished until moderation and approval.</span>
+          <button
+            className="module-button primary"
+            onClick={() =>
+              onNotice(
+                tab === 'Moderation'
+                  ? 'Moderation decision recorded in this preview only.'
+                  : 'Marks submitted to the moderation queue in this preview.',
+              )
+            }
+          >
+            {tab === 'Moderation' ? 'Complete moderation' : 'Submit marks'}
+          </button>
+        </div>
+      </section>
+    )
   }
   if (domain === 'finance' && (tab === 'Payments' || tab === 'Reconciliation')) {
-    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">PAYMENT VERIFICATION</span><h2>{tab === 'Payments' ? 'Verify incoming payment' : 'Bank & mobile money reconciliation'}</h2><p>Provider settlement remains with the payment provider and school account.</p></div><span className="workflow-count">UGX 620,000</span></div><div className="workflow-form-grid"><label>Student / payer<input defaultValue="Brian Ochieng"/></label><label>Invoice reference<input defaultValue="INV-2388"/></label><label>Provider reference<input value={paymentRef} onChange={(event) => setPaymentRef(event.target.value)}/></label><label>Amount (UGX)<input defaultValue="620000" inputMode="numeric"/></label></div><div className="workflow-footer"><span>Verify against the provider statement before allocating.</span><button className="module-button primary" onClick={() => onNotice('Payment reference ' + paymentRef + ' marked for manual verification in this preview.')}>Match transaction</button></div></section>
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">PAYMENT VERIFICATION</span>
+            <h2>
+              {tab === 'Payments'
+                ? 'Verify incoming payment'
+                : 'Bank & mobile money reconciliation'}
+            </h2>
+            <p>Provider settlement remains with the payment provider and school account.</p>
+          </div>
+          <span className="workflow-count">UGX 620,000</span>
+        </div>
+        <div className="workflow-form-grid">
+          <label>
+            Student / payer
+            <input defaultValue="Brian Ochieng" />
+          </label>
+          <label>
+            Invoice reference
+            <input defaultValue="INV-2388" />
+          </label>
+          <label>
+            Provider reference
+            <input value={paymentRef} onChange={(event) => setPaymentRef(event.target.value)} />
+          </label>
+          <label>
+            Amount (UGX)
+            <input defaultValue="620000" inputMode="numeric" />
+          </label>
+        </div>
+        <div className="workflow-footer">
+          <span>Verify against the provider statement before allocating.</span>
+          <button
+            className="module-button primary"
+            onClick={() =>
+              onNotice(
+                'Payment reference ' +
+                  paymentRef +
+                  ' marked for manual verification in this preview.',
+              )
+            }
+          >
+            Match transaction
+          </button>
+        </div>
+      </section>
+    )
   }
-  if (domain === 'admissions' && (tab === 'Review queue' || tab === 'Applications' || tab === 'Offers')) {
-    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">APPLICATION REVIEW</span><h2>Miriam Atim · APP-27041</h2><p>Applying for Senior 1 · Day · Submitted 18 December 2026</p></div><span className="workflow-count">Documents 2 / 3</span></div><div className="workflow-checklist"><span>✓ Birth certificate uploaded</span><span>✓ Previous school report uploaded</span><span>! Parent contact verification pending</span></div><div className="workflow-form-grid"><label>Application stage<select value={applicationStage} onChange={(event) => setApplicationStage(event.target.value)}><option>Received</option><option>Under review</option><option>Shortlisted</option><option>Offer issued</option><option>Waitlisted</option><option>Declined</option></select></label><label>Reviewer notes<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Add a review note"/></label></div><div className="workflow-footer"><span>Offer and enrolment require authorised review.</span><button className="module-button primary" onClick={() => onNotice('Application ' + applicationStage.toLowerCase() + ' in this preview. No applicant was contacted.')}>Update application</button></div></section>
+  if (
+    domain === 'admissions' &&
+    (tab === 'Review queue' || tab === 'Applications' || tab === 'Offers')
+  ) {
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">APPLICATION REVIEW</span>
+            <h2>Miriam Atim · APP-27041</h2>
+            <p>Applying for Senior 1 · Day · Submitted 18 December 2026</p>
+          </div>
+          <span className="workflow-count">Documents 2 / 3</span>
+        </div>
+        <div className="workflow-checklist">
+          <span>✓ Birth certificate uploaded</span>
+          <span>✓ Previous school report uploaded</span>
+          <span>! Parent contact verification pending</span>
+        </div>
+        <div className="workflow-form-grid">
+          <label>
+            Application stage
+            <select
+              value={applicationStage}
+              onChange={(event) => setApplicationStage(event.target.value)}
+            >
+              <option>Received</option>
+              <option>Under review</option>
+              <option>Shortlisted</option>
+              <option>Offer issued</option>
+              <option>Waitlisted</option>
+              <option>Declined</option>
+            </select>
+          </label>
+          <label>
+            Reviewer notes
+            <input
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Add a review note"
+            />
+          </label>
+        </div>
+        <div className="workflow-footer">
+          <span>Offer and enrolment require authorised review.</span>
+          <button
+            className="module-button primary"
+            onClick={() =>
+              onNotice(
+                'Application ' +
+                  applicationStage.toLowerCase() +
+                  ' in this preview. No applicant was contacted.',
+              )
+            }
+          >
+            Update application
+          </button>
+        </div>
+      </section>
+    )
   }
+  if (
+    domain === 'students' &&
+    ['Enrolment', 'Class allocation', 'Documents', 'Progression'].includes(tab)
+  )
+    return <StudentRecordWorkflow tab={tab} onNotice={onNotice} />
+  if (domain === 'academics' && (tab === 'Timetable' || tab === 'Curriculum'))
+    return <AcademicDeliveryWorkflow tab={tab} onNotice={onNotice} />
+  if (
+    domain === 'exams' &&
+    (tab === 'Assessment plans' || tab === 'Rubrics' || tab === 'Grading scales')
+  )
+    return <AssessmentDesignWorkflow tab={tab} onNotice={onNotice} />
   if (domain === 'approvals') {
-    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">DECISION WORKSPACE</span><h2>APR-081 · S.4 Mathematics marks</h2><p>Submitted by Agnes Nanyonga · Examination moderation</p></div><span className="workflow-count">Awaiting decision</span></div><div className="workflow-checklist"><span>✓ Marks entry complete</span><span>✓ Class totals checked</span><span>! HOD moderation required before publication</span></div><div className="workflow-form-grid"><label>Decision<select value={decision} onChange={(event) => setDecision(event.target.value)}><option>Approve</option><option>Return for correction</option><option>Reject</option></select></label><label>Decision reason<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Required audit note"/></label></div><div className="workflow-footer"><span>Decision and reason are part of the audit trail.</span><button className="module-button primary" onClick={() => onNotice(reason.trim() ? 'Preview decision: ' + decision + '. Reason: ' + reason : 'Add a decision reason before submitting.')}>Record decision</button></div></section>
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">DECISION WORKSPACE</span>
+            <h2>APR-081 · S.4 Mathematics marks</h2>
+            <p>Submitted by Agnes Nanyonga · Examination moderation</p>
+          </div>
+          <span className="workflow-count">Awaiting decision</span>
+        </div>
+        <div className="workflow-checklist">
+          <span>✓ Marks entry complete</span>
+          <span>✓ Class totals checked</span>
+          <span>! HOD moderation required before publication</span>
+        </div>
+        <div className="workflow-form-grid">
+          <label>
+            Decision
+            <select value={decision} onChange={(event) => setDecision(event.target.value)}>
+              <option>Approve</option>
+              <option>Return for correction</option>
+              <option>Reject</option>
+            </select>
+          </label>
+          <label>
+            Decision reason
+            <input
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Required audit note"
+            />
+          </label>
+        </div>
+        <div className="workflow-footer">
+          <span>Decision and reason are part of the audit trail.</span>
+          <button
+            className="module-button primary"
+            onClick={() =>
+              onNotice(
+                reason.trim()
+                  ? 'Preview decision: ' + decision + '. Reason: ' + reason
+                  : 'Add a decision reason before submitting.',
+              )
+            }
+          >
+            Record decision
+          </button>
+        </div>
+      </section>
+    )
   }
   if (domain === 'finance' && tab === 'Expenses') {
-    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">EXPENSE CONTROL</span><h2>Expense claim review</h2><p>Laboratory supplies · Submitted by Science department</p></div><span className="workflow-count">UGX 1,460,000</span></div><div className="workflow-checklist"><span>✓ Supplier invoice attached</span><span>✓ Department head endorsement</span><span>! Bursar review pending</span></div><div className="workflow-footer"><span>Payment release is not initiated by this preview.</span><button className="module-button primary" onClick={() => onNotice('Expense claim queued for bursar review in this preview.')}>Send for review</button></div></section>
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">EXPENSE CONTROL</span>
+            <h2>Expense claim review</h2>
+            <p>Laboratory supplies · Submitted by Science department</p>
+          </div>
+          <span className="workflow-count">UGX 1,460,000</span>
+        </div>
+        <div className="workflow-checklist">
+          <span>✓ Supplier invoice attached</span>
+          <span>✓ Department head endorsement</span>
+          <span>! Bursar review pending</span>
+        </div>
+        <div className="workflow-footer">
+          <span>Payment release is not initiated by this preview.</span>
+          <button
+            className="module-button primary"
+            onClick={() => onNotice('Expense claim queued for bursar review in this preview.')}
+          >
+            Send for review
+          </button>
+        </div>
+      </section>
+    )
   }
   if (domain === 'staff' && tab === 'Payroll') {
-    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">PAYROLL PREPARATION</span><h2>December 2026 payroll</h2><p>86 staff · Draft payroll batch · No payment instruction created</p></div><span className="workflow-count">UGX 68.4M</span></div><div className="workflow-checklist"><span>✓ Staff assignments imported</span><span>✓ Allowances calculated</span><span>! 3 leave adjustments need review</span></div><div className="workflow-footer"><span>Payroll export requires authorised sign-off.</span><button className="module-button primary" onClick={() => onNotice('Payroll batch prepared for review in this preview.')}>Prepare payroll</button></div></section>
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">PAYROLL PREPARATION</span>
+            <h2>December 2026 payroll</h2>
+            <p>86 staff · Draft payroll batch · No payment instruction created</p>
+          </div>
+          <span className="workflow-count">UGX 68.4M</span>
+        </div>
+        <div className="workflow-checklist">
+          <span>✓ Staff assignments imported</span>
+          <span>✓ Allowances calculated</span>
+          <span>! 3 leave adjustments need review</span>
+        </div>
+        <div className="workflow-footer">
+          <span>Payroll export requires authorised sign-off.</span>
+          <button
+            className="module-button primary"
+            onClick={() => onNotice('Payroll batch prepared for review in this preview.')}
+          >
+            Prepare payroll
+          </button>
+        </div>
+      </section>
+    )
   }
   return null
 }
@@ -414,7 +2063,9 @@ function SpecializedWorkflow({ domain, tab, onNotice }: { domain: Domain; tab: s
 export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) {
   const domain = resolveDomain(role, view)
   const config = domains[domain]
-  const [tab, setTab] = useState(config.tabs.find((item) => item.toLowerCase() === view.toLowerCase()) ?? config.tabs[0])
+  const [tab, setTab] = useState(
+    config.tabs.find((item) => item.toLowerCase() === view.toLowerCase()) ?? config.tabs[0],
+  )
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('All statuses')
   const [selected, setSelected] = useState<RecordRow | null>(null)
@@ -427,14 +2078,19 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
   const filtered = useMemo(
     () =>
       records.filter((item) => {
-        const matchesQuery = [item.title, item.subtitle, item.id, item.meta].join(' ').toLowerCase().includes(query.toLowerCase())
+        const matchesQuery = [item.title, item.subtitle, item.id, item.meta]
+          .join(' ')
+          .toLowerCase()
+          .includes(query.toLowerCase())
         const matchesStatus = status === 'All statuses' || item.status === status
         const matchesTab =
           tab === config.tabs[0] ||
-          (tab.toLowerCase().includes('review') && (item.status === 'Needs review' || item.status === 'Pending')) ||
+          (tab.toLowerCase().includes('review') &&
+            (item.status === 'Needs review' || item.status === 'Pending')) ||
           (tab.toLowerCase().includes('queue') && item.status === 'Pending') ||
           (tab.toLowerCase().includes('offer') && item.id.startsWith('APP-')) ||
-          (tab.toLowerCase().includes('payment') && (item.id.startsWith('PAY-') || item.id.startsWith('INV-'))) ||
+          (tab.toLowerCase().includes('payment') &&
+            (item.id.startsWith('PAY-') || item.id.startsWith('INV-'))) ||
           (tab.toLowerCase().includes('attendance') && item.id.startsWith('ATT-')) ||
           (tab.toLowerCase().includes('marks') && item.id.startsWith('EXM-')) ||
           (tab.toLowerCase().includes('report') && item.id.startsWith('RPT-')) ||
@@ -450,8 +2106,13 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
 
   function exportRows() {
     const headings = config.columns.map(([label]) => label)
-    const lines = [headings, ...filtered.map((item) => config.columns.map(([, key]) => String(item[key] ?? '')))]
-    const csv = lines.map((line) => line.map((cell) => '"' + cell.replaceAll('"', '""') + '"').join(',')).join('\n')
+    const lines = [
+      headings,
+      ...filtered.map((item) => config.columns.map(([, key]) => String(item[key] ?? ''))),
+    ]
+    const csv = lines
+      .map((line) => line.map((cell) => '"' + cell.replaceAll('"', '""') + '"').join(','))
+      .join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const anchor = document.createElement('a')
     anchor.href = url
@@ -465,7 +2126,12 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
     event.preventDefault()
     const values = Object.entries(formValues)
     const title = values[0]?.[1]?.trim() || 'New preview record'
-    const subtitle = values.slice(1, 3).map(([, value]) => value).filter(Boolean).join(' · ') || config.singular
+    const subtitle =
+      values
+        .slice(1, 3)
+        .map(([, value]) => value)
+        .filter(Boolean)
+        .join(' · ') || config.singular
     const id = domain.slice(0, 3).toUpperCase() + '-' + Date.now().toString().slice(-6)
     const created: RecordRow = {
       id,
@@ -474,7 +2140,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
       meta: 'Created in this preview session',
       status: 'Draft',
       detail: values.map(([field, value]) => field + ': ' + value).join('\\n'),
-      amount: formValues['Amount (UGX)'] ? 'UGX ' + formValues['Amount (UGX)'] : undefined,
+      ...(formValues['Amount (UGX)'] ? { amount: 'UGX ' + formValues['Amount (UGX)'] } : {}),
     }
     setRecords((current) => [created, ...current])
     setSelected(created)
@@ -482,7 +2148,9 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
     setStatus('All statuses')
     setTab(config.tabs[0])
     setPage(1)
-    setNotice('Preview record added to this session only. It has not been saved to a school database.')
+    setNotice(
+      'Preview record added to this session only. It has not been saved to a school database.',
+    )
     setShowForm(false)
     setFormValues({})
   }
@@ -496,8 +2164,12 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
           <p>{config.description}</p>
         </div>
         <div className="module-actions">
-          <button className="module-button secondary" onClick={exportRows}>Export CSV</button>
-          <button className="module-button primary" onClick={() => setShowForm(true)}>+ New {config.singular}</button>
+          <button className="module-button secondary" onClick={exportRows}>
+            Export CSV
+          </button>
+          <button className="module-button primary" onClick={() => setShowForm(true)}>
+            + New {config.singular}
+          </button>
         </div>
       </div>
 
@@ -520,7 +2192,11 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
                   aria-selected={tab === item}
                   className={tab === item ? 'active' : ''}
                   key={item}
-                  onClick={() => { setTab(item); setPage(1); setSelected(null) }}
+                  onClick={() => {
+                    setTab(item)
+                    setPage(1)
+                    setSelected(null)
+                  }}
                   role="tab"
                 >
                   {item}
@@ -531,9 +2207,23 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
             <div className="module-toolbar">
               <label className="module-search">
                 <span aria-hidden="true">⌕</span>
-                <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder={'Search ' + config.title.toLowerCase() + '...'} />
+                <input
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setPage(1)
+                  }}
+                  placeholder={'Search ' + config.title.toLowerCase() + '...'}
+                />
               </label>
-              <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }} aria-label="Filter by status">
+              <select
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value)
+                  setPage(1)
+                }}
+                aria-label="Filter by status"
+              >
                 <option>All statuses</option>
                 <option>Active</option>
                 <option>Pending</option>
@@ -547,65 +2237,256 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
             </div>
             <div className="module-table-wrap">
               <table className="module-table">
-                <thead><tr>{config.columns.map(([label]) => <th key={label}>{label}</th>)}<th>Action</th></tr></thead>
+                <thead>
+                  <tr>
+                    {config.columns.map(([label]) => (
+                      <th key={label}>{label}</th>
+                    ))}
+                    <th>Action</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {visible.map((item) => (
-                    <tr className={selected?.id === item.id ? 'selected' : ''} key={item.id} onClick={() => setSelected(item)}>
-                      <td><strong>{item.title}</strong><small>{item.meta}</small></td>
+                    <tr
+                      className={selected?.id === item.id ? 'selected' : ''}
+                      key={item.id}
+                      onClick={() => setSelected(item)}
+                    >
+                      <td>
+                        <strong>{item.title}</strong>
+                        <small>{item.meta}</small>
+                      </td>
                       <td>{item.subtitle}</td>
                       <td className="module-reference">{item.id}</td>
-                      <td><span className={statusClass(item.status)}>{item.status}</span></td>
-                      {config.columns.length > 4 && <td className="module-amount">{item.amount}</td>}
-                      <td><button className="module-row-action" onClick={(event) => { event.stopPropagation(); setSelected(item) }}>View details</button></td>
+                      <td>
+                        <span className={statusClass(item.status)}>{item.status}</span>
+                      </td>
+                      {config.columns.length > 4 && (
+                        <td className="module-amount">{item.amount}</td>
+                      )}
+                      <td>
+                        <button
+                          className="module-row-action"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setSelected(item)
+                          }}
+                        >
+                          View details
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {visible.length === 0 && <div className="module-empty"><strong>No matching records</strong><span>Try changing your search or status filter.</span></div>}
+              {visible.length === 0 && (
+                <div className="module-empty">
+                  <strong>No matching records</strong>
+                  <span>Try changing your search or status filter.</span>
+                </div>
+              )}
             </div>
             <div className="module-pagination">
-              <span>Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}</span>
-              <div><button disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><span>Page {page} of {pageCount}</span><button disabled={page >= pageCount} onClick={() => setPage((value) => value + 1)}>Next</button></div>
+              <span>
+                Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–
+                {Math.min(page * pageSize, filtered.length)} of {filtered.length}
+              </span>
+              <div>
+                <button disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+                  Previous
+                </button>
+                <span>
+                  Page {page} of {pageCount}
+                </span>
+                <button disabled={page >= pageCount} onClick={() => setPage((value) => value + 1)}>
+                  Next
+                </button>
+              </div>
             </div>
           </section>
-          <div className="module-preview-note"><span>i</span><p><strong>Preview environment.</strong> Records are fictional. Forms, filters and exports demonstrate the intended experience; changes are not persisted to a live school database.</p></div>
+          <div className="module-preview-note">
+            <span>i</span>
+            <p>
+              <strong>Preview environment.</strong> Records are fictional. Forms, filters and
+              exports demonstrate the intended experience; changes are not persisted to a live
+              school database.
+            </p>
+          </div>
         </div>
 
         <aside className="module-side-column">
           {selected ? (
             <section className="module-panel module-detail">
-              <div className="module-detail-head"><div><span className="module-eyebrow">RECORD DETAILS</span><h2>{selected.title}</h2></div><button onClick={() => setSelected(null)} aria-label="Close record details">×</button></div>
+              <div className="module-detail-head">
+                <div>
+                  <span className="module-eyebrow">RECORD DETAILS</span>
+                  <h2>{selected.title}</h2>
+                </div>
+                <button onClick={() => setSelected(null)} aria-label="Close record details">
+                  ×
+                </button>
+              </div>
               <span className={statusClass(selected.status)}>{selected.status}</span>
-              <dl><div><dt>Reference</dt><dd>{selected.id}</dd></div><div><dt>Category</dt><dd>{selected.subtitle}</dd></div><div><dt>Updated</dt><dd>{selected.meta}</dd></div>{selected.amount && <div><dt>Amount</dt><dd>{selected.amount}</dd></div>}</dl>
-              <div className="module-detail-description"><strong>Record summary</strong><p>{selected.detail}</p></div>
-              <div className="module-detail-actions"><button onClick={() => setNotice('Edit mode is a preview only; no record has been changed.')}>Edit record</button><button onClick={() => setNotice('This action is illustrative and is not connected to a live workflow.')}>More actions</button></div>
+              <dl>
+                <div>
+                  <dt>Reference</dt>
+                  <dd>{selected.id}</dd>
+                </div>
+                <div>
+                  <dt>Category</dt>
+                  <dd>{selected.subtitle}</dd>
+                </div>
+                <div>
+                  <dt>Updated</dt>
+                  <dd>{selected.meta}</dd>
+                </div>
+                {selected.amount && (
+                  <div>
+                    <dt>Amount</dt>
+                    <dd>{selected.amount}</dd>
+                  </div>
+                )}
+              </dl>
+              <div className="module-detail-description">
+                <strong>Record summary</strong>
+                <p>{selected.detail}</p>
+              </div>
+              <div className="module-detail-actions">
+                <button
+                  onClick={() =>
+                    setNotice('Edit mode is a preview only; no record has been changed.')
+                  }
+                >
+                  Edit record
+                </button>
+                <button
+                  onClick={() =>
+                    setNotice(
+                      'This action is illustrative and is not connected to a live workflow.',
+                    )
+                  }
+                >
+                  More actions
+                </button>
+              </div>
             </section>
           ) : (
             <section className="module-panel module-side-card">
               <span className="module-eyebrow">WORKSPACE GUIDE</span>
               <h2>{config.title}</h2>
               <p>{config.description}</p>
-              <div className="module-guide-list"><div><b>01</b><span>Review the overview and key indicators.</span></div><div><b>02</b><span>Use sections and filters to locate records.</span></div><div><b>03</b><span>Open a record to inspect its details.</span></div><div><b>04</b><span>Use the create action to preview a new record form.</span></div></div>
+              <div className="module-guide-list">
+                <div>
+                  <b>01</b>
+                  <span>Review the overview and key indicators.</span>
+                </div>
+                <div>
+                  <b>02</b>
+                  <span>Use sections and filters to locate records.</span>
+                </div>
+                <div>
+                  <b>03</b>
+                  <span>Open a record to inspect its details.</span>
+                </div>
+                <div>
+                  <b>04</b>
+                  <span>Use the create action to preview a new record form.</span>
+                </div>
+              </div>
             </section>
           )}
           <section className="module-panel module-side-card">
             <span className="module-eyebrow">QUICK INSIGHT</span>
-            <h2>{domain === 'finance' ? 'Collection performance' : domain === 'attendance' ? 'Daily attendance' : domain === 'exams' ? 'Assessment progress' : domain === 'admissions' ? 'Intake pipeline' : 'Operational focus'}</h2>
-            <div className="module-insight-value">{domain === 'finance' ? '79.3%' : domain === 'attendance' ? '94.2%' : domain === 'exams' ? '86%' : domain === 'admissions' ? '46' : '12'}</div>
-            <p>{domain === 'finance' ? 'Of billed fees collected this term.' : domain === 'attendance' ? 'Learners marked present today.' : domain === 'exams' ? 'Assessment marks submitted so far.' : domain === 'admissions' ? 'Applications in the 2027 intake.' : 'Items currently flagged for follow-up.'}</p>
+            <h2>
+              {domain === 'finance'
+                ? 'Collection performance'
+                : domain === 'attendance'
+                  ? 'Daily attendance'
+                  : domain === 'exams'
+                    ? 'Assessment progress'
+                    : domain === 'admissions'
+                      ? 'Intake pipeline'
+                      : 'Operational focus'}
+            </h2>
+            <div className="module-insight-value">
+              {domain === 'finance'
+                ? '79.3%'
+                : domain === 'attendance'
+                  ? '94.2%'
+                  : domain === 'exams'
+                    ? '86%'
+                    : domain === 'admissions'
+                      ? '46'
+                      : '12'}
+            </div>
+            <p>
+              {domain === 'finance'
+                ? 'Of billed fees collected this term.'
+                : domain === 'attendance'
+                  ? 'Learners marked present today.'
+                  : domain === 'exams'
+                    ? 'Assessment marks submitted so far.'
+                    : domain === 'admissions'
+                      ? 'Applications in the 2027 intake.'
+                      : 'Items currently flagged for follow-up.'}
+            </p>
           </section>
         </aside>
       </div>
 
-      {notice && <div className="module-toast" role="status"><span>{notice}</span><button onClick={() => setNotice('')}>Dismiss</button></div>}
+      {notice && (
+        <div className="module-toast" role="status">
+          <span>{notice}</span>
+          <button onClick={() => setNotice('')}>Dismiss</button>
+        </div>
+      )}
       {showForm && (
-        <div className="module-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false) }}>
+        <div
+          className="module-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowForm(false)
+          }}
+        >
           <form className="module-form-modal" onSubmit={submitDemoForm}>
-            <div className="module-form-head"><div><span className="module-eyebrow">NEW {config.singular.toUpperCase()}</span><h2>Create {config.singular}</h2><p>Enter the details below to preview the form.</p></div><button type="button" onClick={() => setShowForm(false)} aria-label="Close form">×</button></div>
-            <div className="module-form-grid">
-              {config.formFields.map((field) => <label key={field}>{field}<input required value={formValues[field] ?? ''} onChange={(event) => setFormValues((values) => ({ ...values, [field]: event.target.value }))} placeholder={'Enter ' + field.toLowerCase()} /></label>)}
+            <div className="module-form-head">
+              <div>
+                <span className="module-eyebrow">NEW {config.singular.toUpperCase()}</span>
+                <h2>Create {config.singular}</h2>
+                <p>Enter the details below to preview the form.</p>
+              </div>
+              <button type="button" onClick={() => setShowForm(false)} aria-label="Close form">
+                ×
+              </button>
             </div>
-            <div className="module-form-footer"><span>Demo only · Nothing is sent to a server</span><button type="button" className="module-button secondary" onClick={() => setShowForm(false)}>Cancel</button><button type="submit" className="module-button primary">Save preview</button></div>
+            <div className="module-form-grid">
+              {config.formFields.map((field) => (
+                <label key={field}>
+                  {field}
+                  <input
+                    required
+                    value={formValues[field] ?? ''}
+                    onChange={(event) =>
+                      setFormValues((values) => ({ ...values, [field]: event.target.value }))
+                    }
+                    placeholder={'Enter ' + field.toLowerCase()}
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="module-form-footer">
+              <span>Demo only · Nothing is sent to a server</span>
+              <button
+                type="button"
+                className="module-button secondary"
+                onClick={() => setShowForm(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="module-button primary">
+                Save preview
+              </button>
+            </div>
           </form>
         </div>
       )}
