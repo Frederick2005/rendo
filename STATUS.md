@@ -2,7 +2,7 @@
 
 Last updated: 29 December 2026
 
-**Stage 1: repository and application foundation.**
+**Stage 1: repository foundation and frontend module-preview milestone.**
 
 - [x] Requirements and starter documents reviewed
 - [x] Product, architecture, security and delivery documents assembled
@@ -14,7 +14,7 @@ Last updated: 29 December 2026
 
 **Next:** Verify the reorganised application with the full CI pipeline, then begin Stage 2: database foundations, school separation and their security tests.
 
-The directory skeleton is intentional. Empty modules are not implemented features; build each module only when its implementation stage begins. No real learner or school data is stored in the application.
+The current module interfaces are frontend-only previews using synthetic sample records. They do not implement database persistence, authentication, server-side permission enforcement or real operational workflows. No real learner or school data is stored in the application.
 
 ## Frontend preview
 
@@ -22,5 +22,9 @@ The directory skeleton is intentional. Empty modules are not implemented feature
 - [x] Role-specific navigation, dashboard metrics, priorities and daily schedule
 - [x] Responsive application shell with desktop-first layouts for administration workspaces and adaptive mobile layouts for teachers, parents and students
 - [x] Searchable sample records, workspace navigation, role preview and quick-action menu
+- [x] Desktop module workspaces with KPI summaries, section tabs, filters, record detail panels, demo forms and CSV export
+- [x] Core module previews: school administration, students, admissions, staff/HR, academics, attendance, examinations, finance, communications, approvals, reports and settings
+- [x] Additional module previews: library, transport, boarding and inventory/procurement
+- [x] Parent and student portal views with role-appropriate sample records
 - [x] Clear demo-data label; no live school records or backend writes are connected
 - [ ] Authentication, real permission enforcement, database-backed data and operational workflows remain future implementation work
