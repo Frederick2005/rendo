@@ -48,7 +48,7 @@ describe('Rendo module workspaces', () => {
     const html = renderToStaticMarkup(<ModuleWorkspace role="teacher" view="Marks entry" />)
     expect(html).toContain('ASSESSMENT WORKSPACE')
     expect(html).toContain('Senior 4 Mathematics')
-    expect(html).toContain('Submit marks')
+    expect(html).toContain('Submit for review')
   })
 
   it('renders payment reconciliation and verification controls', () => {
@@ -67,4 +67,10 @@ describe('Rendo module workspaces', () => {
     expect(approvals).toContain('Record decision')
   })
 
+  it('keeps the assessment design and moderation tabs reachable', () => {
+    const head = renderToStaticMarkup(<ModuleWorkspace role="headteacher" view="Examinations" />)
+    const teacher = renderToStaticMarkup(<ModuleWorkspace role="teacher" view="Marks entry" />)
+    for (const tab of ['Assessment plans', 'Moderation', 'Rubrics']) expect(head).toContain(tab)
+    expect(teacher).toContain('Rubrics')
+  })
 })
