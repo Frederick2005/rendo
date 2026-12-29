@@ -384,7 +384,6 @@ function SpecializedWorkflow({ domain, tab, onNotice }: { domain: Domain; tab: s
   const [reason, setReason] = useState('')
   const [paymentRef, setPaymentRef] = useState('MM-982744')
   const [applicationStage, setApplicationStage] = useState('Shortlisted')
-  const [activeWorkflow, setActiveWorkflow] = useState('')
 
   if (domain === 'attendance' && (tab === 'Daily register' || tab === 'Lesson attendance')) {
     const present = Object.values(attendance).filter((value) => value === 'Present').length
