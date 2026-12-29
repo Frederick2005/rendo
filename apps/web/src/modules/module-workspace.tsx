@@ -414,7 +414,7 @@ function SpecializedWorkflow({ domain, tab, onNotice }: { domain: Domain; tab: s
 export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) {
   const domain = resolveDomain(role, view)
   const config = domains[domain]
-  const [tab, setTab] = useState(config.tabs[0])
+  const [tab, setTab] = useState(config.tabs.find((item) => item.toLowerCase() === view.toLowerCase()) ?? config.tabs[0])
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('All statuses')
   const [selected, setSelected] = useState<RecordRow | null>(null)
