@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import '~/styles/module-workspace.css'
 import type { RoleId } from '~/components/shared/app-shell'
 
@@ -1693,10 +1693,43 @@ function SpecializedWorkflow({
     Cynthia: '81',
     Daniel: '56',
   })
-  const [decision, setDecision] = useState('Approve')
+  const [markStates, setMarkStates] = useState<Record<string, string>>({
+    Amina: 'Marked',
+    Brian: 'Marked',
+    Cynthia: 'Marked',
+    Daniel: 'Marked',
+  })
+  const [maximumMark, setMaximumMark] = useState('100')
+  const [assessmentType, setAssessmentType] = useState('End of term examination')
+  const [decision, setDecision] = useState('Approve publication')
   const [reason, setReason] = useState('')
   const [paymentRef, setPaymentRef] = useState('MM-982744')
   const [applicationStage, setApplicationStage] = useState('Shortlisted')
+  const learnerRows = [
+    { name: 'Amina Nambasa', id: 'REN-2401', key: 'Amina', className: 'S.4 North' },
+    { name: 'Brian Ochieng', id: 'REN-2388', key: 'Brian', className: 'S.4 North' },
+    { name: 'Cynthia Ayaa', id: 'REN-2374', key: 'Cynthia', className: 'S.4 North' },
+    { name: 'Daniel Mugisha', id: 'REN-2369', key: 'Daniel', className: 'S.4 North' },
+  ]
+  const numericMarks = learnerRows
+    .filter((learner) => markStates[learner.key] === 'Marked' && marks[learner.key] !== '')
+    .map((learner) => Number(marks[learner.key]))
+  const average = numericMarks.length
+    ? numericMarks.reduce((sum, value) => sum + value, 0) / numericMarks.length
+    : 0
+  const invalidMarks = learnerRows.filter(
+    (learner) =>
+      markStates[learner.key] === 'Marked' &&
+      marks[learner.key] !== '' &&
+      (!Number.isFinite(Number(marks[learner.key])) ||
+        Number(marks[learner.key]) < 0 ||
+        Number(marks[learner.key]) > Number(maximumMark)),
+  )
+  const missingMarks = learnerRows.filter(
+    (learner) =>
+      markStates[learner.key] === 'Missing' ||
+      (markStates[learner.key] === 'Marked' && marks[learner.key] === ''),
+  )
 
   if (domain === 'attendance' && (tab === 'Daily register' || tab === 'Lesson attendance')) {
     const present = Object.values(attendance).filter((value) => value === 'Present').length
@@ -1754,77 +1787,372 @@ function SpecializedWorkflow({
       </section>
     )
   }
-  if (domain === 'exams' && (tab === 'Marks entry' || tab === 'Moderation')) {
-    const average =
-      Object.values(marks).reduce((sum, value) => sum + (Number(value) || 0), 0) /
-      Math.max(1, Object.values(marks).length)
+
+  if (domain === 'exams' && tab === 'Marks entry') {
     return (
-      <section className="workflow-panel">
+      <section className="workflow-panel assessment-entry">
         <div className="workflow-heading">
           <div>
-            <span className="module-eyebrow">ASSESSMENT WORKSPACE</span>
-            <h2>{tab}: Senior 4 Mathematics</h2>
-            <p>Term III examination · Maximum mark 100 · Teacher: Agnes Nanyonga</p>
+            <span className="module-eyebrow">TEACHER ASSESSMENT WORKSPACE</span>
+            <h2>Enter class marks</h2>
+            <p>Senior 4 North · Mathematics · Teacher: Agnes Nanyonga</p>
           </div>
-          <span className="workflow-count">Average {average.toFixed(1)}%</span>
+          <span className="workflow-count">Draft · Not published</span>
         </div>
-        <div className="workflow-marks">
-          {Object.entries(marks).map(([name, value]) => (
-            <label key={name}>
+        <div className="assessment-context-grid">
+          <label>
+            Assessment
+            <select
+              value={assessmentType}
+              onChange={(event) => setAssessmentType(event.target.value)}
+            >
+              <option>End of term examination</option>
+              <option>Continuous assessment test</option>
+              <option>Practical assessment</option>
+              <option>Coursework</option>
+            </select>
+          </label>
+          <label>
+            Academic period
+            <input value="2026 · Term III" readOnly />
+          </label>
+          <label>
+            Maximum mark
+            <input
+              type="number"
+              min="1"
+              max="1000"
+              value={maximumMark}
+              onChange={(event) => setMaximumMark(event.target.value)}
+            />
+          </label>
+          <label>
+            Due date
+            <input type="text" value="05 January 2027" readOnly />
+          </label>
+        </div>
+        <div className="assessment-toolbar">
+          <div>
+            <strong>Class register</strong>
+            <span>{learnerRows.length} learners · changes held in this draft</span>
+          </div>
+          <div className="assessment-toolbar-actions">
+            <span className="assessment-save-state">
+              <i /> Draft changes
+            </span>
+            <button
+              className="module-button secondary"
+              onClick={() =>
+                onNotice(
+                  'CSV import is planned for the next marks-entry milestone. No file was imported.',
+                )
+              }
+            >
+              Import CSV
+            </button>
+            <button
+              className="module-button secondary"
+              onClick={() =>
+                onNotice('A demo marks template would be exported here. No file was generated.')
+              }
+            >
+              Download template
+            </button>
+          </div>
+        </div>
+        <div className="assessment-grid-wrap">
+          <table className="assessment-grid">
+            <thead>
+              <tr>
+                <th>Learner</th>
+                <th>Student ID</th>
+                <th>Mark / {maximumMark || '—'}</th>
+                <th>Entry status</th>
+                <th>Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {learnerRows.map((learner, index) => {
+                const value = marks[learner.key] ?? ''
+                const state = markStates[learner.key] ?? 'Marked'
+                const score = Number(value)
+                const grade =
+                  state !== 'Marked' || value === ''
+                    ? '—'
+                    : score >= 80
+                      ? 'A'
+                      : score >= 70
+                        ? 'B'
+                        : score >= 60
+                          ? 'C'
+                          : score >= 50
+                            ? 'D'
+                            : 'E'
+                return (
+                  <tr key={learner.id}>
+                    <td>
+                      <div className="assessment-learner">
+                        <span>{String(index + 1).padStart(2, '0')}</span>
+                        <strong>{learner.name}</strong>
+                      </div>
+                    </td>
+                    <td className="module-reference">{learner.id}</td>
+                    <td>
+                      <input
+                        className="assessment-mark-input"
+                        aria-label={'Mark for ' + learner.name}
+                        type="number"
+                        min="0"
+                        max={maximumMark}
+                        step="0.5"
+                        value={state === 'Marked' ? value : ''}
+                        disabled={state !== 'Marked'}
+                        placeholder="—"
+                        onChange={(event) =>
+                          setMarks((current) => ({ ...current, [learner.key]: event.target.value }))
+                        }
+                      />
+                    </td>
+                    <td>
+                      <select
+                        className="assessment-state-select"
+                        aria-label={'Entry status for ' + learner.name}
+                        value={state}
+                        onChange={(event) =>
+                          setMarkStates((current) => ({
+                            ...current,
+                            [learner.key]: event.target.value,
+                          }))
+                        }
+                      >
+                        <option>Marked</option>
+                        <option>Absent</option>
+                        <option>Exempt</option>
+                        <option>Missing</option>
+                      </select>
+                    </td>
+                    <td>
+                      <span className="assessment-grade">{grade}</span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="assessment-summary">
+          <div>
+            <span>Class average</span>
+            <strong>
+              {average.toFixed(1)} / {maximumMark || '—'}
+            </strong>
+          </div>
+          <div>
+            <span>Marks entered</span>
+            <strong>
+              {numericMarks.length} / {learnerRows.length}
+            </strong>
+          </div>
+          <div>
+            <span>Missing entries</span>
+            <strong className={missingMarks.length ? 'has-warning' : ''}>
+              {missingMarks.length}
+            </strong>
+          </div>
+          <div>
+            <span>Validation errors</span>
+            <strong className={invalidMarks.length ? 'has-warning' : ''}>
+              {invalidMarks.length}
+            </strong>
+          </div>
+        </div>
+        {(invalidMarks.length > 0 || missingMarks.length > 0) && (
+          <div className="assessment-validation" role="status">
+            <strong>Before you submit</strong>
+            {invalidMarks.length > 0 && (
               <span>
-                <strong>{name}</strong>
-                <small>
-                  {name === 'Amina'
-                    ? 'REN-2401'
-                    : name === 'Brian'
-                      ? 'REN-2388'
-                      : name === 'Cynthia'
-                        ? 'REN-2374'
-                        : 'REN-2369'}
-                </small>
+                {invalidMarks.map((learner) => learner.name).join(', ')} has a mark outside the
+                allowed range.
               </span>
-              <input
-                aria-label={name + ' mark'}
-                type="number"
-                min="0"
-                max="100"
-                value={value}
-                onChange={(event) =>
-                  setMarks((current) => ({ ...current, [name]: event.target.value }))
-                }
-              />
-              <b>
-                {Number(value) >= 80
-                  ? 'A'
-                  : Number(value) >= 70
-                    ? 'B'
-                    : Number(value) >= 60
-                      ? 'C'
-                      : Number(value) >= 50
-                        ? 'D'
-                        : 'E'}
-              </b>
-            </label>
-          ))}
-        </div>
+            )}
+            {missingMarks.length > 0 && (
+              <span>
+                {missingMarks.length} learner(s) still have a missing mark. Mark them as Absent or
+                Exempt where appropriate, or resolve the missing entry.
+              </span>
+            )}
+          </div>
+        )}
         <div className="workflow-footer">
-          <span>Marks remain unpublished until moderation and approval.</span>
+          <span>
+            Absent, exempt, missing and zero are treated as different outcomes. Results stay
+            unpublished until review.
+          </span>
           <button
             className="module-button primary"
+            disabled={
+              invalidMarks.length > 0 ||
+              missingMarks.length > 0 ||
+              !maximumMark ||
+              Number(maximumMark) <= 0
+            }
             onClick={() =>
               onNotice(
-                tab === 'Moderation'
-                  ? 'Moderation decision recorded in this preview only.'
-                  : 'Marks submitted to the moderation queue in this preview.',
+                'Demo marks submitted to the review queue. This preview does not save official school results.',
               )
             }
           >
-            {tab === 'Moderation' ? 'Complete moderation' : 'Submit marks'}
+            Submit for review
           </button>
         </div>
       </section>
     )
   }
+
+  if (
+    domain === 'exams' &&
+    (tab === 'Results review' ||
+      tab === 'Results overview' ||
+      tab === 'Results records' ||
+      tab === 'Performance analysis' ||
+      tab === 'Analysis' ||
+      tab === 'Report cards')
+  ) {
+    return (
+      <section className="workflow-panel assessment-review">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">ACADEMIC OVERSIGHT · READ ONLY</span>
+            <h2>
+              {tab === 'Report cards'
+                ? 'Report card publication'
+                : tab === 'Performance analysis' || tab === 'Analysis'
+                  ? 'Academic performance'
+                  : 'Assessment results review'}
+            </h2>
+            <p>Senior 4 · Term III 2026 · Leadership view</p>
+          </div>
+          <span className="workflow-count">Read-only oversight</span>
+        </div>
+        <div className="assessment-review-grid">
+          <article>
+            <span>Assessments completed</span>
+            <strong>18 / 20</strong>
+            <small>2 still in progress</small>
+          </article>
+          <article>
+            <span>Marks submitted</span>
+            <strong>96.4%</strong>
+            <small>1,238 of 1,284 entries</small>
+          </article>
+          <article>
+            <span>Awaiting moderation</span>
+            <strong>08</strong>
+            <small>Across 4 subjects</small>
+          </article>
+          <article>
+            <span>Ready to publish</span>
+            <strong>12</strong>
+            <small>Approval workflow configured</small>
+          </article>
+        </div>
+        <div className="assessment-subject-list">
+          <div className="assessment-subject-head">
+            <strong>Subject performance snapshot</strong>
+            <span>Aggregate results · sample data</span>
+          </div>
+          {[
+            ['Mathematics', '72.8%', '96%'],
+            ['English Language', '76.4%', '100%'],
+            ['Physics', '68.2%', '91%'],
+            ['Biology', '74.1%', '98%'],
+          ].map(([subject, averageValue, completion]) => (
+            <div className="assessment-subject-row" key={subject}>
+              <strong>{subject}</strong>
+              <span>
+                Class average <b>{averageValue}</b>
+              </span>
+              <span>
+                Entry completion <b>{completion}</b>
+              </span>
+              <div className="assessment-progress">
+                <i style={{ width: completion }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="workflow-footer">
+          <span>
+            Headteacher can review completion, trends and publication status but cannot edit teacher
+            marks here.
+          </span>
+          <button
+            className="module-button secondary"
+            onClick={() =>
+              onNotice(
+                'A read-only academic summary would be exported in the live reporting workflow.',
+              )
+            }
+          >
+            Export summary
+          </button>
+        </div>
+      </section>
+    )
+  }
+
+  if (domain === 'exams' && tab === 'Moderation') {
+    return (
+      <section className="workflow-panel">
+        <div className="workflow-heading">
+          <div>
+            <span className="module-eyebrow">MODERATION WORKSPACE</span>
+            <h2>Review submitted assessment</h2>
+            <p>Senior 4 Mathematics · Submitted by Agnes Nanyonga</p>
+          </div>
+          <span className="workflow-count">Awaiting moderation</span>
+        </div>
+        <div className="workflow-checklist">
+          <span>✓ Class list matched</span>
+          <span>✓ Marks are within configured range</span>
+          <span>! Two entries flagged for review</span>
+        </div>
+        <div className="workflow-form-grid">
+          <label>
+            Decision
+            <select value={decision} onChange={(event) => setDecision(event.target.value)}>
+              <option>Approve publication</option>
+              <option>Return for correction</option>
+            </select>
+          </label>
+          <label>
+            Moderation note
+            <input
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Explain your decision"
+            />
+          </label>
+        </div>
+        <div className="workflow-footer">
+          <span>Every moderation decision requires a reason and audit event.</span>
+          <button
+            className="module-button primary"
+            onClick={() =>
+              onNotice(
+                reason.trim()
+                  ? 'Demo moderation decision: ' + decision + '. No official result was changed.'
+                  : 'Add a moderation note before continuing.',
+              )
+            }
+          >
+            Record decision
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   if (domain === 'finance' && (tab === 'Payments' || tab === 'Reconciliation')) {
     return (
       <section className="workflow-panel">
@@ -2063,8 +2391,27 @@ function SpecializedWorkflow({
 export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) {
   const domain = resolveDomain(role, view)
   const config = domains[domain]
+  const availableTabs: DomainConfig['tabs'] =
+    domain === 'exams' && role === 'headteacher'
+      ? [
+          'Assessments',
+          'Assessment plans',
+          'Moderation',
+          'Results review',
+          'Rubrics',
+          'Performance analysis',
+          'Report cards',
+          'Analysis',
+        ]
+      : domain === 'exams' && role === 'teacher'
+        ? ['My assessments', 'Marks entry', 'Gradebook', 'Rubrics', 'Grading scales']
+        : domain === 'exams' && role === 'owner'
+          ? ['Assessments', 'Results overview', 'Performance analysis', 'Report cards', 'Analysis']
+          : domain === 'exams' && role === 'registrar'
+            ? ['Assessments', 'Results records', 'Report cards']
+            : config.tabs
   const [tab, setTab] = useState(
-    config.tabs.find((item) => item.toLowerCase() === view.toLowerCase()) ?? config.tabs[0],
+    availableTabs.find((item) => item.toLowerCase() === view.toLowerCase()) ?? availableTabs[0],
   )
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('All statuses')
@@ -2075,32 +2422,28 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
   const [formValues, setFormValues] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState('')
   const pageSize = 5
-  const filtered = useMemo(
-    () =>
-      records.filter((item) => {
-        const matchesQuery = [item.title, item.subtitle, item.id, item.meta]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.toLowerCase())
-        const matchesStatus = status === 'All statuses' || item.status === status
-        const matchesTab =
-          tab === config.tabs[0] ||
-          (tab.toLowerCase().includes('review') &&
-            (item.status === 'Needs review' || item.status === 'Pending')) ||
-          (tab.toLowerCase().includes('queue') && item.status === 'Pending') ||
-          (tab.toLowerCase().includes('offer') && item.id.startsWith('APP-')) ||
-          (tab.toLowerCase().includes('payment') &&
-            (item.id.startsWith('PAY-') || item.id.startsWith('INV-'))) ||
-          (tab.toLowerCase().includes('attendance') && item.id.startsWith('ATT-')) ||
-          (tab.toLowerCase().includes('marks') && item.id.startsWith('EXM-')) ||
-          (tab.toLowerCase().includes('report') && item.id.startsWith('RPT-')) ||
-          (tab.toLowerCase().includes('directory') && item.id.startsWith('STF-')) ||
-          (tab.toLowerCase().includes('children') && item.id.startsWith('REN-')) ||
-          (tab.toLowerCase().includes('assignment') && item.id.startsWith('ASN-'))
-        return matchesQuery && matchesStatus && matchesTab
-      }),
-    [config, query, records, status, tab],
-  )
+  const filtered = records.filter((item) => {
+    const matchesQuery = [item.title, item.subtitle, item.id, item.meta]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.toLowerCase())
+    const matchesStatus = status === 'All statuses' || item.status === status
+    const matchesTab =
+      tab === availableTabs[0] ||
+      (tab.toLowerCase().includes('review') &&
+        (item.status === 'Needs review' || item.status === 'Pending')) ||
+      (tab.toLowerCase().includes('queue') && item.status === 'Pending') ||
+      (tab.toLowerCase().includes('offer') && item.id.startsWith('APP-')) ||
+      (tab.toLowerCase().includes('payment') &&
+        (item.id.startsWith('PAY-') || item.id.startsWith('INV-'))) ||
+      (tab.toLowerCase().includes('attendance') && item.id.startsWith('ATT-')) ||
+      (tab.toLowerCase().includes('marks') && item.id.startsWith('EXM-')) ||
+      (tab.toLowerCase().includes('report') && item.id.startsWith('RPT-')) ||
+      (tab.toLowerCase().includes('directory') && item.id.startsWith('STF-')) ||
+      (tab.toLowerCase().includes('children') && item.id.startsWith('REN-')) ||
+      (tab.toLowerCase().includes('assignment') && item.id.startsWith('ASN-'))
+    return matchesQuery && matchesStatus && matchesTab
+  })
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize)
 
@@ -2146,7 +2489,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
     setSelected(created)
     setQuery('')
     setStatus('All statuses')
-    setTab(config.tabs[0])
+    setTab(availableTabs[0])
     setPage(1)
     setNotice(
       'Preview record added to this session only. It has not been saved to a school database.',
@@ -2187,7 +2530,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
         <div className="module-main-column">
           <section className="module-panel">
             <div className="module-tabs" role="tablist" aria-label={config.title + ' sections'}>
-              {config.tabs.map((item) => (
+              {availableTabs.map((item) => (
                 <button
                   aria-selected={tab === item}
                   className={tab === item ? 'active' : ''}

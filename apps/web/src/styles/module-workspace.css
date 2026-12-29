@@ -789,3 +789,289 @@
     flex-direction: column;
   }
 }
+
+/* Assessment entry: keyboard-first teacher grid and leadership read-only views */
+.assessment-entry {
+  overflow: hidden;
+}
+.assessment-context-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.assessment-context-grid label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted, #687386);
+  font-size: 12px;
+  font-weight: 650;
+}
+.assessment-context-grid input,
+.assessment-context-grid select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line, #e5e9f0);
+  border-radius: 9px;
+  background: #fff;
+  padding: 10px 11px;
+  color: var(--ink, #202938);
+  font: inherit;
+  font-size: 13px;
+}
+.assessment-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid var(--line, #e8ebf1);
+  padding: 16px 0 12px;
+}
+.assessment-toolbar > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+.assessment-toolbar > div:first-child strong {
+  font-size: 14px;
+}
+.assessment-toolbar > div:first-child span {
+  color: var(--muted, #778195);
+  font-size: 12px;
+}
+.assessment-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.assessment-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: #287b66;
+  font-size: 12px;
+  font-weight: 650;
+}
+.assessment-save-state i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #35b78e;
+}
+.assessment-grid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line, #e7eaf0);
+  border-radius: 11px;
+}
+.assessment-grid {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.assessment-grid th {
+  background: #f7f8fb;
+  color: #778195;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  padding: 12px 14px;
+}
+.assessment-grid td {
+  border-top: 1px solid #edf0f4;
+  padding: 10px 14px;
+  color: #4d586a;
+  font-size: 13px;
+}
+.assessment-learner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.assessment-learner > span {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 7px;
+  background: #f1f3f8;
+  color: #7a8496;
+  font-size: 10px;
+  font-weight: 700;
+}
+.assessment-learner strong {
+  color: #273246;
+  font-weight: 650;
+}
+.assessment-mark-input {
+  width: 92px;
+  border: 1px solid #dfe4ed;
+  border-radius: 8px;
+  padding: 8px 9px;
+  color: #253248;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.assessment-mark-input:focus,
+.assessment-state-select:focus {
+  outline: 2px solid #a9baf8;
+  outline-offset: 1px;
+  border-color: #6d88e8;
+}
+.assessment-mark-input:disabled {
+  background: #f4f5f8;
+  color: #9aa2af;
+}
+.assessment-state-select {
+  max-width: 130px;
+  border: 1px solid #e1e5ed;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fff;
+  color: #4c586c;
+  font: inherit;
+  font-size: 12px;
+}
+.assessment-grade {
+  display: inline-grid;
+  min-width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: #edf2ff;
+  color: #4965bd;
+  font-weight: 750;
+}
+.assessment-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.assessment-summary > div,
+.assessment-review-grid article {
+  display: grid;
+  gap: 6px;
+  padding: 13px;
+  border: 1px solid #e9edf3;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+.assessment-summary span,
+.assessment-review-grid span {
+  color: #778195;
+  font-size: 11px;
+}
+.assessment-summary strong,
+.assessment-review-grid strong {
+  color: #273246;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.assessment-summary strong.has-warning {
+  color: #b46b20;
+}
+.assessment-validation {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+  border: 1px solid #f0d8ae;
+  border-radius: 9px;
+  background: #fffaf0;
+  padding: 12px 14px;
+  color: #8a5a1d;
+  font-size: 12px;
+}
+.assessment-validation strong {
+  font-size: 13px;
+}
+.assessment-review-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.assessment-review-grid small {
+  color: #778195;
+  font-size: 11px;
+}
+.assessment-subject-list {
+  border: 1px solid #e9edf3;
+  border-radius: 11px;
+  padding: 14px;
+}
+.assessment-subject-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.assessment-subject-head strong {
+  color: #273246;
+  font-size: 13px;
+}
+.assessment-subject-head span {
+  color: #8791a1;
+  font-size: 11px;
+}
+.assessment-subject-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) 145px 150px minmax(90px, 0.8fr);
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #eff1f5;
+  padding: 12px 0;
+  color: #697487;
+  font-size: 11px;
+}
+.assessment-subject-row > strong {
+  color: #303b4e;
+  font-size: 12px;
+}
+.assessment-subject-row b {
+  color: #303b4e;
+}
+.assessment-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #edf0f5;
+}
+.assessment-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #6480df;
+}
+.workflow-footer .module-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+@media (max-width: 850px) {
+  .assessment-context-grid,
+  .assessment-summary,
+  .assessment-review-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .assessment-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .assessment-subject-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .assessment-context-grid,
+  .assessment-summary,
+  .assessment-review-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .assessment-toolbar-actions {
+    width: 100%;
+  }
+}
