@@ -47,6 +47,7 @@ button {
   min-height: 100vh;
 }
 .rendo-sidebar {
+  overflow-y: auto;
   position: fixed;
   inset: 0 auto 0 0;
   width: 254px;
