@@ -399,6 +399,33 @@ function SpecializedWorkflow({ domain, tab, onNotice }: { domain: Domain; tab: s
   if (domain === 'admissions' && (tab === 'Review queue' || tab === 'Applications' || tab === 'Offers')) {
     return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">APPLICATION REVIEW</span><h2>Miriam Atim · APP-27041</h2><p>Applying for Senior 1 · Day · Submitted 18 December 2026</p></div><span className="workflow-count">Documents 2 / 3</span></div><div className="workflow-checklist"><span>✓ Birth certificate uploaded</span><span>✓ Previous school report uploaded</span><span>! Parent contact verification pending</span></div><div className="workflow-form-grid"><label>Application stage<select value={applicationStage} onChange={(event) => setApplicationStage(event.target.value)}><option>Received</option><option>Under review</option><option>Shortlisted</option><option>Offer issued</option><option>Waitlisted</option><option>Declined</option></select></label><label>Reviewer notes<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Add a review note"/></label></div><div className="workflow-footer"><span>Offer and enrolment require authorised review.</span><button className="module-button primary" onClick={() => onNotice('Application ' + applicationStage.toLowerCase() + ' in this preview. No applicant was contacted.')}>Update application</button></div></section>
   }
+  if (domain === 'students' && ['Enrolment', 'Class allocation', 'Documents', 'Progression'].includes(tab)) {
+    const [selectedLearner, setSelectedLearner] = useState('Amina Nambasa')
+    const [allocation, setAllocation] = useState('Senior 4 North')
+    const [documentState, setDocumentState] = useState<Record<string, string>>({
+      'Birth certificate': 'Verified',
+      'Previous school report': 'Verified',
+      'Medical information': 'Missing',
+      'Guardian consent': 'Pending',
+    })
+    const [progressionDecision, setProgressionDecision] = useState('Promote')
+    const learners = [
+      { name: 'Amina Nambasa', id: 'REN-2401', current: 'Senior 3 North', attendance: '96%', average: '78.4%' },
+      { name: 'Brian Ochieng', id: 'REN-2388', current: 'Senior 3 East', attendance: '91%', average: '64.2%' },
+      { name: 'Cynthia Ayaa', id: 'REN-2374', current: 'Senior 2 West', attendance: '88%', average: '81.0%' },
+    ]
+    const learner = learners.find((item) => item.name === selectedLearner) ?? learners[0]
+    return <section className="workflow-panel">
+      <div className="workflow-heading"><div><span className="module-eyebrow">STUDENT RECORD WORKFLOW</span><h2>{tab}: {learner.name}</h2><p>{learner.id} · Current placement: {learner.current} · Guardian-linked learner record</p></div><span className="workflow-count">{tab === 'Progression' ? '2027 cycle' : 'Record verified'}</span></div>
+      <div className="workflow-form-grid">
+        <label>Student record<select value={selectedLearner} onChange={(event) => setSelectedLearner(event.target.value)}>{learners.map((item) => <option key={item.id}>{item.name}</option>)}</select></label>
+        {tab === 'Class allocation' && <label>Proposed class / stream<select value={allocation} onChange={(event) => setAllocation(event.target.value)}><option>Senior 4 North</option><option>Senior 4 East</option><option>Senior 4 West</option><option>Senior 3 North</option></select></label>}
+        {tab === 'Progression' && <label>Progression decision<select value={progressionDecision} onChange={(event) => setProgressionDecision(event.target.value)}><option>Promote</option><option>Repeat year</option><option>Hold for review</option><option>Transfer out</option></select></label>}
+      </div>
+      {tab === 'Documents' ? <div className="workflow-checklist">{Object.entries(documentState).map(([name, state]) => <label key={name} className="workflow-document-row"><span>{name}</span><select aria-label={name + ' status'} value={state} onChange={(event) => setDocumentState((current) => ({ ...current, [name]: event.target.value }))}><option>Verified</option><option>Pending</option><option>Missing</option><option>Rejected</option></select></label>)}</div> : <div className="workflow-checklist"><span>✓ Guardian contact linked to student record</span><span>✓ Attendance history available: {learner.attendance}</span><span>✓ Academic summary available: {learner.average}</span><span>! Changes require registrar review before becoming official</span></div>}
+      <div className="workflow-footer"><span>{tab === 'Documents' ? 'Document status changes are preview-only.' : 'No official enrolment, class placement or progression record is changed.'}</span><button className="module-button primary" onClick={() => onNotice(tab === 'Class allocation' ? learner.name + ' proposed for ' + allocation + '. Registrar approval is still required.' : tab === 'Progression' ? learner.name + ': ' + progressionDecision + ' recommendation sent for review.' : tab === 'Documents' ? 'Document checklist updated in this preview only.' : 'Student enrolment checklist reviewed in this preview.')}>{tab === 'Class allocation' ? 'Submit allocation' : tab === 'Progression' ? 'Submit recommendation' : tab === 'Documents' ? 'Save checklist' : 'Review enrolment'}</button></div>
+    </section>
+  }
   if (domain === 'approvals') {
     return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">DECISION WORKSPACE</span><h2>APR-081 · S.4 Mathematics marks</h2><p>Submitted by Agnes Nanyonga · Examination moderation</p></div><span className="workflow-count">Awaiting decision</span></div><div className="workflow-checklist"><span>✓ Marks entry complete</span><span>✓ Class totals checked</span><span>! HOD moderation required before publication</span></div><div className="workflow-form-grid"><label>Decision<select value={decision} onChange={(event) => setDecision(event.target.value)}><option>Approve</option><option>Return for correction</option><option>Reject</option></select></label><label>Decision reason<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Required audit note"/></label></div><div className="workflow-footer"><span>Decision and reason are part of the audit trail.</span><button className="module-button primary" onClick={() => onNotice(reason.trim() ? 'Preview decision: ' + decision + '. Reason: ' + reason : 'Add a decision reason before submitting.')}>Record decision</button></div></section>
   }
