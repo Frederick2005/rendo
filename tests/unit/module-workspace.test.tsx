@@ -37,4 +37,34 @@ describe('Rendo module workspaces', () => {
     expect(boarding).toContain('Boarding management')
     expect(inventory).toContain('Inventory &amp; procurement')
   })
+  it('renders a working attendance register preview', () => {
+    const html = renderToStaticMarkup(<ModuleWorkspace role="teacher" view="Attendance" />)
+    expect(html).toContain('LIVE REGISTER PREVIEW')
+    expect(html).toContain('Amina Nambasa')
+    expect(html).toContain('Submit register')
+  })
+
+  it('renders marks entry and moderation controls', () => {
+    const html = renderToStaticMarkup(<ModuleWorkspace role="teacher" view="Marks entry" />)
+    expect(html).toContain('ASSESSMENT WORKSPACE')
+    expect(html).toContain('Senior 4 Mathematics')
+    expect(html).toContain('Submit marks')
+  })
+
+  it('renders payment reconciliation and verification controls', () => {
+    const html = renderToStaticMarkup(<ModuleWorkspace role="bursar" view="Fee collection" />)
+    expect(html).toContain('PAYMENT VERIFICATION')
+    expect(html).toContain('Provider reference')
+    expect(html).toContain('Match transaction')
+  })
+
+  it('renders admissions review and approval decision workflows', () => {
+    const admissions = renderToStaticMarkup(<ModuleWorkspace role="registrar" view="Admissions" />)
+    const approvals = renderToStaticMarkup(<ModuleWorkspace role="headteacher" view="Approvals" />)
+    expect(admissions).toContain('APPLICATION REVIEW')
+    expect(admissions).toContain('Update application')
+    expect(approvals).toContain('DECISION WORKSPACE')
+    expect(approvals).toContain('Record decision')
+  })
+
 })
