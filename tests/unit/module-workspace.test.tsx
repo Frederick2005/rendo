@@ -66,5 +66,4 @@ describe('Rendo module workspaces', () => {
     expect(approvals).toContain('DECISION WORKSPACE')
     expect(approvals).toContain('Record decision')
   })
-
 })

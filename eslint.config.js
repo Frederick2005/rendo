@@ -4,7 +4,13 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
-  globalIgnores(['**/.output', '**/.nitro', '**/.tanstack', '**/dist', 'apps/web/src/routeTree.gen.ts']),
+  globalIgnores([
+    '**/.output',
+    '**/.nitro',
+    '**/.tanstack',
+    '**/dist',
+    'apps/web/src/routeTree.gen.ts',
+  ]),
   js.configs.recommended,
   tseslint.configs.strict,
   reactHooks.configs.flat.recommended,
