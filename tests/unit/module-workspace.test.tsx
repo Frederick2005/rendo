@@ -52,7 +52,7 @@ describe('Rendo module workspaces', () => {
   })
 
   it('renders payment reconciliation and verification controls', () => {
-    const html = renderToStaticMarkup(<ModuleWorkspace role="bursar" view="Fee collection" />)
+    const html = renderToStaticMarkup(<ModuleWorkspace role="bursar" view="Payments" />)
     expect(html).toContain('PAYMENT VERIFICATION')
     expect(html).toContain('Provider reference')
     expect(html).toContain('Match transaction')
