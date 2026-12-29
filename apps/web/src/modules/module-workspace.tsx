@@ -290,7 +290,7 @@ function statusClass(status: RecordRow['status']) {
   return 'module-status review'
 }
 
-export function ModuleWorkspace({ role, view, onCreate }: { role: RoleId; view: string; onCreate: () => void }) {
+export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) {
   const domain = resolveDomain(role, view)
   const config = domains[domain]
   const [tab, setTab] = useState(config.tabs[0])
