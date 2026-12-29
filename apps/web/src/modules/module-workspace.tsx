@@ -14,6 +14,10 @@ type Domain =
   | 'finance'
   | 'communications'
   | 'reports'
+  | 'inventory'
+  | 'library'
+  | 'transport'
+  | 'boarding'
   | 'settings'
   | 'family'
   | 'learning'
@@ -234,6 +238,66 @@ const domains: Record<Domain, DomainConfig> = {
     ],
     formFields: ['User / setting name', 'Role or category', 'Permission scope', 'Effective date'],
   },
+  inventory: {
+    title: 'Inventory & procurement',
+    description: 'Track school assets, stock, suppliers, purchase requests and issue history.',
+    singular: 'inventory item',
+    tabs: ['Stock overview', 'Items & assets', 'Purchase requests', 'Suppliers', 'Stock movements'],
+    stats: [['1,482', 'Tracked items', 'Across 18 categories'], ['UGX 184.6M', 'Asset value', 'Illustrative book value'], ['14', 'Low-stock alerts', 'Need replenishment'], ['8', 'Purchase requests', '3 awaiting approval']],
+    columns: [['Item / asset', 'title'], ['Category / location', 'subtitle'], ['Stock code', 'id'], ['Status', 'status'], ['Value', 'amount']],
+    rows: [
+      row('INV-001', 'Laptop computers', 'ICT · Computer laboratory', 'INV-001', 'Active', '24 devices in service. 3 are awaiting repair. Asset custodian: ICT department.', 'UGX 48.0M'),
+      row('INV-014', 'Science laboratory reagents', 'Laboratory · Science block', 'INV-014', 'Needs review', 'Current stock is below the minimum threshold. Reorder request is recommended.', 'UGX 2.4M'),
+      row('INV-026', 'Student desks', 'Furniture · Main store', 'INV-026', 'Active', '186 desks in stock. 12 issued to Senior 1 classrooms.', 'UGX 18.6M'),
+      row('PR-2026-08', 'Library textbook replenishment', 'Procurement · Supplier quote received', 'PR-2026-08', 'Pending', 'Purchase request awaits budget-holder approval.', 'UGX 4.8M'),
+    ],
+    formFields: ['Item / asset name', 'Category', 'Quantity', 'Location', 'Supplier / source'],
+  },
+  library: {
+    title: 'Library management',
+    description: 'Manage the catalogue, circulation, reservations, returns and overdue items.',
+    singular: 'library record',
+    tabs: ['Catalogue', 'Issue & return', 'Reservations', 'Overdue items', 'Library reports'],
+    stats: [['8,420', 'Catalogue items', 'Books and resources'], ['1,284', 'Active borrowers', 'Student and staff'], ['126', 'Currently issued', 'Across 9 classes'], ['18', 'Overdue items', 'Follow-up required']],
+    columns: [['Book / resource', 'title'], ['Author / category', 'subtitle'], ['Accession no.', 'id'], ['Circulation', 'status']],
+    rows: [
+      row('LIB-00821', 'New Oxford Secondary Mathematics', 'Textbook · Mathematics', 'LIB-00821', 'Active', '12 copies available. 4 copies currently issued. Shelf: MATH-02.'),
+      row('LIB-00614', 'Biology for Advanced Level', 'Textbook · Biology', 'LIB-00614', 'Pending', 'One copy reserved by Tendo Mutesi. Expected return: 5 January 2027.'),
+      row('LIB-00409', 'East African History Reader', 'Reference · History', 'LIB-00409', 'Overdue', 'Copy issued to Senior 5 learner. Return was due 22 December 2026.'),
+      row('LIB-00902', 'The River Between', 'Literature · Fiction', 'LIB-00902', 'Active', '8 copies available. 3 copies currently issued. Shelf: LIT-01.'),
+    ],
+    formFields: ['Book / resource title', 'Author', 'Category', 'Accession number', 'Number of copies'],
+  },
+  transport: {
+    title: 'Transport management',
+    description: 'Manage school routes, vehicles, drivers, learner allocations and transport charges.',
+    singular: 'transport record',
+    tabs: ['Routes', 'Vehicles', 'Drivers', 'Learner allocation', 'Transport fees'],
+    stats: [['12', 'Active routes', 'Across Kampala and Wakiso'], ['18', 'School vehicles', '16 operational'], ['624', 'Learners assigned', '48.6% of enrolment'], ['2', 'Route exceptions', 'Need attention']],
+    columns: [['Route / vehicle', 'title'], ['Driver / coverage', 'subtitle'], ['Route ID', 'id'], ['Operational status', 'status']],
+    rows: [
+      row('RTE-001', 'Ntinda – School', 'Bus UBA 214K · 42 learners', 'RTE-001', 'Active', 'Driver: Michael Ssebuufu. Morning departure 06:20. Afternoon departure 16:10.'),
+      row('RTE-004', 'Kira – School', 'Bus UBB 081P · 38 learners', 'RTE-004', 'Active', 'Driver: James Kato. Morning departure 06:35.'),
+      row('RTE-008', 'Entebbe Road – School', 'Van UBE 441R · 14 learners', 'RTE-008', 'Needs review', 'Route allocation exceeds the configured seat capacity by two learners.'),
+      row('VEH-016', 'Bus UBA 330C', 'Maintenance · Inspection due', 'VEH-016', 'Pending', 'Vehicle inspection is due before the next school term.'),
+    ],
+    formFields: ['Route name', 'Vehicle registration', 'Driver', 'Pickup area', 'Capacity'],
+  },
+  boarding: {
+    title: 'Boarding management',
+    description: 'Manage boarding houses, beds, allocations, check-ins, welfare and boarding charges.',
+    singular: 'boarding record',
+    tabs: ['Boarding overview', 'Houses & rooms', 'Bed allocation', 'Check-in / out', 'Welfare'],
+    stats: [['486', 'Boarding learners', '37.9% of enrolment'], ['512', 'Available beds', '26 vacancies'], ['8', 'House groups', 'Boys and girls'], ['5', 'Welfare follow-ups', 'Restricted access']],
+    columns: [['Learner / room', 'title'], ['House / class', 'subtitle'], ['Boarding ID', 'id'], ['Allocation', 'status']],
+    rows: [
+      row('BRD-0214', 'Daniel Mugisha', 'Kintu House · Room K-12 · S.5', 'BRD-0214', 'Active', 'Bed K-12-B. Parent contact verified. Boarding fee account linked.'),
+      row('BRD-0198', 'Miriam Atim', 'Nambi House · Room N-04 · S.1', 'BRD-0198', 'Active', 'Bed N-04-A. New boarder orientation completed.'),
+      row('BRD-0181', 'Frank Ssemanda', 'Kintu House · Room K-09 · S.6', 'BRD-0181', 'Needs review', 'Weekend leave request requires house-parent approval.'),
+      row('BRD-0230', 'Joel Kato', 'Nambi House · Allocation pending', 'BRD-0230', 'Pending', 'Admission accepted. Room and bed allocation not yet completed.'),
+    ],
+    formFields: ['Learner name / ID', 'Boarding house', 'Room', 'Bed', 'Allocation date'],
+  },
   family: {
     title: 'Family portal',
     description: 'A connected view of children’s learning, attendance, fees and school communication.',
@@ -272,6 +336,10 @@ function resolveDomain(role: RoleId, view: string): Domain {
   if (role === 'student') return 'learning'
   if (label.includes('admission') || label.includes('application') || label.includes('enrol')) return 'admissions'
   if (label.includes('student') || label.includes('child') || label.includes('document') || label.includes('record') || label.includes('import')) return 'students'
+  if (label.includes('inventory') || label.includes('procurement') || label.includes('stock')) return 'inventory'
+  if (label.includes('library') || label.includes('book')) return 'library'
+  if (label.includes('transport') || label.includes('route') || label.includes('vehicle')) return 'transport'
+  if (label.includes('boarding') || label.includes('house') || label.includes('bed allocation')) return 'boarding'
   if (label.includes('staff') || label.includes('leave') || label.includes('payroll')) return 'staff'
   if (label.includes('attendance') || label.includes('register')) return 'attendance'
   if (label.includes('exam') || label.includes('mark') || label.includes('result') || label.includes('grade') || label.includes('report card')) return 'exams'
