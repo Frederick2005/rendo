@@ -27,3 +27,12 @@ Create a modern, trustworthy and calm interface—not a crowded legacy admin sys
 - Save onboarding progress and allow return.
 - Hide inaccessible navigation for clarity, but never treat UI hiding as authorization.
 - Brand: Rendo / Mathyra Technologies Ltd; premium, minimal technology identity, not forced education/math motifs.
+
+## Module workspace preview patterns
+
+- Domain workspaces use a consistent page header, role-aware context, KPI summary row, section tabs, searchable/filterable record table, pagination, record detail panel and contextual guidance.
+- Create forms use domain-specific fields and clear preview-only messaging. Demo submissions must never imply that official school records were saved.
+- CSV exports from the preview contain synthetic records only. Production exports must be permission-checked, tenant-scoped, audited and designed for large datasets.
+- Core module interfaces cover school configuration, admissions, student information, staff/HR, academic structure, attendance, examinations, finance, communications, approvals, reporting and settings. Additional previews cover library, transport, boarding and inventory/procurement.
+- Parent and student experiences should expose only their own linked records after real identity and relationship permissions are implemented. Preview role switching is a design-review aid, not an authorization mechanism.
+- Keep finance status labels explicit: a pending provider claim is not a verified payment. The preview must not imply Rendo holds or settles school funds.
