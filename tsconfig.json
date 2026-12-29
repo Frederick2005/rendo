@@ -16,7 +16,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "~/*": ["./src/*"] }
+    "paths": { "~/*": ["./apps/web/src/*"] }
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["apps/web/src", "tests", "vite.config.ts", "vitest.config.ts"]
 }

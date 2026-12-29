@@ -5,7 +5,10 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
+const appRoot = fileURLToPath(new URL('./apps/web', import.meta.url))
+
 export default defineConfig({
-  resolve: { alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) } },
+  root: appRoot,
+  resolve: { alias: { '~': fileURLToPath(new URL('./apps/web/src', import.meta.url)) } },
   plugins: [tailwindcss(), tanstackStart(), nitro(), viteReact()],
 })
