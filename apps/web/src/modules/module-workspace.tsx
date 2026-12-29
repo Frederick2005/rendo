@@ -4,6 +4,7 @@ import type { RoleId } from '~/components/shared/app-shell'
 
 type Domain =
   | 'platform'
+  | 'approvals'
   | 'school'
   | 'students'
   | 'admissions'
@@ -77,6 +78,21 @@ const domains: Record<Domain, DomainConfig> = {
       row('SCH-004', 'Starlight Academy', 'Premium · Mukono', 'SCH-004', 'Suspended', 'Subscription is overdue. Data is retained and the school is in read-only state.', 'UGX 1.8M / yr'),
     ],
     formFields: ['School name', 'District', 'Primary contact', 'Subscription plan'],
+  },
+  approvals: {
+    title: 'Approval centre',
+    description: 'Review submissions that require a second person, with reasons and an auditable decision trail.',
+    singular: 'approval request',
+    tabs: ['All requests', 'Academic', 'Attendance', 'Finance', 'Access changes'],
+    stats: [['8', 'Open requests', 'Across 4 workflows'], ['3', 'Urgent', 'Due today'], ['14', 'Approved this week', 'By authorised reviewers'], ['2', 'Returned', 'Need more information']],
+    columns: [['Request', 'title'], ['Submitted by / area', 'subtitle'], ['Request ID', 'id'], ['Decision state', 'status']],
+    rows: [
+      row('APR-081', 'S.4 Mathematics marks', 'Agnes Nanyonga · Examinations', 'APR-081', 'Pending', 'Marks are submitted and awaiting moderation before publication.'),
+      row('APR-079', 'Attendance correction', 'Mary Achieng · Attendance', 'APR-079', 'Needs review', 'A late attendance correction was requested with a guardian explanation.'),
+      row('APR-075', 'Fee discount request', 'Peter Nsubuga · Finance', 'APR-075', 'Pending', 'A student-specific fee waiver request requires owner approval.'),
+      row('APR-072', 'Staff role change', 'Sarah Namuli · Access', 'APR-072', 'Completed', 'Role update approved by the school owner and recorded in the audit history.'),
+    ],
+    formFields: ['Request title', 'Workflow category', 'Submitted by', 'Reason for request'],
   },
   school: {
     title: 'School administration',
@@ -331,7 +347,8 @@ const domains: Record<Domain, DomainConfig> = {
 
 function resolveDomain(role: RoleId, view: string): Domain {
   const label = view.toLowerCase()
-  if (role === 'platform') return label.includes('school') ? 'platform' : label.includes('subscription') || label.includes('support') || label.includes('health') || label.includes('audit') ? 'platform' : 'platform'
+  if (role === 'platform') return 'platform'
+  if (label.includes('approval')) return 'approvals'
   if (role === 'parent') return 'family'
   if (role === 'student') return 'learning'
   if (label.includes('admission') || label.includes('application') || label.includes('enrol')) return 'admissions'
