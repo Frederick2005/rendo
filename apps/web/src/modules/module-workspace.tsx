@@ -37,8 +37,8 @@ type DomainConfig = {
   title: string
   description: string
   singular: string
-  tabs: string[]
-  stats: [string, string, string, string][]
+  tabs: [string, ...string[]]
+  stats: [string, string, string][]
   columns: [string, keyof RecordRow][]
   rows: RecordRow[]
   formFields: string[]
@@ -52,7 +52,7 @@ const row = (
   status: RecordRow['status'],
   detail: string,
   amount?: string,
-): RecordRow => ({ id, title, subtitle, meta, status, detail, amount })
+): RecordRow => ({ id, title, subtitle, meta, status, detail, ...(amount ? { amount } : {}) })
 
 const commonStudents = [
   row('REN-2401', 'Amina Nambasa', 'S.4 North · Female', 'Student · Joined Feb 2024', 'Active', 'Amina is enrolled in Senior 4 North. Guardian: Sarah Nambasa. Attendance this term: 96%.'),
@@ -364,7 +364,7 @@ function resolveDomain(role: RoleId, view: string): Domain {
   if (label.includes('finance') || label.includes('fee') || label.includes('payment') || label.includes('invoice') || label.includes('expense') || label.includes('reconcil')) return 'finance'
   if (label.includes('announcement') || label.includes('message') || label.includes('notification') || label.includes('communication')) return 'communications'
   if (label.includes('report') || label.includes('analytics')) return 'reports'
-  if (label.includes('academic') || label.includes('class') || label.includes('subject') || label.includes('timetable') || label.includes('assignment') || label.includes('resource')) return role === 'teacher' || role === 'student' ? 'learning' : 'academics'
+  if (label.includes('academic') || label.includes('class') || label.includes('subject') || label.includes('timetable') || label.includes('assignment') || label.includes('resource')) return role === 'teacher' ? 'learning' : 'academics'
   if (label.includes('setting') || label.includes('profile') || label.includes('user') || label.includes('role') || label.includes('module')) return 'settings'
   return 'school'
 }
@@ -382,7 +382,7 @@ function StudentRecordWorkflow({ tab, onNotice }: { tab: string; onNotice: (mess
   const [allocation, setAllocation] = useState('Senior 4 North')
   const [documentState, setDocumentState] = useState<Record<string, string>>({ 'Birth certificate': 'Verified', 'Previous school report': 'Verified', 'Medical information': 'Missing', 'Guardian consent': 'Pending' })
   const [progressionDecision, setProgressionDecision] = useState('Promote')
-  const learners = [{ name: 'Amina Nambasa', id: 'REN-2401', current: 'Senior 3 North', attendance: '96%', average: '78.4%' }, { name: 'Brian Ochieng', id: 'REN-2388', current: 'Senior 3 East', attendance: '91%', average: '64.2%' }, { name: 'Cynthia Ayaa', id: 'REN-2374', current: 'Senior 2 West', attendance: '88%', average: '81.0%' }]
+  const learners = [{ name: 'Amina Nambasa', id: 'REN-2401', current: 'Senior 3 North', attendance: '96%', average: '78.4%' }, { name: 'Brian Ochieng', id: 'REN-2388', current: 'Senior 3 East', attendance: '91%', average: '64.2%' }, { name: 'Cynthia Ayaa', id: 'REN-2374', current: 'Senior 2 West', attendance: '88%', average: '81.0%' }] as const
   const learner = learners.find((item) => item.name === selectedLearner) ?? learners[0]
   return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">STUDENT RECORD WORKFLOW</span><h2>{tab}: {learner.name}</h2><p>{learner.id} · Current placement: {learner.current} · Guardian-linked learner record</p></div><span className="workflow-count">{tab === 'Progression' ? '2027 cycle' : 'Record verified'}</span></div><div className="workflow-form-grid"><label>Student record<select value={selectedLearner} onChange={(event) => setSelectedLearner(event.target.value)}>{learners.map((item) => <option key={item.id}>{item.name}</option>)}</select></label>{tab === 'Class allocation' && <label>Proposed class / stream<select value={allocation} onChange={(event) => setAllocation(event.target.value)}><option>Senior 4 North</option><option>Senior 4 East</option><option>Senior 4 West</option><option>Senior 3 North</option></select></label>}{tab === 'Progression' && <label>Progression decision<select value={progressionDecision} onChange={(event) => setProgressionDecision(event.target.value)}><option>Promote</option><option>Repeat year</option><option>Hold for review</option><option>Transfer out</option></select></label>}</div>{tab === 'Documents' ? <div className="workflow-checklist">{Object.entries(documentState).map(([name, state]) => <label className="workflow-document-row" key={name}><span>{name}</span><select aria-label={name + ' status'} value={state} onChange={(event) => setDocumentState((current) => ({ ...current, [name]: event.target.value }))}><option>Verified</option><option>Pending</option><option>Missing</option><option>Rejected</option></select></label>)}</div> : <div className="workflow-checklist"><span>✓ Guardian contact linked to student record</span><span>✓ Attendance history available: {learner.attendance}</span><span>✓ Academic summary available: {learner.average}</span><span>! Changes require registrar review before becoming official</span></div>}<div className="workflow-footer"><span>No official student record is changed in this preview.</span><button className="module-button primary" onClick={() => onNotice(tab === 'Class allocation' ? learner.name + ' proposed for ' + allocation + '. Registrar approval is still required.' : tab === 'Progression' ? learner.name + ': ' + progressionDecision + ' recommendation sent for review.' : tab === 'Documents' ? 'Document checklist updated in this preview only.' : 'Student enrolment checklist reviewed in this preview.')}>{tab === 'Class allocation' ? 'Submit allocation' : tab === 'Progression' ? 'Submit recommendation' : tab === 'Documents' ? 'Save checklist' : 'Review enrolment'}</button></div></section>
 }
@@ -505,7 +505,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
       meta: 'Created in this preview session',
       status: 'Draft',
       detail: values.map(([field, value]) => field + ': ' + value).join('\\n'),
-      amount: formValues['Amount (UGX)'] ? 'UGX ' + formValues['Amount (UGX)'] : undefined,
+      ...(formValues['Amount (UGX)'] ? { amount: 'UGX ' + formValues['Amount (UGX)'] } : {}),
     }
     setRecords((current) => [created, ...current])
     setSelected(created)

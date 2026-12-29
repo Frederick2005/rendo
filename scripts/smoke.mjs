@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 
 const port = '4173'
-const server = spawn('node', ['.output/server/index.mjs'], {
+const server = spawn('node', ['apps/web/.output/server/index.mjs'], {
   env: { ...process.env, PORT: port },
   stdio: 'inherit',
 })
@@ -24,7 +24,7 @@ try {
   const body = await health.json()
   if (!health.ok || body.status !== 'ok') throw new Error('Health check failed')
   const home = await fetch(base)
-  if (!home.ok || !(await home.text()).includes('Rendo is being built'))
+  if (!home.ok || !(await home.text()).includes('DEMO ENVIRONMENT'))
     throw new Error('Home page failed')
   console.log('Smoke test passed')
 } finally {
