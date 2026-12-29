@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
+import '~/styles/module-workspace.css'
 import type { RoleId } from '~/components/shared/app-shell'
 
 type Domain =
@@ -338,7 +339,7 @@ export function ModuleWorkspace({ role, view, onCreate }: { role: RoleId; view: 
     setNotice('Demo CSV exported. This file contains fictional sample records.')
   }
 
-  function submitDemoForm(event: React.FormEvent<HTMLFormElement>) {
+  function submitDemoForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice('Demo saved locally for this preview. No school database was changed.')
     setShowForm(false)
