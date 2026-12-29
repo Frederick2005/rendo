@@ -2551,6 +2551,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
       (tab.toLowerCase().includes('directory') && item.id.startsWith('STF-')) ||
       (tab.toLowerCase().includes('children') && item.id.startsWith('REN-')) ||
       (tab.toLowerCase().includes('assignment') && (item.id.startsWith('ASN-') || item.id.startsWith('ATY-'))) ||
+      (domain === 'assignments' && tab.toLowerCase().includes('submission') && item.id.startsWith('ASN-')) ||
       (domain === 'activities' && tab.toLowerCase().includes('participation') && item.id.startsWith('ACT-')) ||
       (domain === 'activities' && tab.toLowerCase().includes('type') && item.id.startsWith('ATY-')) ||
       (domain === 'activities' && tab.toLowerCase().includes('calendar') && item.id.startsWith('ACT-')) ||
