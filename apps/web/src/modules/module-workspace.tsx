@@ -383,6 +383,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('All statuses')
   const [selected, setSelected] = useState<RecordRow | null>(null)
+  const [records, setRecords] = useState(config.rows)
   const [page, setPage] = useState(1)
   const [showForm, setShowForm] = useState(false)
   const [formValues, setFormValues] = useState<Record<string, string>>({})
@@ -390,7 +391,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
   const pageSize = 5
   const filtered = useMemo(
     () =>
-      config.rows.filter((item) => {
+      records.filter((item) => {
         const matchesQuery = [item.title, item.subtitle, item.id, item.meta].join(' ').toLowerCase().includes(query.toLowerCase())
         const matchesStatus = status === 'All statuses' || item.status === status
         const matchesTab =
@@ -407,7 +408,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
           (tab.toLowerCase().includes('assignment') && item.id.startsWith('ASN-'))
         return matchesQuery && matchesStatus && matchesTab
       }),
-    [config, query, status, tab],
+    [config, query, records, status, tab],
   )
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize)
@@ -427,7 +428,26 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
 
   function submitDemoForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setNotice('Preview submitted. No record was created or sent to a server.')
+    const values = Object.entries(formValues)
+    const title = values[0]?.[1]?.trim() || 'New preview record'
+    const subtitle = values.slice(1, 3).map(([, value]) => value).filter(Boolean).join(' · ') || config.singular
+    const id = domain.slice(0, 3).toUpperCase() + '-' + Date.now().toString().slice(-6)
+    const created: RecordRow = {
+      id,
+      title,
+      subtitle,
+      meta: 'Created in this preview session',
+      status: 'Draft',
+      detail: values.map(([field, value]) => field + ': ' + value).join('\\n'),
+      amount: formValues['Amount (UGX)'] ? 'UGX ' + formValues['Amount (UGX)'] : undefined,
+    }
+    setRecords((current) => [created, ...current])
+    setSelected(created)
+    setQuery('')
+    setStatus('All statuses')
+    setTab(config.tabs[0])
+    setPage(1)
+    setNotice('Preview record added to this session only. It has not been saved to a school database.')
     setShowForm(false)
     setFormValues({})
   }
