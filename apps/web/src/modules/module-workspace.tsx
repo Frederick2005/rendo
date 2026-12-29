@@ -376,6 +376,42 @@ function statusClass(status: RecordRow['status']) {
   return 'module-status review'
 }
 
+
+function SpecializedWorkflow({ domain, tab, onNotice }: { domain: Domain; tab: string; onNotice: (message: string) => void }) {
+  const [attendance, setAttendance] = useState<Record<string, string>>({ Amina: 'Present', Brian: 'Present', Cynthia: 'Absent', Daniel: 'Present' })
+  const [marks, setMarks] = useState<Record<string, string>>({ Amina: '78', Brian: '64', Cynthia: '81', Daniel: '56' })
+  const [decision, setDecision] = useState('Approve')
+  const [reason, setReason] = useState('')
+  const [paymentRef, setPaymentRef] = useState('MM-982744')
+  const [applicationStage, setApplicationStage] = useState('Shortlisted')
+  const [activeWorkflow, setActiveWorkflow] = useState('')
+
+  if (domain === 'attendance' && (tab === 'Daily register' || tab === 'Lesson attendance')) {
+    const present = Object.values(attendance).filter((value) => value === 'Present').length
+    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">LIVE REGISTER PREVIEW</span><h2>{tab}: Senior 4 North</h2><p>29 December 2026 · Morning session · Class teacher: Agnes Nanyonga</p></div><span className="workflow-count">{present} / 4 present</span></div><div className="workflow-register">{Object.entries(attendance).map(([name, value]) => <div className="workflow-register-row" key={name}><strong>{name === 'Amina' ? 'Amina Nambasa' : name === 'Brian' ? 'Brian Ochieng' : name === 'Cynthia' ? 'Cynthia Ayaa' : 'Daniel Mugisha'}</strong><span className="workflow-muted">S.4 North</span><select aria-label={name + ' attendance'} value={value} onChange={(event) => setAttendance((current) => ({ ...current, [name]: event.target.value }))}><option>Present</option><option>Absent</option><option>Late</option><option>Excused</option></select></div>)}</div><div className="workflow-footer"><span>Changes are held in this preview only.</span><button className="module-button primary" onClick={() => onNotice('Attendance register preview submitted for review. No school record was changed.')}>Submit register</button></div></section>
+  }
+  if (domain === 'exams' && (tab === 'Marks entry' || tab === 'Moderation')) {
+    const average = Object.values(marks).reduce((sum, value) => sum + (Number(value) || 0), 0) / Math.max(1, Object.values(marks).length)
+    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">ASSESSMENT WORKSPACE</span><h2>{tab}: Senior 4 Mathematics</h2><p>Term III examination · Maximum mark 100 · Teacher: Agnes Nanyonga</p></div><span className="workflow-count">Average {average.toFixed(1)}%</span></div><div className="workflow-marks">{Object.entries(marks).map(([name, value]) => <label key={name}><span><strong>{name}</strong><small>{name === 'Amina' ? 'REN-2401' : name === 'Brian' ? 'REN-2388' : name === 'Cynthia' ? 'REN-2374' : 'REN-2369'}</small></span><input aria-label={name + ' mark'} type="number" min="0" max="100" value={value} onChange={(event) => setMarks((current) => ({ ...current, [name]: event.target.value }))}/><b>{Number(value) >= 80 ? 'A' : Number(value) >= 70 ? 'B' : Number(value) >= 60 ? 'C' : Number(value) >= 50 ? 'D' : 'E'}</b></label>)}</div><div className="workflow-footer"><span>Marks remain unpublished until moderation and approval.</span><button className="module-button primary" onClick={() => onNotice(tab === 'Moderation' ? 'Moderation decision recorded in this preview only.' : 'Marks submitted to the moderation queue in this preview.')}>{tab === 'Moderation' ? 'Complete moderation' : 'Submit marks'}</button></div></section>
+  }
+  if (domain === 'finance' && (tab === 'Payments' || tab === 'Reconciliation')) {
+    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">PAYMENT VERIFICATION</span><h2>{tab === 'Payments' ? 'Verify incoming payment' : 'Bank & mobile money reconciliation'}</h2><p>Provider settlement remains with the payment provider and school account.</p></div><span className="workflow-count">UGX 620,000</span></div><div className="workflow-form-grid"><label>Student / payer<input defaultValue="Brian Ochieng"/></label><label>Invoice reference<input defaultValue="INV-2388"/></label><label>Provider reference<input value={paymentRef} onChange={(event) => setPaymentRef(event.target.value)}/></label><label>Amount (UGX)<input defaultValue="620000" inputMode="numeric"/></label></div><div className="workflow-footer"><span>Verify against the provider statement before allocating.</span><button className="module-button primary" onClick={() => onNotice('Payment reference ' + paymentRef + ' marked for manual verification in this preview.')}>Match transaction</button></div></section>
+  }
+  if (domain === 'admissions' && (tab === 'Review queue' || tab === 'Applications' || tab === 'Offers')) {
+    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">APPLICATION REVIEW</span><h2>Miriam Atim · APP-27041</h2><p>Applying for Senior 1 · Day · Submitted 18 December 2026</p></div><span className="workflow-count">Documents 2 / 3</span></div><div className="workflow-checklist"><span>✓ Birth certificate uploaded</span><span>✓ Previous school report uploaded</span><span>! Parent contact verification pending</span></div><div className="workflow-form-grid"><label>Application stage<select value={applicationStage} onChange={(event) => setApplicationStage(event.target.value)}><option>Received</option><option>Under review</option><option>Shortlisted</option><option>Offer issued</option><option>Waitlisted</option><option>Declined</option></select></label><label>Reviewer notes<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Add a review note"/></label></div><div className="workflow-footer"><span>Offer and enrolment require authorised review.</span><button className="module-button primary" onClick={() => onNotice('Application ' + applicationStage.toLowerCase() + ' in this preview. No applicant was contacted.')}>Update application</button></div></section>
+  }
+  if (domain === 'approvals') {
+    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">DECISION WORKSPACE</span><h2>APR-081 · S.4 Mathematics marks</h2><p>Submitted by Agnes Nanyonga · Examination moderation</p></div><span className="workflow-count">Awaiting decision</span></div><div className="workflow-checklist"><span>✓ Marks entry complete</span><span>✓ Class totals checked</span><span>! HOD moderation required before publication</span></div><div className="workflow-form-grid"><label>Decision<select value={decision} onChange={(event) => setDecision(event.target.value)}><option>Approve</option><option>Return for correction</option><option>Reject</option></select></label><label>Decision reason<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Required audit note"/></label></div><div className="workflow-footer"><span>Decision and reason are part of the audit trail.</span><button className="module-button primary" onClick={() => onNotice(reason.trim() ? 'Preview decision: ' + decision + '. Reason: ' + reason : 'Add a decision reason before submitting.')}>Record decision</button></div></section>
+  }
+  if (domain === 'finance' && tab === 'Expenses') {
+    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">EXPENSE CONTROL</span><h2>Expense claim review</h2><p>Laboratory supplies · Submitted by Science department</p></div><span className="workflow-count">UGX 1,460,000</span></div><div className="workflow-checklist"><span>✓ Supplier invoice attached</span><span>✓ Department head endorsement</span><span>! Bursar review pending</span></div><div className="workflow-footer"><span>Payment release is not initiated by this preview.</span><button className="module-button primary" onClick={() => onNotice('Expense claim queued for bursar review in this preview.')}>Send for review</button></div></section>
+  }
+  if (domain === 'staff' && tab === 'Payroll') {
+    return <section className="workflow-panel"><div className="workflow-heading"><div><span className="module-eyebrow">PAYROLL PREPARATION</span><h2>December 2026 payroll</h2><p>86 staff · Draft payroll batch · No payment instruction created</p></div><span className="workflow-count">UGX 68.4M</span></div><div className="workflow-checklist"><span>✓ Staff assignments imported</span><span>✓ Allowances calculated</span><span>! 3 leave adjustments need review</span></div><div className="workflow-footer"><span>Payroll export requires authorised sign-off.</span><button className="module-button primary" onClick={() => onNotice('Payroll batch prepared for review in this preview.')}>Prepare payroll</button></div></section>
+  }
+  return null
+}
+
 export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) {
   const domain = resolveDomain(role, view)
   const config = domains[domain]
@@ -492,6 +528,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
                 </button>
               ))}
             </div>
+            <SpecializedWorkflow domain={domain} tab={tab} onNotice={setNotice} />
             <div className="module-toolbar">
               <label className="module-search">
                 <span aria-hidden="true">⌕</span>
