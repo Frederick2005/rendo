@@ -48,5 +48,5 @@ function OverviewDashboard({role,onCreate,onNavigate}:{role:RoleId;onCreate:()=>
 export function Overview() {
  const {role,view,openCreate,setView}=useWorkspace()
  const isDashboard=roleConfigs[role].nav[0].label===view
- return <div className="workspace-content">{isDashboard?<OverviewDashboard role={role} onCreate={openCreate} onNavigate={setView}/>:<ModuleWorkspace role={role} view={view} onCreate={openCreate}/>}<div className="demo-banner"><span className="demo-indicator"/> DEMO ENVIRONMENT <span>All displayed school information is fictional sample data.</span></div></div>
+ return <div className="workspace-content">{isDashboard?<OverviewDashboard role={role} onCreate={openCreate} onNavigate={setView}/>:<ModuleWorkspace role={role} view={view}/>}<div className="demo-banner"><span className="demo-indicator"/> DEMO ENVIRONMENT <span>All displayed school information is fictional sample data.</span></div></div>
 }
