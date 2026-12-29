@@ -20,7 +20,7 @@ The directory skeleton is intentional. Empty modules are not implemented feature
 
 - [x] Role-aware frontend preview for platform administrator, school owner, headteacher, teacher, bursar, registrar, parent and student
 - [x] Role-specific navigation, dashboard metrics, priorities and daily schedule
-- [x] Responsive desktop and mobile application shell
+- [x] Responsive application shell with desktop-first layouts for administration workspaces and adaptive mobile layouts for teachers, parents and students
 - [x] Searchable sample records, workspace navigation, role preview and quick-action menu
 - [x] Clear demo-data label; no live school records or backend writes are connected
 - [ ] Authentication, real permission enforcement, database-backed data and operational workflows remain future implementation work
