@@ -427,7 +427,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
 
   function submitDemoForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setNotice('Demo saved locally for this preview. No school database was changed.')
+    setNotice('Preview submitted. No record was created or sent to a server.')
     setShowForm(false)
     setFormValues({})
   }
