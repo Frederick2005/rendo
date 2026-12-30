@@ -19,6 +19,10 @@ This is an evidence-based status ledger. A screen or specification is not proof 
 | Boarding, transport, inventory, communications, reports, behaviour, individual needs, learning | Frontend previews and research/specification work to varying degrees | Domain schemas, server services, authorization, workflows, integrations, audit, exports and automated tests |
 | Competitor audit | Pinned Gibbon and Frappe Education repositories, repository inventories, selected workflow/source/test review and feature coverage mapping | Remaining modules, edge cases, extension ecosystems, deeper tests and final traceability review; audit is not exhaustive |
 
+## Claude Code continuation
+
+Use `docs/claude/REMAINING_FEATURES_HANDOFF.md` as the ordered implementation backlog. It identifies dependencies, security requirements, acceptance criteria and the boundary between existing foundations and unfinished production workflows.
+
 ## Current implementation rules
 
 - Keep all work on feat/core-foundation-and-competitor-research until the branch is reviewed.
