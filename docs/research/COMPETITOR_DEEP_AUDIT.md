@@ -156,3 +156,15 @@ Additional test files opened:
 - `fee_schedule/test_fee_schedule.py`: exercises fee schedule submission and total calculation; verifies Sales Invoice vs Sales Order creation paths, status transitions and custom component accounting defaults.
 
 This raises the number of Frappe DocType test files opened to **30 of 80**. The next tests should cover remaining fee, student, timetable, hostel, admissions and report paths, with attention to whether tests exercise inherited ERPNext functionality or Education-owned code.
+
+## 13. Further Gibbon acceptance scenarios inspected
+
+| Test path | Workflow evidence | Rendo implications |
+|---|---|---|
+| `tests/acceptance/Students/ManageMedicalFormsCept.php` | Search, create/edit medical form and condition, persist attachment, clear/update attachment. | Medical records require strict access policy, attachment lifecycle, audit and explicit deletion/retention controls. |
+| `tests/acceptance/Students/ManageFirstAidRecordsCept.php` | Create, edit and delete a first-aid record. | First-aid entries should capture event time, recorder, incident details and restricted visibility. |
+| `tests/acceptance/Staff/ManageStaffAbsencesCept.php` | Edit absence comment, switch all-day vs timed absence, set start/end times, save and delete. | Absence model must support partial-day intervals, not only whole-day flags. |
+| `tests/acceptance/Staff/CoveragePlannerActionsCept.php` | Exercises coverage planner form actions and restoration of previous form values. | Cover assignment needs explicit replacement teacher, affected class/period and change history. |
+| `tests/acceptance/Attendance/ReportConsecutiveAbsencesCept.php` | Short navigation/smoke check for consecutive-absence report. | Rendo needs substantive tests for report calculations and date-window boundaries. |
+
+Gibbon acceptance examples opened in this log now include 18 files across admissions, finance, markbook, planner, reports, library, behaviour, messaging, calendar, staff absence/coverage, student medical/first-aid and attendance. Several are deliberately identified as smoke-only rather than overstated as behavioural coverage.
