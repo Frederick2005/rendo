@@ -19,9 +19,9 @@ Last updated: 30 December 2026
 - [x] Tenant RLS policies added to school-owned foundation tables
 - [x] Append-only audit event and transactional outbox/idempotency foundations added
 - [x] Database architecture decision and security prerequisites documented
-- [ ] Migration executed against PostgreSQL and validated
+- [ ] Migration execution and tenant-isolation test pass in GitHub Actions
 - [ ] Drizzle configuration and typed schema integration
-- [ ] Disposable-PostgreSQL integration tests for migrations, tenant isolation and permissions
+- [x] Disposable-PostgreSQL migration and tenant-isolation test added to GitHub Actions (first run pending)
 - [ ] Trusted server authentication/membership/permission transaction wrapper
 - [ ] School onboarding transaction and initial owner role
 - [ ] Auth and database hosting decisions
