@@ -62,6 +62,10 @@ describe('learning assignments', () => {
     expect(validateSubmission(assignment(), submission(), [])).toEqual([])
   })
 
+  it('rejects submissions after an assignment has been closed', () => {
+    expect(validateSubmission(assignment({ state: 'closed' }), submission(), []).map((issue) => issue.code)).toContain('assignment_not_open')
+  })
+
   it('rejects submissions from another school or for another assignment', () => {
     const issues = validateSubmission(assignment(), submission({ schoolId: 'school-2', assignmentId: 'assignment-2' }), [])
     expect(issues.map((issue) => issue.code)).toContain('cross_school_submission')
