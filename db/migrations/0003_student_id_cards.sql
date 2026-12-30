@@ -8,7 +8,7 @@ CREATE TABLE public.student_card_templates (
   version integer NOT NULL DEFAULT 1 CHECK (version > 0),
   status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'archived')),
   width_mm numeric(6,2) NOT NULL CHECK (width_mm BETWEEN 40 AND 120),
-  height_mm numeric(6,2) NOT NULL CHECK (height_mm BETWEEN 55 AND 180),
+  height_mm numeric(6,2) NOT NULL CHECK (height_mm BETWEEN 30 AND 180),
   orientation text NOT NULL CHECK (orientation IN ('landscape', 'portrait')),
   template_data jsonb NOT NULL CHECK (jsonb_typeof(template_data) = 'object'),
   created_by uuid, updated_by uuid,
@@ -27,7 +27,7 @@ CREATE TABLE public.student_card_issues (
   revoked_at timestamptz, revoked_by uuid, revoke_reason text, replaces_issue_id uuid,
   FOREIGN KEY (student_id, school_id) REFERENCES public.students(id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (template_id, school_id) REFERENCES public.student_card_templates(id, school_id) ON DELETE RESTRICT,
-  FOREIGN KEY (replaces_issue_id) REFERENCES public.student_card_issues(id) ON DELETE RESTRICT,
+  FOREIGN KEY (replaces_issue_id, school_id) REFERENCES public.student_card_issues(id, school_id) ON DELETE RESTRICT,
   UNIQUE (id, school_id),
   CHECK ((status = 'active' AND revoked_at IS NULL AND revoked_by IS NULL) OR (status <> 'active' AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL)),
   CHECK (revoke_reason IS NULL OR length(trim(revoke_reason)) BETWEEN 5 AND 500)
@@ -54,7 +54,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER student_card_issues_validate
   BEFORE INSERT ON public.student_card_issues
   FOR EACH ROW EXECUTE FUNCTION app_private.validate_student_card_issue();
@@ -74,7 +74,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER student_card_templates_version_immutable
   BEFORE UPDATE ON public.student_card_templates
   FOR EACH ROW EXECUTE FUNCTION app_private.protect_student_card_template_version();
@@ -95,7 +95,7 @@ RETURNS trigger LANGUAGE plpgsql AS $
 BEGIN
   RAISE EXCEPTION 'student card events are append-only';
 END;
-$;
+$$;
 CREATE TRIGGER student_card_events_append_only BEFORE UPDATE OR DELETE ON public.student_card_events FOR EACH ROW EXECUTE FUNCTION app_private.reject_student_card_event_mutation();
 CREATE OR REPLACE FUNCTION app_private.protect_student_card_issue_identity()
 RETURNS trigger LANGUAGE plpgsql AS $
@@ -106,7 +106,7 @@ BEGIN
   IF OLD.status <> 'active' AND NEW IS DISTINCT FROM OLD THEN RAISE EXCEPTION 'a revoked or replaced student card issue is immutable'; END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER student_card_issues_identity_immutable BEFORE UPDATE ON public.student_card_issues FOR EACH ROW EXECUTE FUNCTION app_private.protect_student_card_issue_identity();
 ALTER TABLE public.student_card_templates ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON public.student_card_templates USING (school_id = app_private.current_school_id()) WITH CHECK (school_id = app_private.current_school_id());
