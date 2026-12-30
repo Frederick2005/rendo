@@ -310,3 +310,16 @@ These findings extend the Gibbon review into finance, provider-mediated payments
 ## 27. Verification checkpoint
 
 At the time of this update, PR #13 remains open and draft, and the latest known head is `ca75a554ed38fa3e90fd4ab88bfb9d642c0a52c2`. The CI workflow run for that pull-request commit is still queued, not passed. Do not merge or treat the PostgreSQL migration/RLS checks as verified until the run completes successfully and its jobs/logs are inspected.
+
+
+## 28. Gibbon: student enrolment, communications and markbook entry
+
+Additional pinned-source files reviewed:
+
+- `src/Forms/Builder/Process/ApplicationCheck.php`: validates configured school-year, year-group and form-group references against their respective gateways before subsequent admission processes use them; resolves names/status into form results and records student/parent notification preferences. Rendo should validate all foreign references server-side at the workflow boundary and persist notification consent/preferences as explicit structured fields.
+- `src/Forms/Builder/Process/EnrolStudent.php`: creates a student enrolment for a school year, year group and form group, then optionally auto-enrols the student into course classes mapped to that form group. It records the enrolment result and attempts compensating rollback of automatic course enrolments and the student enrolment. Rendo should distinguish annual school enrolment from subject/class registration and make auto-enrol results independently visible, retryable and auditable.
+- `modules/Messenger/messenger_sendProcess.php`: verifies send permission and message existence; blocks already-sent messages; validates subject/body and channel-specific sender/receipt fields; permits the operator to deselect recipients; rejects an empty recipient set; removes receipt-link tokens when read receipts are disabled; marks the message Sending and starts a background send process. Rendo should freeze an explicit recipient snapshot at dispatch, retain per-recipient/channel delivery status, prevent duplicate dispatch, and make cancellation/retry semantics explicit.
+- `modules/Markbook/markbook_edit_dataProcess.php`: checks action access and verifies that the selected markbook column is allowed for the selected class through a dedicated access gate; loads the column and class together; processes each learner's attainment, effort, comments and modified-assessment eligibility according to feature flags and configured grading scales; tracks partial failures and attachments; records the last editor. Rendo should enforce class/assessment membership on the server, use versioned mark-entry batches, preserve who changed each value and when, and validate all grade-scale values against the assessment's configured scale rather than trusting client-posted fields.
+
+The Markbook handler is lengthy and includes additional calculation/alert/attachment branches beyond the excerpt inspected here; this note records the verified areas, not an exhaustive line-by-line analysis of the entire handler.
+
