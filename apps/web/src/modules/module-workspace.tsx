@@ -1,4 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import {
+  canSubmitAssessment,
+  summarizeMarkEntries,
+  validateMarkEntries,
+  type AssessmentDefinition,
+  type MarkEntry,
+  type MarkStatus,
+} from '~/modules/assessments/marks-entry'
 import '~/styles/module-workspace.css'
 import type { RoleId } from '~/components/shared/app-shell'
 
@@ -1693,11 +1701,11 @@ function SpecializedWorkflow({
     Cynthia: '81',
     Daniel: '56',
   })
-  const [markStates, setMarkStates] = useState<Record<string, string>>({
-    Amina: 'Marked',
-    Brian: 'Marked',
-    Cynthia: 'Marked',
-    Daniel: 'Marked',
+  const [markStates, setMarkStates] = useState<Record<string, MarkStatus>>({
+    Amina: 'scored',
+    Brian: 'scored',
+    Cynthia: 'scored',
+    Daniel: 'scored',
   })
   const [maximumMark, setMaximumMark] = useState('100')
   const [assessmentType, setAssessmentType] = useState('End of term examination')
@@ -1711,25 +1719,31 @@ function SpecializedWorkflow({
     { name: 'Cynthia Ayaa', id: 'REN-2374', key: 'Cynthia', className: 'S.4 North' },
     { name: 'Daniel Mugisha', id: 'REN-2369', key: 'Daniel', className: 'S.4 North' },
   ]
-  const numericMarks = learnerRows
-    .filter((learner) => markStates[learner.key] === 'Marked' && marks[learner.key] !== '')
-    .map((learner) => Number(marks[learner.key]))
-  const average = numericMarks.length
-    ? numericMarks.reduce((sum, value) => sum + value, 0) / numericMarks.length
-    : 0
-  const invalidMarks = learnerRows.filter(
-    (learner) =>
-      markStates[learner.key] === 'Marked' &&
-      marks[learner.key] !== '' &&
-      (!Number.isFinite(Number(marks[learner.key])) ||
-        Number(marks[learner.key]) < 0 ||
-        Number(marks[learner.key]) > Number(maximumMark)),
+  const assessmentDefinition: AssessmentDefinition = {
+    maxScore: Number(maximumMark),
+    allowDecimalMarks: false,
+    moderationRequired: true,
+  }
+  const rosterStudentIds = learnerRows.map((learner) => learner.id)
+  const markEntries: MarkEntry[] = learnerRows.map((learner) => {
+    const status = markStates[learner.key] ?? 'missing'
+    const value = marks[learner.key] ?? ''
+    if (status !== 'scored') return { studentId: learner.id, status }
+    if (value.trim() === '') return { studentId: learner.id, status: 'missing' }
+    return { studentId: learner.id, status: 'scored', score: Number(value) }
+  })
+  const markIssues = validateMarkEntries(assessmentDefinition, rosterStudentIds, markEntries)
+  const markSummary = summarizeMarkEntries(assessmentDefinition, markEntries)
+  const canSubmitMarks = canSubmitAssessment(assessmentDefinition, rosterStudentIds, markEntries)
+  const invalidMarkIssues = markIssues.filter((issue) =>
+    ['invalid_max_score', 'invalid_score', 'score_out_of_range', 'decimal_not_allowed'].includes(
+      issue.code,
+    ),
   )
-  const missingMarks = learnerRows.filter(
-    (learner) =>
-      markStates[learner.key] === 'Missing' ||
-      (markStates[learner.key] === 'Marked' && marks[learner.key] === ''),
+  const missingMarkIssues = markIssues.filter((issue) =>
+    ['missing_mark', 'missing_student'].includes(issue.code),
   )
+  const issueStudentIds = new Set(markIssues.map((issue) => issue.studentId).filter(Boolean))
 
   if (domain === 'attendance' && (tab === 'Daily register' || tab === 'Lesson attendance')) {
     const present = Object.values(attendance).filter((value) => value === 'Present').length
@@ -1876,16 +1890,20 @@ function SpecializedWorkflow({
                 const value = marks[learner.key] ?? ''
                 const state = markStates[learner.key] ?? 'Marked'
                 const score = Number(value)
+                const percentage =
+                  Number.isFinite(score) && Number(maximumMark) > 0
+                    ? (score / Number(maximumMark)) * 100
+                    : -1
                 const grade =
-                  state !== 'Marked' || value === ''
+                  state !== 'scored' || value === '' || percentage < 0 || percentage > 100
                     ? '—'
-                    : score >= 80
+                    : percentage >= 80
                       ? 'A'
-                      : score >= 70
+                      : percentage >= 70
                         ? 'B'
-                        : score >= 60
+                        : percentage >= 60
                           ? 'C'
-                          : score >= 50
+                          : percentage >= 50
                             ? 'D'
                             : 'E'
                 return (
@@ -1901,16 +1919,27 @@ function SpecializedWorkflow({
                       <input
                         className="assessment-mark-input"
                         aria-label={'Mark for ' + learner.name}
+                        data-mark-input="true"
+                        aria-invalid={issueStudentIds.has(learner.id)}
                         type="number"
                         min="0"
                         max={maximumMark}
-                        step="0.5"
-                        value={state === 'Marked' ? value : ''}
-                        disabled={state !== 'Marked'}
+                        step="1"
+                        value={state === 'scored' ? value : ''}
+                        disabled={state !== 'scored'}
                         placeholder="—"
                         onChange={(event) =>
                           setMarks((current) => ({ ...current, [learner.key]: event.target.value }))
                         }
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter') return
+                          event.preventDefault()
+                          const inputs = Array.from(
+                            document.querySelectorAll<HTMLInputElement>('[data-mark-input="true"]:not(:disabled)'),
+                          )
+                          const currentIndex = inputs.indexOf(event.currentTarget)
+                          inputs[currentIndex + 1]?.focus()
+                        }}
                       />
                     </td>
                     <td>
@@ -1921,14 +1950,14 @@ function SpecializedWorkflow({
                         onChange={(event) =>
                           setMarkStates((current) => ({
                             ...current,
-                            [learner.key]: event.target.value,
+                            [learner.key]: event.target.value as MarkStatus,
                           }))
                         }
                       >
-                        <option>Marked</option>
-                        <option>Absent</option>
-                        <option>Exempt</option>
-                        <option>Missing</option>
+                        <option value="scored">Marked</option>
+                        <option value="absent">Absent</option>
+                        <option value="exempt">Exempt</option>
+                        <option value="missing">Missing</option>
                       </select>
                     </td>
                     <td>
@@ -1944,41 +1973,40 @@ function SpecializedWorkflow({
           <div>
             <span>Class average</span>
             <strong>
-              {average.toFixed(1)} / {maximumMark || '—'}
+              {markSummary.averageScore === null ? '—' : markSummary.averageScore.toFixed(1)} / {maximumMark || '—'}
             </strong>
           </div>
           <div>
             <span>Marks entered</span>
             <strong>
-              {numericMarks.length} / {learnerRows.length}
+              {markSummary.scored} / {learnerRows.length}
             </strong>
           </div>
           <div>
             <span>Missing entries</span>
-            <strong className={missingMarks.length ? 'has-warning' : ''}>
-              {missingMarks.length}
+            <strong className={missingMarkIssues.length ? 'has-warning' : ''}>
+              {missingMarkIssues.length}
             </strong>
           </div>
           <div>
             <span>Validation errors</span>
-            <strong className={invalidMarks.length ? 'has-warning' : ''}>
-              {invalidMarks.length}
+            <strong className={invalidMarkIssues.length ? 'has-warning' : ''}>
+              {invalidMarkIssues.length}
             </strong>
           </div>
         </div>
-        {(invalidMarks.length > 0 || missingMarks.length > 0) && (
+        {markIssues.length > 0 && (
           <div className="assessment-validation" role="status">
             <strong>Before you submit</strong>
-            {invalidMarks.length > 0 && (
+            {invalidMarkIssues.length > 0 && (
               <span>
-                {invalidMarks.map((learner) => learner.name).join(', ')} has a mark outside the
-                allowed range.
+                {invalidMarkIssues.map((issue) => issue.message).join(' ')}
               </span>
             )}
-            {missingMarks.length > 0 && (
+            {missingMarkIssues.length > 0 && (
               <span>
-                {missingMarks.length} learner(s) still have a missing mark. Mark them as Absent or
-                Exempt where appropriate, or resolve the missing entry.
+                {missingMarkIssues.length} learner entry issue(s) remain. Record a valid mark, or
+                explicitly select Absent or Exempt where appropriate.
               </span>
             )}
           </div>
@@ -1990,12 +2018,7 @@ function SpecializedWorkflow({
           </span>
           <button
             className="module-button primary"
-            disabled={
-              invalidMarks.length > 0 ||
-              missingMarks.length > 0 ||
-              !maximumMark ||
-              Number(maximumMark) <= 0
-            }
+            disabled={!canSubmitMarks}
             onClick={() =>
               onNotice(
                 'Demo marks submitted to the review queue. This preview does not save official school results.',
