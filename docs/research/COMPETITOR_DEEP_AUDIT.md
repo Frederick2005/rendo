@@ -179,3 +179,15 @@ Additional test files opened:
 - `grade_book/test_grade_book.py`: verifies weighted/computed overall percentage and grade-scale mapping; an override changes the resulting letter grade.
 
 Frappe DocType tests opened: **35 of 80**. The 45 remaining files still require review. These tests expose important invariants for Rendo: discounts must change the charge total correctly, physical-room hierarchy must remain valid, and grade overrides must recompute consistently against the selected grading scale.
+
+## 15. Frappe Education: grading templates and hostel allocation test findings
+
+Additional test files opened:
+
+- `grade_template/test_grade_template.py`: rejects assignment component weights that do not total 100 and accepts a valid weight template.
+- `grading_scale/test_grading_scale.py`, `guardian/test_guardian.py` and `hostel/test_hostel.py`: opened; no local test methods/assertions in retrieved bodies.
+- `hostel_allocation/test_hostel_allocation.py`: extensive tests for bed generation/capacity, gender restrictions, double-booking prevention for beds and students, academic-year/term date bounds, annual vs term billing, early and late checkout, next-stay sequencing, invoice reversal on cancellation, billing-job error capture, maintenance blocks, cross-hostel/campus restrictions and occupancy reporting.
+
+The hostel tests are particularly valuable: they establish that an allocation is not just a bed/student link. It is a time-bounded stay, with concurrency, billing, maintenance, cancellation, campus access and occupancy semantics. Rendo should build this as a proper lifecycle with database-level collision protection and auditable financial reversal.
+
+Frappe DocType tests opened: **40 of 80**. The remaining 40 have not yet been reviewed.
