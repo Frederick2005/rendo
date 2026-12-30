@@ -1,3 +1,4 @@
+// prettier-ignore
 export type TransportRoute = Readonly<{
   id: string
   schoolId: string
@@ -9,6 +10,7 @@ export type TransportRoute = Readonly<{
   active: boolean
 }>
 
+// prettier-ignore
 export type RouteStop = Readonly<{
   id: string
   routeId: string
@@ -17,6 +19,7 @@ export type RouteStop = Readonly<{
   pickupTime?: string
 }>
 
+// prettier-ignore
 export type LearnerRouteAllocation = Readonly<{
   id: string
   schoolId: string
@@ -28,6 +31,7 @@ export type LearnerRouteAllocation = Readonly<{
   active: boolean
 }>
 
+// prettier-ignore
 export type TransportIssueCode =
   | 'missing_identifier'
   | 'invalid_capacity'
@@ -42,8 +46,10 @@ export type TransportIssueCode =
   | 'cross_year_allocation'
   | 'route_capacity_exceeded'
 
+// prettier-ignore
 export type TransportIssue = Readonly<{ code: TransportIssueCode; message: string }>
 
+// prettier-ignore
 export function validateTransportRoute(route: TransportRoute): TransportIssue[] {
   const issues: TransportIssue[] = []
   if (!route.id.trim() || !route.schoolId.trim() || !route.academicYearId.trim() ||
@@ -56,6 +62,7 @@ export function validateTransportRoute(route: TransportRoute): TransportIssue[] 
   return issues
 }
 
+// prettier-ignore
 export function validateRouteStops(route: TransportRoute, stops: readonly RouteStop[]): TransportIssue[] {
   const issues: TransportIssue[] = []
   const ids = new Set<string>()
@@ -77,6 +84,7 @@ export function validateRouteStops(route: TransportRoute, stops: readonly RouteS
   return issues
 }
 
+// prettier-ignore
 export function validateLearnerAllocations(
   route: TransportRoute,
   stops: readonly RouteStop[],
