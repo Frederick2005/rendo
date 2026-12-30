@@ -55,7 +55,7 @@ Finish:
 - Setup screens for year, term, level, class, stream, subject and class-subject configuration.
 - Year rollover wizard: copy forward structure, review promotions/repeats/transfers, preserve source-year enrolments, preview affected learners and require authorized confirmation.
 - Promotion decisions per learner with reason and audit; do not overwrite previous academic records.
-- Timetable integration: class/teacher/room/subject/period conflicts, timetable versions and publication. See timetable requirements later in this document.
+- Timetable integration: class/teacher/room/subject/period conflicts, timetable versions and publication. The pure validation foundation is in `apps/web/src/modules/timetable/schedule.ts`; read `docs/specs/timetable/SCHEDULING_AND_CONFLICTS.md`. Persisted scheduling and atomic publication remain to be built.
 - Validate term overlap policy and active term boundaries, plus class/stream changes against attendance and assessment history.
 
 Tests: year rollover dry-run, duplicate enrolment, promotion idempotency, history preservation, term boundary rules and cross-school integrity.
