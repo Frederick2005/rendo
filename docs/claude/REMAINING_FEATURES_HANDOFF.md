@@ -144,17 +144,19 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - Publish versions to teacher/student/parent portals; preserve old versions for audit.
 
 ### Communications
-- Announcements, message templates, audience segmentation, class/group recipients, parent/guardian preference and consent, email/SMS/push adapters, delivery receipts, retry queue and quiet hours.
-- Role and school authorization on recipient resolution. Avoid exposing recipient lists or student data.
+- Consent-aware message domain rules exist in `apps/web/src/modules/communications/messaging.ts`; read `docs/specs/communications/MESSAGING_AND_CONSENT.md`.
+- Complete persistent templates, recipient preferences/consent history, trusted server-side audience resolution, outbox/provider adapters, retries, receipts, rate limits, quiet-hours scheduling and delivery UI. Never accept arbitrary recipient addresses from the browser.
 
 ### Behaviour, safeguarding and individual needs
-- Behaviour observations, category, severity, witnesses, follow-up, action plan, parent communication and restricted case notes.
-- Individual support plans, accommodations, review dates, responsible staff and restricted access.
-- Sensitive medical/safeguarding data needs stricter access, audit, retention and export controls. Do not put this data in ordinary dashboard analytics.
+- Restricted case lifecycle/access-level rules exist in `apps/web/src/modules/behaviour/case-management.ts`; read `docs/specs/behaviour/RESTRICTED_CASE_MANAGEMENT.md`.
+- Build restricted persistence, server-side capability checks for every query/export/file, append-only audit, escalation, secure notifications and retention/legal-hold policy.
+- Individual support plans, accommodations, review dates, responsible staff and restricted access remain to be designed and implemented.
+- Sensitive medical/safeguarding data must not appear in ordinary dashboard analytics or broad staff exports.
 
 ### Learning and assignments
-- Class/subject learning resources, assignments, due dates, submissions, feedback, rubrics, plagiarism workflow only if legally/ethically approved, offline learner access and teacher progress tracking.
-- Clear separation between learning content and formal assessment records.
+- Assignment, sequential attempt, late-work and grading validation exist in `apps/web/src/modules/learning/assignments.ts`; read `docs/specs/learning/ASSIGNMENTS_AND_SUBMISSIONS.md`.
+- Build learning resources, private uploads, trusted class roster resolution, immutable submission versions, feedback history, offline retry, rubric support and learner/teacher UI.
+- Keep learning activity separate from formal marks/report-card records unless a deliberate audited integration is designed.
 
 ### Inventory and procurement
 - The pure movement rules exist in `apps/web/src/modules/inventory/stock-ledger.ts`; read `docs/specs/inventory/STOCK_LEDGER_AND_MOVEMENTS.md`. It enforces one school/item/store ledger scope, integer base-unit quantities, unique idempotency keys, adjustment reasons and non-negative sequential balances.
