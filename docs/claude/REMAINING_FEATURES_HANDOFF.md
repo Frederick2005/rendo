@@ -164,12 +164,14 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - Add atomic paired transfers and concurrency-safe stock posting. Do not edit historical movements; correct them with audited compensating movements.
 
 ### Transport
-- Vehicles, drivers, routes, stops, student route allocations, trip registers, attendance, incidents, maintenance, inspections, emergency contacts and parent notifications.
-- Restrict live location/child transport data to authorized staff and linked guardians; minimize retention.
+- Route/stop/capacity and learner allocation rules exist in `apps/web/src/modules/transport/routes.ts`; read `docs/specs/transport/ROUTES_AND_LEARNER_ALLOCATIONS.md`.
+- Add vehicle/driver records and verification, enforce one active learner allocation across routes per school/year, and build trip registers, attendance, incidents, maintenance, inspections and guardian-authorized emergency contacts.
+- Restrict live location/child transport data to authorized staff and linked guardians; minimize retention and support offline trip capture.
 
 ### Boarding and facilities
-- Houses, dormitories, beds, room allocation, occupancy/capacity, check-in/out, leave passes, roll calls, incidents, meals and maintenance.
-- Room/facility booking and conflict detection; retain historical allocations.
+- Room/bed capacity, date-range and overlapping learner allocation rules exist in `apps/web/src/modules/boarding/allocations.ts`; read `docs/specs/boarding/ROOM_AND_BED_ALLOCATIONS.md`.
+- Build persistent houses, dormitories, rooms/beds, check-in/out, leave passes, roll calls, incidents, meals and maintenance.
+- Add concurrency-safe allocation, preserve historical occupancy and enforce restricted staff/guardian access.
 
 ### Reports and analytics
 - Permission-aware reports with date/class/year filters, CSV/PDF exports, scheduled reports and report definitions.
