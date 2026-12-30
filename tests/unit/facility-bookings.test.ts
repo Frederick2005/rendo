@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canTransitionFacilityBooking,
   validateFacility,
@@ -7,6 +9,7 @@ import {
   type FacilityBooking,
 } from '~/modules/facilities/bookings'
 
+// prettier-ignore
 const facility = (overrides: Partial<Facility> = {}): Facility => ({
   id: 'facility-1',
   schoolId: 'school-1',
@@ -16,6 +19,7 @@ const facility = (overrides: Partial<Facility> = {}): Facility => ({
   ...overrides,
 })
 
+// prettier-ignore
 const booking = (overrides: Partial<FacilityBooking> = {}): FacilityBooking => ({
   id: 'booking-1',
   schoolId: 'school-1',
@@ -28,6 +32,7 @@ const booking = (overrides: Partial<FacilityBooking> = {}): FacilityBooking => (
   ...overrides,
 })
 
+// prettier-ignore
 describe('facility booking rules', () => {
   it('validates facility details and capacity', () => {
     expect(validateFacility(facility())).toEqual([])
