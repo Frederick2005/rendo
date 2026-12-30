@@ -1216,6 +1216,7 @@ function resolveDomain(role: RoleId, view: string): Domain {
   )
     return 'communications'
   if (label.includes('report') || label.includes('analytics')) return 'reports'
+  if (label.includes('learning')) return 'learning'
   if (
     label.includes('academic') ||
     label.includes('class') ||
