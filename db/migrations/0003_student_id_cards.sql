@@ -34,6 +34,51 @@ CREATE TABLE public.student_card_issues (
 );
 CREATE INDEX student_card_issues_student_idx ON public.student_card_issues (school_id, student_id, issued_at DESC);
 CREATE INDEX student_card_issues_active_idx ON public.student_card_issues (school_id, issued_at DESC) WHERE status = 'active';
+CREATE OR REPLACE FUNCTION app_private.validate_student_card_issue()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
+SET search_path = pg_catalog, public, app_private AS $
+DECLARE
+  v_student_status text;
+  v_template_status text;
+BEGIN
+  IF NEW.school_id IS DISTINCT FROM app_private.current_school_id() THEN
+    RAISE EXCEPTION 'student card issue requires the active school context' USING ERRCODE = '42501';
+  END IF;
+  SELECT status INTO v_student_status FROM public.students WHERE id = NEW.student_id AND school_id = NEW.school_id;
+  SELECT status INTO v_template_status FROM public.student_card_templates WHERE id = NEW.template_id AND school_id = NEW.school_id;
+  IF v_student_status IS DISTINCT FROM 'enrolled' THEN
+    RAISE EXCEPTION 'only enrolled students can receive standard identity cards';
+  END IF;
+  IF v_template_status IS DISTINCT FROM 'active' THEN
+    RAISE EXCEPTION 'student card template must be active before issue';
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER student_card_issues_validate
+  BEFORE INSERT ON public.student_card_issues
+  FOR EACH ROW EXECUTE FUNCTION app_private.validate_student_card_issue();
+
+CREATE OR REPLACE FUNCTION app_private.protect_student_card_template_version()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.school_id IS DISTINCT FROM OLD.school_id
+     OR NEW.name IS DISTINCT FROM OLD.name OR NEW.version IS DISTINCT FROM OLD.version
+     OR NEW.width_mm IS DISTINCT FROM OLD.width_mm OR NEW.height_mm IS DISTINCT FROM OLD.height_mm
+     OR NEW.orientation IS DISTINCT FROM OLD.orientation OR NEW.template_data IS DISTINCT FROM OLD.template_data
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at OR NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+    RAISE EXCEPTION 'create a new student card template version instead of editing a published template';
+  END IF;
+  IF OLD.status <> 'draft' AND NEW.status <> 'archived' AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'published student card templates may only be archived';
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER student_card_templates_version_immutable
+  BEFORE UPDATE ON public.student_card_templates
+  FOR EACH ROW EXECUTE FUNCTION app_private.protect_student_card_template_version();
+
 CREATE TABLE public.student_card_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), school_id uuid NOT NULL, issue_id uuid NOT NULL,
   action text NOT NULL CHECK (action IN ('issued', 'reprinted', 'revoked', 'exported')),
