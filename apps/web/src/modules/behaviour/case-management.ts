@@ -1,7 +1,11 @@
+// prettier-ignore
 export type BehaviourSeverity = 'low' | 'moderate' | 'high' | 'critical'
+// prettier-ignore
 export type BehaviourCaseState = 'recorded' | 'under_review' | 'action_planned' | 'resolved' | 'closed'
+// prettier-ignore
 export type CaseAccessLevel = 'pastoral_team' | 'senior_leadership' | 'designated_safeguarding'
 
+// prettier-ignore
 export type BehaviourCase = Readonly<{
   id: string
   schoolId: string
@@ -16,6 +20,7 @@ export type BehaviourCase = Readonly<{
   assignedTo?: string
 }>
 
+// prettier-ignore
 export type BehaviourIssueCode =
   | 'missing_identifier'
   | 'invalid_timestamp'
@@ -26,14 +31,17 @@ export type BehaviourIssueCode =
   | 'access_escalation_required'
   | 'cross_school_case'
 
+// prettier-ignore
 export type BehaviourIssue = Readonly<{ code: BehaviourIssueCode; message: string }>
 
+// prettier-ignore
 const accessRank: Record<CaseAccessLevel, number> = {
   pastoral_team: 1,
   senior_leadership: 2,
   designated_safeguarding: 3,
 }
 
+// prettier-ignore
 const allowedTransitions: Record<BehaviourCaseState, readonly BehaviourCaseState[]> = {
   recorded: ['under_review'],
   under_review: ['action_planned', 'resolved'],
@@ -42,12 +50,14 @@ const allowedTransitions: Record<BehaviourCaseState, readonly BehaviourCaseState
   closed: [],
 }
 
+// prettier-ignore
 function validIso(value: string): boolean {
   if (!value.trim()) return false
   const parsed = new Date(value)
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value
 }
 
+// prettier-ignore
 export function validateBehaviourCase(caseRecord: BehaviourCase): BehaviourIssue[] {
   const issues: BehaviourIssue[] = []
   if (!caseRecord.id.trim() || !caseRecord.schoolId.trim() || !caseRecord.learnerId.trim() ||
@@ -65,10 +75,12 @@ export function validateBehaviourCase(caseRecord: BehaviourCase): BehaviourIssue
   return issues
 }
 
+// prettier-ignore
 export function canTransitionBehaviourCase(from: BehaviourCaseState, to: BehaviourCaseState): boolean {
   return allowedTransitions[from].includes(to)
 }
 
+// prettier-ignore
 export function validateBehaviourTransition(input: {
   from: BehaviourCaseState
   to: BehaviourCaseState
@@ -88,6 +100,7 @@ export function validateBehaviourTransition(input: {
   return issues
 }
 
+// prettier-ignore
 export function canAccessBehaviourCase(
   actorSchoolId: string,
   caseSchoolId: string,
