@@ -183,7 +183,9 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - Reconcile every financial/academic report to underlying transactional records.
 
 ### Portals and integrations
-- Parent/student portal views scoped to verified relationships and published data.
+- Ordinary guardian/learner resource access rules exist in `apps/web/src/modules/portals/access-policy.ts`; read `docs/specs/portals/GUARDIAN_AND_LEARNER_ACCESS.md`. The policy requires verified guardian links, published resources and denies behaviour/support/medical records from ordinary portals.
+- Build authentication/session integration, persistent guardian verification and revocation, server-side enforcement for every query/export/file, and parent/student portal UI.
+- Parent/student portal views must remain scoped to verified relationships and published data.
 - UNEB/Ministry EMIS imports/exports only against verified current specifications; build mapping, preview, validation, error reports and test environment adapters before claiming integration.
 - Bulk import/export with dry run, duplicate resolution, row-level errors, rollback or compensating action and audit.
 
