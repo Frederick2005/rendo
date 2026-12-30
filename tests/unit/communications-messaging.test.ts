@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canTransitionMessage,
   isWithinQuietHours,
@@ -9,6 +11,7 @@ import {
   type MessageRequest,
 } from '~/modules/communications/messaging'
 
+// prettier-ignore
 const request = (overrides: Partial<MessageRequest> = {}): MessageRequest => ({
   id: 'message-1',
   idempotencyKey: 'send-1',
@@ -19,6 +22,7 @@ const request = (overrides: Partial<MessageRequest> = {}): MessageRequest => ({
   ...overrides,
 })
 
+// prettier-ignore
 const recipient = (overrides: Partial<CommunicationRecipient> = {}): CommunicationRecipient => ({
   id: 'guardian-1',
   schoolId: 'school-1',
@@ -30,6 +34,7 @@ const recipient = (overrides: Partial<CommunicationRecipient> = {}): Communicati
   ...overrides,
 })
 
+// prettier-ignore
 describe('school communications', () => {
   it('validates required message fields and channel limits', () => {
     expect(validateMessageRequest(request())).toEqual([])
