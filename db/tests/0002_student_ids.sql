@@ -24,6 +24,7 @@ DECLARE
   first_number text;
   second_number text;
   visible_students integer;
+  identity_is_immutable boolean := false;
 BEGIN
   INSERT INTO public.students (school_id, first_name, last_name, status, admission_date)
   VALUES ('11000000-0000-4000-8000-000000000011', 'Amina', 'Nambasa', 'enrolled', DATE '2027-02-01')
@@ -49,6 +50,16 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
+
+  BEGIN
+    UPDATE public.students SET student_number = 'TAMPERED-00001'
+    WHERE student_number = first_number;
+  EXCEPTION WHEN raise_exception THEN
+    identity_is_immutable := true;
+  END;
+  IF NOT identity_is_immutable THEN
+    RAISE EXCEPTION 'Generated student number was mutable';
+  END IF;
 
   IF (SELECT count(*) FROM public.student_status_events) <> 2 THEN
     RAISE EXCEPTION 'Expected initial student status events to be recorded';
