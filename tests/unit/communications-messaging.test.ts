@@ -51,12 +51,13 @@ describe('school communications', () => {
       recipient({ id: 'opted-out', optedIn: false }),
       recipient({ id: 'unverified', verified: false }),
       recipient({ id: 'unlinked', linkedToSchool: false }),
+      recipient({ id: 'no-address', address: '' }),
       recipient({ id: 'other-school', schoolId: 'school-2' }),
     ])
     expect(result.eligible.map((item) => item.id)).toEqual(['guardian-1'])
-    expect(result.suppressed).toHaveLength(4)
+    expect(result.suppressed).toHaveLength(5)
     expect(result.issues.map((issue) => issue.code)).toEqual([
-      'recipient_opted_out', 'recipient_not_verified', 'recipient_not_linked', 'cross_school_recipient',
+      'recipient_opted_out', 'recipient_not_verified', 'recipient_not_linked', 'recipient_missing_address', 'cross_school_recipient',
     ])
   })
 
