@@ -139,7 +139,8 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 ## 10. Other modules still to design and implement
 
 ### Timetable and cover
-- Academic-year timetable versions, periods, rooms, teacher/class/subject/stream assignments, rotation days, breaks and school-specific calendars.
+- School calendar event validation and closure lookup exist in `apps/web/src/modules/calendar/events.ts`; read `docs/specs/calendar/SCHOOL_CALENDAR_AND_EVENTS.md`. It handles all-day/timed events and published holidays/closures.
+- Academic-year timetable versions, periods, rooms, teacher/class/subject/stream assignments, rotation days, breaks and persisted school calendars.
 - Conflict detection across teacher, room, class and student subject combinations; substitutions and cover.
 - Publish versions to teacher/student/parent portals; preserve old versions for audit.
 
