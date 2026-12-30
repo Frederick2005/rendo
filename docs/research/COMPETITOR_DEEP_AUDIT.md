@@ -206,3 +206,13 @@ Frappe DocType tests opened: **45 of 80**. This count records files opened, not 
 Additional test files opened: `program_level/test_program_level.py`, `question/test_question.py`, `quiz/test_quiz.py`, `quiz_activity/test_quiz_activity.py` and `quiz_result/test_quiz_result.py`. Each retrieved body is a short scaffold with no locally declared test methods/assertions. This is recorded as inspected, not as proof of absent runtime validation or inherited test coverage.
 
 Frappe DocType test files opened: **50 of 80**. Thirty remain. The remaining set should be reviewed in path order and then supplemented with fixture, report and integration tests outside the DocType test naming pattern.
+
+## 18. Frappe Education: room and room-booking test findings
+
+Additional test files opened:
+
+- `room/test_room.py`: prevents duplicate facility assignment and excludes disabled rooms from selection.
+- `room_booking/test_room_booking.py`: rejects overlapping bookings (including bookings that start at the same time as existing uses), rejects bookings exceeding room capacity or with invalid time order, prevents bookings in disabled rooms, and confirms cancelling a booking frees the slot.
+- `school_house/test_school_house.py`, `skill/test_skill.py` and `skill_level/test_skill_level.py`: opened; no local test methods/assertions in retrieved bodies.
+
+Frappe DocType test files opened: **55 of 80**. Room booking tests demonstrate that overlap validation must include all types of room use, not only same-kind bookings, and cancellation must release capacity for later reservations.
