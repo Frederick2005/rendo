@@ -13,7 +13,7 @@ The Git tree API reported `truncated=false` for both snapshots. Counts include t
 
 ## Gibbon repository map
 
-The Gibbon v31 tree contains 29 functional module directories. File counts below are tracked files directly beneath each module tree (including nested paths):
+The Gibbon v31 tree contains 28 functional module directories (the `modules/` root also contains a `.gitignore` entry). The SQL seed registers 24 core modules and 240 action records. File counts below are tracked files directly beneath each module tree (including nested paths):
 
 | Module | Files |
 |---|---:|
@@ -49,6 +49,8 @@ The Gibbon v31 tree contains 29 functional module directories. File counts below
 Other significant areas include `cli/` scheduled/background jobs, `tests/`, `src/` shared application code, `resources/`, `themes/`, `lib/`, the base SQL schema, demo SQL data, and the changelog. The repository also contains bundled libraries, compiled/minified assets, translations as a submodule and binary resources; those are inventoried separately from product logic.
 
 ## Frappe Education repository map
+
+See also `docs/research/COMPETITOR_FEATURE_COVERAGE.md` for the feature-by-feature capability inventory, Rendo coverage mapping, priorities and explicit audit completion criteria.
 
 The Frappe Education tree includes:
 
