@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import { canSubmitAttendance, canTransitionAttendance, summarizeAttendance, validateAttendanceCorrection, validateAttendanceEntries, type AttendanceEntry } from '~/modules/attendance/register'
 
 describe('attendance register', () => {
