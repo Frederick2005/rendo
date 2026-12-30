@@ -167,3 +167,40 @@ The first feature slice is the domain foundation for marks entry because it is a
 ## 6. Licence and reuse boundary
 
 The reviewed Gibbon core repository declares GPL-3.0 and Frappe Education declares AGPL-3.0. These licences have different obligations, including copyleft/network-use implications. Rendo is independently implementing product behaviours and is not copying their code. Any future code, dependency, template, icon, screenshot or asset reuse requires a separate provenance and licence review of the exact version and all transitive dependencies.
+
+## 7. Source-code spot checks
+
+These observations come from reading selected upstream source files, not only marketing pages.
+
+### Gibbon Markbook
+
+The Markbook implementation separates the markbook display/calculation class from page-level processing. The Markbook view caches school settings and tracks columns, terms, types, weightings, raw averages and weighted averages. Its multi-column creation flow supports grouping columns across classes, term association, column type, attainment/effort scales, rubrics, weighting, comments, completion dates, attachments and separate student/parent visibility flags.
+
+The multi-column processing file sanitises submitted input, checks the relevant action permission, validates required fields and uses prepared SQL statements for writes. This is useful evidence that the markbook is more than a simple marks table: it is a configurable assessment-column system with weighting and visibility rules.
+
+Rendo improvement: separate assessment definitions from learner result rows; make score semantics explicit; store grading/weighting configuration as versioned school-owned settings; use typed validation and transactional submission rather than silently coercing invalid values.
+
+### Gibbon Planner and Attendance
+
+The Planner auto-save endpoint stores form state in server-side form-session storage, scoped by class. The form-group attendance process checks action access, determines whether the current user can take attendance for the selected group, rejects future dates and closed school days, then records the register taker and timestamp before processing learner attendance.
+
+Rendo improvement: support resilient draft saving and offline capture, but persist drafts against the authenticated user, school, class and assessment/attendance version. On final sync or submission, re-check current permissions, school calendar, roster and version. Do not trust a client-only offline permission decision.
+
+### Frappe Assessment Result Tool
+
+The Assessment Result Tool is a single DocType with an HTML results area. Its client script fetches the roster for an Assessment Plan and Student Batch, renders a table, moves keyboard focus between rows with Enter/Shift+Enter, and calls server methods when a mark/comment changes. The API reads the configured maximum score, loads or creates a draft Assessment Result, saves each edited result and submits draft results in a separate batch operation. The tool exposes Faculty and Academics User permissions.
+
+The inspected Python controller and its unit-test file are minimal; the workflow logic is largely in the client script and whitelisted API methods. This is an important architecture lesson: a thin DocType controller does not mean the feature has no server-side logic; the API file must also be inspected.
+
+Rendo improvement: keep keyboard-first grid navigation and bulk roster loading, but do not silently clamp a teacher's invalid mark to zero or the maximum. Show the error and require correction. Use server-authoritative roster and maximum score. Save draft edits with concurrency/version checks. Submit the entire class result as one validated, auditable operation, with a versioned snapshot, rather than allowing an incomplete or partially edited class to appear submitted.
+
+### Source files inspected
+
+- Gibbon Markbook view: https://github.com/GibbonEdu/core/blob/main/modules/Markbook/src/MarkbookView.php
+- Gibbon Markbook multi-column processing: https://github.com/GibbonEdu/core/blob/main/modules/Markbook/markbook_edit_addMultiProcess.php
+- Gibbon Planner auto-save: https://github.com/GibbonEdu/core/blob/main/modules/Planner/planner_addAutoSave.php
+- Gibbon form-group attendance processing: https://github.com/GibbonEdu/core/blob/main/modules/Attendance/attendance_take_byFormGroupProcess.php
+- Frappe Assessment Result Tool client: https://github.com/frappe/education/blob/develop/education/education/doctype/assessment_result_tool/assessment_result_tool.js
+- Frappe Assessment Result Tool DocType: https://github.com/frappe/education/blob/develop/education/education/doctype/assessment_result_tool/assessment_result_tool.json
+- Frappe assessment API: https://github.com/frappe/education/blob/develop/education/education/api.py
+
