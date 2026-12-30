@@ -168,3 +168,14 @@ This raises the number of Frappe DocType test files opened to **30 of 80**. The 
 | `tests/acceptance/Attendance/ReportConsecutiveAbsencesCept.php` | Short navigation/smoke check for consecutive-absence report. | Rendo needs substantive tests for report calculations and date-window boundaries. |
 
 Gibbon acceptance examples opened in this log now include 18 files across admissions, finance, markbook, planner, reports, library, behaviour, messaging, calendar, staff absence/coverage, student medical/first-aid and attendance. Several are deliberately identified as smoke-only rather than overstated as behavioural coverage.
+
+## 14. Frappe Education: fee structure, grade-book and facilities tests
+
+Additional test files opened:
+
+- `fee_structure/test_fee_structure.py`: asserts submitted fee structures and expected totals both with and without discounts (including a discounted total). This confirms discounts affect calculated totals, not just display.
+- `fee_term/test_fee_term.py` and `fees/test_fees.py`: opened; no local test methods/assertions in retrieved bodies.
+- `floor/test_floor.py`: checks free-text floor matching, rejects rooms assigned to a floor outside their building, and prevents floor-level changes that conflict with existing rooms.
+- `grade_book/test_grade_book.py`: verifies weighted/computed overall percentage and grade-scale mapping; an override changes the resulting letter grade.
+
+Frappe DocType tests opened: **35 of 80**. The 45 remaining files still require review. These tests expose important invariants for Rendo: discounts must change the charge total correctly, physical-room hierarchy must remain valid, and grade overrides must recompute consistently against the selected grading scale.
