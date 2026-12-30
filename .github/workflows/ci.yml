@@ -53,3 +53,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/tests/0001_tenant_isolation.sql
+      - name: Apply student records and ID migration
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/migrations/0002_student_records_and_ids.sql
+      - name: Verify student ID generation and tenant isolation
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/tests/0002_student_ids.sql
