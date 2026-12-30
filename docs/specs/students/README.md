@@ -53,6 +53,8 @@
 6. Allow authorised staff to request/approve corrections; preserve old and new values in audit history.
 7. Bulk import must preview row-level errors and require confirmation before commit; no silent partial import.
 
+For the full card designer, issuance, reprint, print and privacy requirements, see [ID card management](./ID_CARD_MANAGEMENT.md).
+
 ## Student ID cards and exports
 - Display the generated student number prominently on the learner profile, class registers, reports and printable student ID card.
 - Provide a school-configurable ID card template with school name/logo, student photo (optional), learner name, generated student number, class/stream and academic year where relevant.
