@@ -285,7 +285,7 @@ const domains: Record<Domain, DomainConfig> = {
     description:
       'A central learner record shared by admissions, academics, attendance and finance.',
     singular: 'student',
-    tabs: ['All students', 'Enrolment', 'Class allocation', 'Documents', 'Progression'],
+    tabs: ['All students', 'Profiles', 'Enrolment', 'Guardians', 'Class allocation', 'Documents', 'Progression'],
     stats: [
       ['1,284', 'Total learners', '+4.8% this year'],
       ['1,203', 'Allocated', '93.7% placed'],
@@ -300,11 +300,16 @@ const domains: Record<Domain, DomainConfig> = {
     ],
     rows: commonStudents,
     formFields: [
-      'Student full name',
+      'First name',
+      'Last name',
+      'Other names',
       'Date of birth',
-      'Gender',
-      'Class and stream',
-      'Guardian name',
+      'Sex',
+      'Admission date',
+      'Admission number (optional)',
+      'Initial class and stream',
+      'Primary guardian name',
+      'Guardian relationship',
       'Guardian phone',
     ],
   },
@@ -1244,6 +1249,25 @@ function statusClass(status: RecordRow['status']) {
   return 'module-status review'
 }
 
+type DemoGuardian = {
+  id: string
+  name: string
+  relationship: string
+  phone: string
+  academic: boolean
+  finance: boolean
+  primary: boolean
+}
+
+type DemoEnrolment = {
+  id: string
+  year: string
+  className: string
+  startDate: string
+  endDate: string
+  state: 'Current' | 'Completed' | 'Proposed'
+}
+
 function StudentRecordWorkflow({
   tab,
   onNotice,
@@ -1251,148 +1275,258 @@ function StudentRecordWorkflow({
   tab: string
   onNotice: (message: string) => void
 }) {
-  const [selectedLearner, setSelectedLearner] = useState('Amina Nambasa')
-  const [allocation, setAllocation] = useState('Senior 4 North')
-  const [documentState, setDocumentState] = useState<Record<string, string>>({
-    'Birth certificate': 'Verified',
-    'Previous school report': 'Verified',
-    'Medical information': 'Missing',
-    'Guardian consent': 'Pending',
-  })
-  const [progressionDecision, setProgressionDecision] = useState('Promote')
   const learners = [
-    {
-      name: 'Amina Nambasa',
-      id: 'REN-2401',
-      current: 'Senior 3 North',
-      attendance: '96%',
-      average: '78.4%',
-    },
-    {
-      name: 'Brian Ochieng',
-      id: 'REN-2388',
-      current: 'Senior 3 East',
-      attendance: '91%',
-      average: '64.2%',
-    },
-    {
-      name: 'Cynthia Ayaa',
-      id: 'REN-2374',
-      current: 'Senior 2 West',
-      attendance: '88%',
-      average: '81.0%',
-    },
+    { name: 'Amina Nambasa', id: 'REN-2401', admission: 'ADM-2024-018', current: 'Senior 3 North', attendance: '96%', average: '78.4%', dob: '2010-04-12', sex: 'Female', admissionDate: '2024-02-05', status: 'Enrolled' },
+    { name: 'Brian Ochieng', id: 'REN-2388', admission: 'ADM-2025-044', current: 'Senior 3 East', attendance: '91%', average: '64.2%', dob: '2011-08-23', sex: 'Male', admissionDate: '2025-02-03', status: 'Enrolled' },
+    { name: 'Cynthia Ayaa', id: 'REN-2374', admission: 'ADM-2025-061', current: 'Senior 2 West', attendance: '88%', average: '81.0%', dob: '2012-01-17', sex: 'Female', admissionDate: '2025-02-03', status: 'Enrolled' },
   ] as const
+  const [selectedLearner, setSelectedLearner] = useState(learners[0].name)
   const learner = learners.find((item) => item.name === selectedLearner) ?? learners[0]
+  const [guardians, setGuardians] = useState<Record<string, DemoGuardian[]>>({
+    'Amina Nambasa': [
+      { id: 'GDN-1001', name: 'Sarah Nambasa', relationship: 'Mother', phone: '+256 772 100 201', academic: true, finance: true, primary: true },
+      { id: 'GDN-1002', name: 'John Nambasa', relationship: 'Father', phone: '+256 704 100 202', academic: false, finance: true, primary: false },
+    ],
+    'Brian Ochieng': [
+      { id: 'GDN-1003', name: 'Peter Ochieng', relationship: 'Father', phone: '+256 772 200 301', academic: true, finance: true, primary: true },
+    ],
+    'Cynthia Ayaa': [
+      { id: 'GDN-1004', name: 'Grace Ayaa', relationship: 'Mother', phone: '+256 704 300 401', academic: true, finance: false, primary: true },
+    ],
+  })
+  const [history, setHistory] = useState<Record<string, DemoEnrolment[]>>({
+    'Amina Nambasa': [
+      { id: 'ENR-2401-24', year: '2024', className: 'Senior 1 North', startDate: '2024-02-05', endDate: '2024-11-29', state: 'Completed' },
+      { id: 'ENR-2401-25', year: '2025', className: 'Senior 2 North', startDate: '2025-02-03', endDate: '2025-11-28', state: 'Completed' },
+      { id: 'ENR-2401-26', year: '2026', className: 'Senior 3 North', startDate: '2026-02-02', endDate: '', state: 'Current' },
+    ],
+    'Brian Ochieng': [
+      { id: 'ENR-2388-25', year: '2025', className: 'Senior 2 East', startDate: '2025-02-03', endDate: '2025-11-28', state: 'Completed' },
+      { id: 'ENR-2388-26', year: '2026', className: 'Senior 3 East', startDate: '2026-02-02', endDate: '', state: 'Current' },
+    ],
+    'Cynthia Ayaa': [
+      { id: 'ENR-2374-25', year: '2025', className: 'Senior 1 West', startDate: '2025-02-03', endDate: '2025-11-28', state: 'Completed' },
+      { id: 'ENR-2374-26', year: '2026', className: 'Senior 2 West', startDate: '2026-02-02', endDate: '', state: 'Current' },
+    ],
+  })
+  const [documentState, setDocumentState] = useState<Record<string, Record<string, string>>>({
+    'Amina Nambasa': { 'Birth certificate': 'Verified', 'Previous school report': 'Verified', 'Medical information': 'Missing', 'Guardian consent': 'Pending' },
+    'Brian Ochieng': { 'Birth certificate': 'Verified', 'Previous school report': 'Pending', 'Medical information': 'Verified', 'Guardian consent': 'Verified' },
+    'Cynthia Ayaa': { 'Birth certificate': 'Verified', 'Previous school report': 'Verified', 'Medical information': 'Verified', 'Guardian consent': 'Pending' },
+  })
+  const [allocation, setAllocation] = useState('Senior 4 North')
+  const [effectiveDate, setEffectiveDate] = useState('2027-02-01')
+  const [allocationReason, setAllocationReason] = useState('Annual promotion')
+  const [progressionDecision, setProgressionDecision] = useState('Promote')
+  const [reviewReason, setReviewReason] = useState('')
+  const [newGuardian, setNewGuardian] = useState({ name: '', relationship: 'Mother', phone: '' })
+  const [newGuardianAcademic, setNewGuardianAcademic] = useState(true)
+  const [newGuardianFinance, setNewGuardianFinance] = useState(true)
+  const [newGuardianPrimary, setNewGuardianPrimary] = useState(false)
+  const currentGuardians = guardians[selectedLearner] ?? []
+  const currentHistory = history[selectedLearner] ?? []
+  const currentDocuments = documentState[selectedLearner] ?? {}
+
+  function saveGuardian(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = newGuardian.name.trim()
+    const phone = newGuardian.phone.trim()
+    if (!name || !phone) {
+      onNotice('Enter the guardian name and contact number.')
+      return
+    }
+    if (currentGuardians.some((item) => item.phone === phone)) {
+      onNotice('This guardian contact is already linked to the selected learner.')
+      return
+    }
+    const next = [...currentGuardians, {
+      id: 'GDN-' + String(Date.now()).slice(-6),
+      name,
+      relationship: newGuardian.relationship,
+      phone,
+      academic: newGuardianAcademic,
+      finance: newGuardianFinance,
+      primary: newGuardianPrimary || currentGuardians.length === 0,
+    }]
+    if (next.filter((item) => item.primary).length > 1) {
+      onNotice('Only one guardian can be the primary contact. Change the existing primary contact first.')
+      return
+    }
+    setGuardians((current) => ({ ...current, [selectedLearner]: next }))
+    setNewGuardian({ name: '', relationship: 'Mother', phone: '' })
+    onNotice('Guardian linked in this preview only. Communication preferences were kept separate.')
+  }
+
+  function saveAllocation() {
+    if (!effectiveDate || !allocationReason.trim()) {
+      onNotice('Enter an effective date and reason before submitting the proposed placement.')
+      return
+    }
+    if (currentHistory.some((item) => item.state === 'Current' && item.className === allocation && item.year === '2027')) {
+      onNotice('This learner already has the proposed 2027 class placement.')
+      return
+    }
+    const closedHistory = currentHistory.map((item) => item.state === 'Current'
+      ? { ...item, endDate: new Date(new Date(effectiveDate + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10), state: 'Completed' as const }
+      : item)
+    const next: DemoEnrolment = {
+      id: 'ENR-' + learner.id + '-27',
+      year: '2027',
+      className: allocation,
+      startDate: effectiveDate,
+      endDate: '',
+      state: 'Proposed',
+    }
+    setHistory((current) => ({ ...current, [selectedLearner]: [...closedHistory, next] }))
+    onNotice(learner.name + ' proposed for ' + allocation + '. The previous placement was retained; registrar approval is still required.')
+  }
+
+  const title = tab === 'Profiles' ? 'Student profile' : tab
   return (
-    <section className="workflow-panel">
+    <section className="workflow-panel student-lifecycle-workflow">
       <div className="workflow-heading">
         <div>
-          <span className="module-eyebrow">STUDENT RECORD WORKFLOW</span>
-          <h2>
-            {tab}: {learner.name}
-          </h2>
-          <p>
-            {learner.id} · Current placement: {learner.current} · Guardian-linked learner record
-          </p>
+          <span className="module-eyebrow">STUDENT RECORD WORKFLOW / PREVIEW</span>
+          <h2>{title}: {learner.name}</h2>
+          <p>{learner.id} · Admission reference {learner.admission} · {learner.status}</p>
         </div>
-        <span className="workflow-count">
-          {tab === 'Progression' ? '2027 cycle' : 'Record verified'}
-        </span>
+        <span className="workflow-count">{tab === 'Progression' ? '2027 cycle' : 'School-scoped demo record'}</span>
       </div>
+
       <div className="workflow-form-grid">
         <label>
-          Student record
-          <select
-            value={selectedLearner}
-            onChange={(event) => setSelectedLearner(event.target.value)}
-          >
-            {learners.map((item) => (
-              <option key={item.id}>{item.name}</option>
-            ))}
+          Select learner
+          <select value={selectedLearner} onChange={(event) => setSelectedLearner(event.target.value)}>
+            {learners.map((item) => <option key={item.id} value={item.name}>{item.name} · {item.id}</option>)}
           </select>
         </label>
-        {tab === 'Class allocation' && (
-          <label>
-            Proposed class / stream
-            <select value={allocation} onChange={(event) => setAllocation(event.target.value)}>
-              <option>Senior 4 North</option>
-              <option>Senior 4 East</option>
-              <option>Senior 4 West</option>
-              <option>Senior 3 North</option>
-            </select>
-          </label>
-        )}
-        {tab === 'Progression' && (
-          <label>
-            Progression decision
-            <select
-              value={progressionDecision}
-              onChange={(event) => setProgressionDecision(event.target.value)}
-            >
-              <option>Promote</option>
-              <option>Repeat year</option>
-              <option>Hold for review</option>
-              <option>Transfer out</option>
-            </select>
-          </label>
-        )}
+        {tab === 'Profiles' && <label>Generated student number<input value={learner.id} readOnly /></label>}
       </div>
-      {tab === 'Documents' ? (
-        <div className="workflow-checklist">
-          {Object.entries(documentState).map(([name, state]) => (
-            <label className="workflow-document-row" key={name}>
-              <span>{name}</span>
-              <select
-                aria-label={name + ' status'}
-                value={state}
-                onChange={(event) =>
-                  setDocumentState((current) => ({ ...current, [name]: event.target.value }))
-                }
-              >
-                <option>Verified</option>
-                <option>Pending</option>
-                <option>Missing</option>
-                <option>Rejected</option>
-              </select>
-            </label>
-          ))}
-        </div>
-      ) : (
-        <div className="workflow-checklist">
-          <span>✓ Guardian contact linked to student record</span>
-          <span>✓ Attendance history available: {learner.attendance}</span>
-          <span>✓ Academic summary available: {learner.average}</span>
-          <span>! Changes require registrar review before becoming official</span>
-        </div>
+
+      {tab === 'Profiles' && (
+        <>
+          <div className="student-profile-grid">
+            <article><span>Current class</span><strong>{learner.current}</strong></article>
+            <article><span>Attendance this year</span><strong>{learner.attendance}</strong></article>
+            <article><span>Academic average</span><strong>{learner.average}</strong></article>
+            <article><span>Linked guardians</span><strong>{currentGuardians.length}</strong></article>
+          </div>
+          <div className="workflow-form-grid">
+            <label>Full name<input value={learner.name} readOnly /></label>
+            <label>Date of birth<input type="date" value={learner.dob} readOnly /></label>
+            <label>Sex<input value={learner.sex} readOnly /></label>
+            <label>Admission date<input type="date" value={learner.admissionDate} readOnly /></label>
+            <label>Admission number<input value={learner.admission} readOnly /></label>
+            <label>Lifecycle status<input value={learner.status} readOnly /></label>
+          </div>
+          <div className="workflow-checklist">
+            <span>✓ Immutable generated student number: {learner.id}</span>
+            <span>✓ Student identity is separate from guardian and payer identities</span>
+            <span>✓ Enrolment and class placement history is retained separately</span>
+          </div>
+        </>
       )}
-      <div className="workflow-footer">
-        <span>No official student record is changed in this preview.</span>
-        <button
-          className="module-button primary"
-          onClick={() =>
-            onNotice(
-              tab === 'Class allocation'
-                ? learner.name +
-                    ' proposed for ' +
-                    allocation +
-                    '. Registrar approval is still required.'
-                : tab === 'Progression'
-                  ? learner.name + ': ' + progressionDecision + ' recommendation sent for review.'
-                  : tab === 'Documents'
-                    ? 'Document checklist updated in this preview only.'
-                    : 'Student enrolment checklist reviewed in this preview.',
-            )
-          }
-        >
-          {tab === 'Class allocation'
-            ? 'Submit allocation'
-            : tab === 'Progression'
-              ? 'Submit recommendation'
-              : tab === 'Documents'
-                ? 'Save checklist'
-                : 'Review enrolment'}
-        </button>
+
+      {tab === 'Guardians' && (
+        <>
+          <div className="student-guardian-list">
+            {currentGuardians.map((guardian) => (
+              <article key={guardian.id}>
+                <div className="student-guardian-heading">
+                  <div><strong>{guardian.name}</strong><small>{guardian.relationship} · {guardian.id} · {guardian.phone}</small></div>
+                  {guardian.primary && <span className="student-primary-tag">Primary contact</span>}
+                </div>
+                <div className="student-consent-grid">
+                  <label><input type="checkbox" checked={guardian.academic} onChange={(event) => setGuardians((current) => ({ ...current, [selectedLearner]: currentGuardians.map((item) => item.id === guardian.id ? { ...item, academic: event.target.checked } : item) }))} /> Academic updates</label>
+                  <label><input type="checkbox" checked={guardian.finance} onChange={(event) => setGuardians((current) => ({ ...current, [selectedLearner]: currentGuardians.map((item) => item.id === guardian.id ? { ...item, finance: event.target.checked } : item) }))} /> Finance updates</label>
+                  <label><input type="checkbox" checked={guardian.primary} onChange={(event) => setGuardians((current) => ({ ...current, [selectedLearner]: currentGuardians.map((item) => ({ ...item, primary: item.id === guardian.id ? event.target.checked : false })) }))} /> Primary contact</label>
+                </div>
+              </article>
+            ))}
+          </div>
+          <form className="student-guardian-form" onSubmit={saveGuardian}>
+            <h3>Link another guardian</h3>
+            <div className="workflow-form-grid">
+              <label>Guardian full name<input required value={newGuardian.name} onChange={(event) => setNewGuardian((current) => ({ ...current, name: event.target.value }))} /></label>
+              <label>Relationship<select value={newGuardian.relationship} onChange={(event) => setNewGuardian((current) => ({ ...current, relationship: event.target.value }))}><option>Mother</option><option>Father</option><option>Guardian</option><option>Grandparent</option><option>Other</option></select></label>
+              <label>Contact number<input required type="tel" value={newGuardian.phone} onChange={(event) => setNewGuardian((current) => ({ ...current, phone: event.target.value }))} placeholder="+256..." /></label>
+            </div>
+            <div className="student-consent-grid">
+              <label><input type="checkbox" checked={newGuardianAcademic} onChange={(event) => setNewGuardianAcademic(event.target.checked)} /> Academic updates</label>
+              <label><input type="checkbox" checked={newGuardianFinance} onChange={(event) => setNewGuardianFinance(event.target.checked)} /> Finance updates</label>
+              <label><input type="checkbox" checked={newGuardianPrimary} onChange={(event) => setNewGuardianPrimary(event.target.checked)} /> Make primary contact</label>
+            </div>
+            <button className="module-button primary" type="submit">Link guardian</button>
+          </form>
+          <p className="student-workflow-hint">Academic and finance communication preferences are independent. Guardian links do not grant unrestricted access to learner records.</p>
+        </>
+      )}
+
+      {tab === 'Enrolment' && (
+        <>
+          <div className="workflow-checklist">
+            <span>✓ Admission date recorded: {learner.admissionDate}</span>
+            <span>✓ Student number generated by the school counter: {learner.id}</span>
+            <span>✓ Guardian links: {currentGuardians.length}</span>
+            <span>{Object.values(currentDocuments).includes('Missing') || Object.values(currentDocuments).includes('Pending') ? '! Some admission documents still require review' : '✓ Required documents verified'}</span>
+          </div>
+          <div className="student-history-list">
+            <h3>Enrolment history</h3>
+            {currentHistory.map((item) => <article key={item.id}><div><strong>{item.year} · {item.className}</strong><small>{item.startDate} {item.endDate ? 'to ' + item.endDate : 'to present'} · {item.id}</small></div><span className={'student-enrolment-state ' + item.state.toLowerCase()}>{item.state}</span></article>)}
+          </div>
+        </>
+      )}
+
+      {tab === 'Class allocation' && (
+        <>
+          <div className="student-history-list">
+            <h3>Previous placements (preserved)</h3>
+            {currentHistory.map((item) => <article key={item.id}><div><strong>{item.year} · {item.className}</strong><small>{item.startDate} {item.endDate ? 'to ' + item.endDate : 'to present'} · {item.id}</small></div><span className={'student-enrolment-state ' + item.state.toLowerCase()}>{item.state}</span></article>)}
+          </div>
+          <div className="workflow-form-grid">
+            <label>Proposed class / stream<select value={allocation} onChange={(event) => setAllocation(event.target.value)}><option>Senior 4 North</option><option>Senior 4 East</option><option>Senior 4 West</option><option>Senior 3 North</option><option>Senior 3 East</option><option>Senior 2 West</option></select></label>
+            <label>Effective date<input type="date" value={effectiveDate} onChange={(event) => setEffectiveDate(event.target.value)} /></label>
+            <label>Reason<input value={allocationReason} onChange={(event) => setAllocationReason(event.target.value)} placeholder="Promotion, transfer or correction" /></label>
+          </div>
+          <div className="workflow-footer"><span>A placement is dated and appended; previous academic-year records are not overwritten.</span><button className="module-button primary" onClick={saveAllocation}>Propose class allocation</button></div>
+        </>
+      )}
+
+      {tab === 'Documents' && (
+        <>
+          <div className="workflow-checklist">
+            {Object.entries(currentDocuments).map(([name, state]) => (
+              <label className="workflow-document-row" key={name}>
+                <span>{name}</span>
+                <select aria-label={name + ' verification status'} value={state} onChange={(event) => setDocumentState((current) => ({ ...current, [selectedLearner]: { ...currentDocuments, [name]: event.target.value } }))}>
+                  <option>Verified</option><option>Pending</option><option>Missing</option><option>Rejected</option>
+                </select>
+              </label>
+            ))}
+          </div>
+          <div className="workflow-footer"><span>Document status is a preview only; private file storage and reviewer audit history are not connected.</span><button className="module-button primary" onClick={() => onNotice('Document checklist saved in this preview session only. No files were uploaded or verified.')}>Save document checklist</button></div>
+        </>
+      )}
+
+      {tab === 'Progression' && (
+        <>
+          <div className="workflow-checklist">
+            <span>Current placement: {learner.current}</span>
+            <span>Attendance summary: {learner.attendance}</span>
+            <span>Academic summary: {learner.average}</span>
+            <span>! Final progression requires authorised academic review.</span>
+          </div>
+          <div className="workflow-form-grid">
+            <label>Progression decision<select value={progressionDecision} onChange={(event) => setProgressionDecision(event.target.value)}><option>Promote</option><option>Repeat year</option><option>Hold for review</option><option>Transfer out</option><option>Graduate</option></select></label>
+            <label>Proposed next class<input value={allocation} onChange={(event) => setAllocation(event.target.value)} /></label>
+            <label>Review reason<input value={reviewReason} onChange={(event) => setReviewReason(event.target.value)} placeholder="Record evidence and reason" /></label>
+          </div>
+          <div className="workflow-footer"><span>Progression is a recommendation, not an automatic change to enrolment or status.</span><button className="module-button primary" onClick={() => onNotice(reviewReason.trim() ? learner.name + ': ' + progressionDecision + ' recommendation recorded for review.' : 'Enter a reason before submitting the progression recommendation.')}>Submit progression recommendation</button></div>
+        </>
+      )}
+
+      <div className="student-workflow-footer">
+        <span>Preview environment · fictional sample records · changes are not saved to a school database.</span>
       </div>
     </section>
   )
@@ -2374,7 +2508,7 @@ function SpecializedWorkflow({
   }
   if (
     domain === 'students' &&
-    ['Enrolment', 'Class allocation', 'Documents', 'Progression'].includes(tab)
+    ['Profiles', 'Enrolment', 'Guardians', 'Class allocation', 'Documents', 'Progression'].includes(tab)
   )
     return <StudentRecordWorkflow tab={tab} onNotice={onNotice} />
   if (domain === 'academics' && (tab === 'Timetable' || tab === 'Curriculum'))
