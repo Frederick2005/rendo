@@ -141,6 +141,7 @@ CREATE TABLE public.student_enrolments (
   start_date date NOT NULL,
   end_date date,
   status_reason text,
+  placement_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid,
@@ -174,6 +175,19 @@ CREATE TABLE public.student_enrolment_events (
   CHECK (reason IS NULL OR length(trim(reason)) BETWEEN 5 AND 500)
 );
 CREATE INDEX student_enrolment_events_history_idx ON public.student_enrolment_events (school_id, enrolment_id, occurred_at DESC);
+
+CREATE TABLE public.student_enrolment_placement_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), school_id uuid NOT NULL, enrolment_id uuid NOT NULL,
+  from_class_id uuid NOT NULL, from_stream_id uuid, to_class_id uuid NOT NULL, to_stream_id uuid,
+  reason text NOT NULL CHECK (length(trim(reason)) BETWEEN 5 AND 500), actor_user_id uuid,
+  occurred_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (enrolment_id, school_id) REFERENCES public.student_enrolments(id, school_id) ON DELETE RESTRICT,
+  FOREIGN KEY (from_class_id, school_id) REFERENCES public.classes(id, school_id) ON DELETE RESTRICT,
+  FOREIGN KEY (to_class_id, school_id) REFERENCES public.classes(id, school_id) ON DELETE RESTRICT,
+  FOREIGN KEY (from_stream_id, from_class_id, school_id) REFERENCES public.streams(id, class_id, school_id) ON DELETE RESTRICT,
+  FOREIGN KEY (to_stream_id, to_class_id, school_id) REFERENCES public.streams(id, class_id, school_id) ON DELETE RESTRICT
+);
+CREATE INDEX student_enrolment_placement_history_idx ON public.student_enrolment_placement_events (school_id, enrolment_id, occurred_at DESC);
 
 CREATE OR REPLACE FUNCTION app_private.validate_student_enrolment()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
@@ -215,6 +229,13 @@ BEGIN
       IF v_occupied >= v_capacity THEN RAISE EXCEPTION 'selected stream has reached its enrolment capacity'; END IF;
     END IF;
   END IF;
+  IF TG_OP = 'UPDATE' AND (NEW.school_id IS DISTINCT FROM OLD.school_id OR NEW.student_id IS DISTINCT FROM OLD.student_id OR NEW.academic_year_id IS DISTINCT FROM OLD.academic_year_id) THEN
+    RAISE EXCEPTION 'student, school and academic year identity of an enrolment are immutable';
+  END IF;
+  IF TG_OP = 'UPDATE' AND (NEW.class_id IS DISTINCT FROM OLD.class_id OR NEW.stream_id IS DISTINCT FROM OLD.stream_id)
+     AND (NEW.placement_reason IS NULL OR length(trim(NEW.placement_reason)) < 5) THEN
+    RAISE EXCEPTION 'a reason of at least five characters is required for a class or stream transfer';
+  END IF;
   IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status THEN
     IF NOT (
       (OLD.status = 'pending' AND NEW.status IN ('active', 'withdrawn'))
@@ -252,13 +273,44 @@ CREATE TRIGGER student_enrolments_status_history
   AFTER INSERT OR UPDATE OF status ON public.student_enrolments
   FOR EACH ROW EXECUTE FUNCTION app_private.record_student_enrolment_status();
 
+CREATE OR REPLACE FUNCTION app_private.record_student_enrolment_placement()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.class_id IS DISTINCT FROM OLD.class_id OR NEW.stream_id IS DISTINCT FROM OLD.stream_id THEN
+    INSERT INTO public.student_enrolment_placement_events (
+      school_id, enrolment_id, from_class_id, from_stream_id, to_class_id, to_stream_id, reason, actor_user_id
+    ) VALUES (
+      NEW.school_id, NEW.id, OLD.class_id, OLD.stream_id, NEW.class_id, NEW.stream_id,
+      NEW.placement_reason, app_private.current_user_id()
+    );
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER student_enrolments_placement_history
+  AFTER UPDATE OF class_id, stream_id ON public.student_enrolments
+  FOR EACH ROW EXECUTE FUNCTION app_private.record_student_enrolment_placement();
+
+CREATE OR REPLACE FUNCTION app_private.reject_academic_history_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  RAISE EXCEPTION 'academic enrolment history is append-only';
+END;
+$;
+CREATE TRIGGER student_enrolment_events_append_only
+  BEFORE UPDATE OR DELETE ON public.student_enrolment_events
+  FOR EACH ROW EXECUTE FUNCTION app_private.reject_academic_history_mutation();
+CREATE TRIGGER student_enrolment_placement_events_append_only
+  BEFORE UPDATE OR DELETE ON public.student_enrolment_placement_events
+  FOR EACH ROW EXECUTE FUNCTION app_private.reject_academic_history_mutation();
+
 DO $$
 DECLARE
   table_name text;
 BEGIN
   FOREACH table_name IN ARRAY ARRAY[
     'academic_years', 'academic_terms', 'class_levels', 'classes', 'streams',
-    'subjects', 'class_subjects', 'student_enrolments', 'student_enrolment_events'
+    'subjects', 'class_subjects', 'student_enrolments', 'student_enrolment_events', 'student_enrolment_placement_events'
   ]
   LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', table_name);
