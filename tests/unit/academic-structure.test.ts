@@ -19,9 +19,9 @@ describe('class and enrolment rules', () => {
     expect(validateClassDefinition({ name: 'S4', code: 'bad code', capacity: 0 }).map((issue) => issue.code)).toEqual(['invalid_class_code', 'invalid_capacity'])
   })
   it('keeps enrolment within the academic year and requires a withdrawal reason', () => {
-    const base = { startDate: '2027-02-01', endDate: '2027-10-01', academicYearStart: '2027-01-01', academicYearEnd: '2027-12-31', status: 'active' as const }
+    const base = { startDate: '2027-02-01', academicYearStart: '2027-01-01', academicYearEnd: '2027-12-31', status: 'active' as const }
     expect(validateStudentEnrolment(base)).toEqual([])
-    expect(validateStudentEnrolment({ ...base, status: 'withdrawn' }).map((issue) => issue.code)).toContain('status_reason_required')
+    expect(validateStudentEnrolment({ ...base, status: 'withdrawn', endDate: '2027-10-01' }).map((issue) => issue.code)).toContain('status_reason_required')
     expect(validateStudentEnrolment({ ...base, startDate: '2028-01-01' }).map((issue) => issue.code)).toContain('enrolment_outside_year')
   })
   it('enforces enrolment status transitions', () => {
