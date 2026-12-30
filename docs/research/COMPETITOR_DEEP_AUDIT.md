@@ -116,3 +116,18 @@ Additional test modules opened: `assessment_result/test_assessment_result.py` (g
 - Test state-transition permissions and prohibited transitions.
 - Assert grade calculation outputs and reproducibility when weights or overrides change.
 - Assert rollback, atomicity and retry behaviour for leave, promotion and fee generation.
+
+## 9. Additional Gibbon acceptance tests inspected
+
+| Test path | Workflow evidence | Product implications |
+|---|---|---|
+| `tests/acceptance/Calendar/CalendarEventManageCept.php` | Search events; create and edit event; notify staff; delete. | Events need audience targeting, notification preview/delivery status and audit history. |
+| `tests/acceptance/Staff/ApproveStaffAbsencesCept.php` | Opens approval queue, selects Approved status, submits and deletes test record. | Staff absence is an approval workflow with actor and decision history, not just a calendar entry. |
+| `tests/acceptance/Timetable Admin/CourseEnrolmentByClassCept.php` | Opens class enrolment, edits member list, saves, edits an individual row and deletes enrolment. | Enrolment changes need roster validation, effective dates, capacity checks and change history. |
+| `tests/acceptance/Attendance/TakeAttendanceByClassCept.php` and `SetFutureAbsenceCept.php` | These two files are short navigation/smoke checks, not deep behavioural tests. | Rendo must write its own validation and state-transition tests rather than infer coverage from these test names. |
+
+This brings the Gibbon acceptance examples inspected in this audit log to 13 files (the eight substantive examples plus the attendance smoke test previously logged, and these five; some are smoke-only). The 486 tracked test-area file count remains the total inventory, not the number read.
+
+## 10. Audit discipline and next tranche
+
+The current review is still selective. For each remaining source/test batch, record the exact upstream path, actual rules, and implications. Avoid counting test files as tested behaviours unless their bodies contain meaningful assertions or end-to-end actions. Do not treat framework-inherited behaviour as application-owned functionality. The next tranche should prioritise the remaining Frappe tests and source modules, then Gibbon module acceptance tests and permission/integration handlers.
