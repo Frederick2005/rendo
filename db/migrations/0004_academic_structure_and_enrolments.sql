@@ -206,8 +206,10 @@ BEGIN
   END IF;
   SELECT status INTO v_student_status FROM public.students
   WHERE id = NEW.student_id AND school_id = NEW.school_id;
-  IF v_student_status IS DISTINCT FROM 'enrolled' THEN
-    RAISE EXCEPTION 'only enrolled students may be placed in a class';
+  IF (NEW.status = 'pending' AND v_student_status NOT IN ('admitted', 'enrolled'))
+     OR (NEW.status = 'active' AND v_student_status IS DISTINCT FROM 'enrolled')
+     OR (NEW.status IN ('completed', 'withdrawn') AND v_student_status NOT IN ('enrolled', 'withdrawn', 'graduated')) THEN
+    RAISE EXCEPTION 'student lifecycle status is not eligible for this academic enrolment state';
   END IF;
   SELECT status INTO v_year_status FROM public.academic_years
   WHERE id = NEW.academic_year_id AND school_id = NEW.school_id;
