@@ -131,3 +131,18 @@ This brings the Gibbon acceptance examples inspected in this audit log to 13 fil
 ## 10. Audit discipline and next tranche
 
 The current review is still selective. For each remaining source/test batch, record the exact upstream path, actual rules, and implications. Avoid counting test files as tested behaviours unless their bodies contain meaningful assertions or end-to-end actions. Do not treat framework-inherited behaviour as application-owned functionality. The next tranche should prioritise the remaining Frappe tests and source modules, then Gibbon module acceptance tests and permission/integration handlers.
+
+## 11. Frappe Education: enrolment, capacity, admission scheduling and learning utility review
+
+| Source path | Behaviours confirmed | Rendo implications |
+|---|---|---|
+| `education/education/doctype/course_enrollment/course_enrollment.py` | Enrollment validates admission register, duplicate enrollment and batch; can create/retry fee plan and invoices after enrollment; validates batch capacity and disabled batch; supports subject registration and billing state/notifications. | Keep academic enrollment and billing as linked but separate workflows; enrollment should not silently fail because an external billing action is delayed. Track billing status and retry independently. |
+| `education/education/doctype/student_batch_name/student_batch_name.py` | Validates start/end dates and nonnegative maximum strength; computes current enrollment and occupancy; enforces batch capacity. | Capacity must be checked inside the enrollment transaction to avoid two concurrent admissions taking the final seat. |
+| `education/education/doctype/admission_register/admission_register.py` | Validates term/template, course/program and fee requirements, age and admission capacity; has explicit publish/unpublish/start/close/reopen transitions; scheduled status changes close expired registers and start due registers. | Admission registers need scheduled state transitions, explicit allowed transition graph, capacity and eligibility settings, and audit records for automatic changes. |
+| `education/education/utils.py` | Shared overlap validator; duplicate-student checks; course enrolment and progress helpers; guards against enrolling in a course without permission; overlap semantics allow back-to-back time slots. | Centralise collision rules and document whether adjacent periods are allowed. Avoid duplicating subtly different overlap logic across timetable, room and staff scheduling. |
+
+### Additional Frappe test files
+
+- `course/test_course.py`: verifies topic retrieval ordering/list results.
+- `course_activity/test_course_activity.py`, `course_enrollment/test_course_enrollment.py`, `course_topic/test_course_topic.py`, `education_settings/test_education_settings.py`: opened; no local test methods/assertions in retrieved bodies.
+- Total Frappe DocType test files opened is now **25 of 80**. The remaining 55 have not yet been reviewed. Inherited base tests and fixture-driven behaviour remain to be traced.
