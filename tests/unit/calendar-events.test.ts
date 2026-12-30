@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canTransitionCalendarEvent,
   isSchoolClosedOn,
@@ -6,6 +8,7 @@ import {
   type SchoolCalendarEvent,
 } from '~/modules/calendar/events'
 
+// prettier-ignore
 const event = (overrides: Partial<SchoolCalendarEvent> = {}): SchoolCalendarEvent => ({
   id: 'event-1',
   schoolId: 'school-1',
@@ -21,6 +24,7 @@ const event = (overrides: Partial<SchoolCalendarEvent> = {}): SchoolCalendarEven
   ...overrides,
 })
 
+// prettier-ignore
 describe('school calendar events', () => {
   it('accepts valid all-day school events', () => {
     expect(validateCalendarEvent(event())).toEqual([])
