@@ -33,6 +33,10 @@ Treat upstream findings as product research, not permission to copy source code,
 ### Identity and authorization
 - Separate a human user account from their school memberships, school roles and permissions.
 - A user may belong to multiple schools and may have different roles in each.
+- Student identity has three separate values: immutable internal UUID, database-generated immutable school student number, and optional school admission number. Never treat these as interchangeable.
+- Allocate human-readable student numbers only through the PostgreSQL school/year counter in migration `0002_student_records_and_ids.sql`; do not generate numbers in browser code or in competing application-server processes.
+- Student ID format changes apply to future numbers only. Reprints and exports reuse the original number; they never allocate a replacement.
+- Printable student cards and QR verification must not expose private student details or unauthenticated predictable record URLs.
 - Use stable permission/capability keys, not UI route names or numeric IDs.
 - Check authorization on every server operation, including exports, file access, bulk actions and background-job initiation.
 - Model platform operator permissions separately from school-level permissions. Avoid implicit super-admin bypasses.
