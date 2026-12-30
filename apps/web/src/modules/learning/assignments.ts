@@ -107,7 +107,7 @@ export function validateSubmission(
     issues.push({ code: 'missing_identifier', message: 'Submission requires an ID, learner and valid submission timestamp.' })
   }
   if (assignment.state !== 'published') {
-    issues.push({ code: 'assignment_not_open', message: 'Only published or closed assignments accept submissions.' })
+    issues.push({ code: 'assignment_not_open', message: 'Only published assignments accept submissions.' })
   }
   if (assignment.dueAt && Date.parse(submission.submittedAt) > Date.parse(assignment.dueAt) && !assignment.allowLateSubmission) {
     issues.push({ code: 'late_submission', message: 'Late submission is not enabled for this assignment.' })
