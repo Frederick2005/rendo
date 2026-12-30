@@ -29,7 +29,38 @@ The database migrations currently describe tenant isolation, but a secure produc
 
 **Do not** connect frontend preview data to production tables until these controls are tested.
 
-## 2. Admissions — next vertical slice
+## 2. Student records, academic structure and ID cards
+
+Read `docs/specs/students/README.md`, `docs/specs/students/ID_CARD_MANAGEMENT.md` and `docs/specs/academics/STRUCTURE_AND_ENROLMENT.md`. Reuse the student record/ID modules and migrations 0002–0004; do not create a second learner identity or student-number generator.
+
+Finish:
+- Trusted server operations for student create/read/update/archive, guardian links, lifecycle transitions, search, pagination, imports and document access.
+- Registration and profile UI connected to persistent data; duplicate detection and safe bulk import with preview, per-row errors and idempotent retry.
+- Academic setup UI for years, terms, levels, classes, streams, subjects and class-subject offerings.
+- Enrolment and class-allocation UI; capacity-safe placement, dated transfer reason/approval, roll numbers, promotion/progression and historical year views.
+- Student ID card template editor with school branding, front/back layouts, field visibility, positioning, sizing, preview and version history.
+- Batch issue and individual issue from the authoritative student roster. Keep an immutable issue snapshot and record issuer/time/template version.
+- Private student photo/logo storage with signed, authorized upload/download. Validate file type/size and strip unsafe metadata where appropriate.
+- Secure QR verification using opaque random tokens; store only token hashes, support revocation/rotation, rate-limit lookups and return only minimal verification data. Never put names, dates of birth, class or guardian details in QR contents.
+- PDF generation with exact card dimensions, selectable layouts, crop marks, duplex alignment, batch sorting, print preview and print logs.
+- Reprint must preserve student number and record reason, actor, date and prior issue. Lost/revoked/replaced cards must remain auditable.
+
+Tests: duplicate student/admission number, concurrent student-number generation, guardian tenant boundaries, class-capacity race, transfer history, template version snapshot, batch issue idempotency, QR token privacy/revocation, reprint/revoke and PDF dimensions.
+
+## 3. Academic progression and timetable foundations
+
+Academic schema and base enrolment rules exist, but no complete academic setup or progression UI exists. Reuse migration 0004 and `apps/web/src/modules/academics/structure.ts`.
+
+Finish:
+- Setup screens for year, term, level, class, stream, subject and class-subject configuration.
+- Year rollover wizard: copy forward structure, review promotions/repeats/transfers, preserve source-year enrolments, preview affected learners and require authorized confirmation.
+- Promotion decisions per learner with reason and audit; do not overwrite previous academic records.
+- Timetable integration: class/teacher/room/subject/period conflicts, timetable versions and publication. See timetable requirements later in this document.
+- Validate term overlap policy and active term boundaries, plus class/stream changes against attendance and assessment history.
+
+Tests: year rollover dry-run, duplicate enrolment, promotion idempotency, history preservation, term boundary rules and cross-school integrity.
+
+## 4. Admissions — next vertical slice
 
 Read `docs/specs/admissions/APPLICANT_LIFECYCLE.md` and reuse `apps/web/src/modules/admissions/workflow.ts`.
 
@@ -44,7 +75,7 @@ Build:
 
 Tests: invalid transitions, offer expiry, duplicate application number, concurrent conversion, private document authorization, RLS and notification idempotency.
 
-## 3. Attendance — daily and lesson registers
+## 5. Attendance — daily and lesson registers
 
 Read `docs/specs/attendance/REGISTER_AND_CORRECTIONS.md` and reuse `apps/web/src/modules/attendance/register.ts`.
 
@@ -59,7 +90,7 @@ Build:
 
 Tests: concurrent writes, offline retries, timetable assignment authorization, roster snapshots, correction history, locking, timezone/day boundaries, RLS and reports.
 
-## 4. Assessments and reporting
+## 6. Assessments and reporting
 
 Reuse `apps/web/src/modules/assessments/marks-entry.ts`; inspect its current tests before extending.
 
@@ -74,7 +105,7 @@ Build:
 
 Tests: boundary scores, rounding, weighted averages, grade-scale versioning, moderation permissions, immutable published results, imports and report consistency.
 
-## 5. Finance — non-custodial school finance
+## 7. Finance — non-custodial school finance
 
 Read `docs/specs/finance/FEES_AND_PROVIDER_RECONCILIATION.md` and reuse `apps/web/src/modules/finance/ledger.ts`.
 
@@ -89,7 +120,7 @@ Build:
 
 Tests: duplicate callback, spoofed callback, wrong merchant/currency/amount, partial payment, overpayment, multiple invoices, reversal, void, RLS and report reconciliation.
 
-## 6. Staff, HR and payroll
+## 8. Staff, HR and payroll
 
 Read `docs/specs/staff/STAFF_RECORDS_LEAVE_AND_COVERAGE.md` and reuse `apps/web/src/modules/staff/leave.ts`.
 
@@ -97,7 +128,7 @@ Build staff directory, contracts, roles, departments, qualifications, documents,
 
 Tests: overlapping leave, concurrent balance reservation, school holidays, approver separation, cover conflicts, offboarding access revocation and private document access.
 
-## 7. Library
+## 9. Library
 
 Read `docs/specs/library/CIRCULATION.md` and reuse `apps/web/src/modules/library/circulation.ts`.
 
@@ -105,7 +136,7 @@ Build title catalogue separate from physical copies, accession/barcodes, shelvin
 
 Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, return history, retired copies and school isolation.
 
-## 8. Other modules still to design and implement
+## 10. Other modules still to design and implement
 
 ### Timetable and cover
 - Academic-year timetable versions, periods, rooms, teacher/class/subject/stream assignments, rotation days, breaks and school-specific calendars.
@@ -151,7 +182,7 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - School onboarding, module entitlements, subscription lifecycle, support access with time-bound consent, health/usage metrics, audit and billing.
 - Support access must be visible, scoped, time-limited and logged; no silent impersonation.
 
-## 9. Definition of done for every module
+## 11. Definition of done for every module
 
 A module is not complete because it has a route, a mock dashboard or a TypeScript validator. Mark it complete only when all applicable items are implemented and tested:
 
@@ -167,7 +198,7 @@ A module is not complete because it has a route, a mock dashboard or a TypeScrip
 - [ ] Import/export, operational backup/restore and data-retention notes.
 - [ ] Updated spec, implementation ledger and user-facing help.
 
-## 10. Working rules
+## 12. Working rules
 
 - Do not copy GPL source code, SQL schemas, assets, strings or distinctive UI from Gibbon/Frappe. Use findings as functional research and implement independently.
 - Do not create fake sample records in production or present demo figures as live metrics.
