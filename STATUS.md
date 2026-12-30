@@ -12,9 +12,34 @@ Last updated: 30 December 2026
 - [x] Workspace configuration and application path aliases updated
 - [x] Format, lint, type check, tests and build configured in GitHub Actions
 
-**Next:** Verify the reorganised application with the full CI pipeline, then begin Stage 2: database foundations, school separation and their security tests.
+**Stage 2: core database foundation — started, not complete.**
 
-The current module interfaces are frontend-only previews using synthetic sample records. The marks-entry slice now exercises real domain validation in the browser, but remains an in-memory demonstration: it does not persist official results, authenticate users, enforce server permissions or provide tenant isolation. No real learner or school data is stored in the application.
+- [x] Provider-neutral PostgreSQL tenant foundation migration drafted and committed
+- [x] School, user identity mapping, membership, role, permission and module entitlement tables defined
+- [x] Tenant RLS policies added to school-owned foundation tables
+- [x] Append-only audit event and transactional outbox/idempotency foundations added
+- [x] Database architecture decision and security prerequisites documented
+- [ ] Migration executed against PostgreSQL and validated
+- [ ] Drizzle configuration and typed schema integration
+- [ ] Disposable-PostgreSQL integration tests for migrations, tenant isolation and permissions
+- [ ] Trusted server authentication/membership/permission transaction wrapper
+- [ ] School onboarding transaction and initial owner role
+- [ ] Auth and database hosting decisions
+- [ ] Production backup, restore, monitoring and deployment controls
+
+The migration is not yet verified against a running database. It does not create production credentials, select an auth provider or database host, or implement application authentication. Do not use it for real learner records until the Stage 2 security tests pass.
+
+## Competitor repository audit
+
+- [x] Captured complete recursive Git tree inventories for Gibbon v31.0.00 and Frappe Education develop (both reported non-truncated trees)
+- [x] Enumerated Gibbon functional module directories and Frappe Education DocType/report/workspace areas
+- [x] Inspected selected Gibbon attendance, Markbook and Planner source workflows
+- [x] Inspected selected Frappe assessment tool, API and DocType source
+- [ ] Exhaustive first-party file-by-file source/configuration review
+- [ ] Complete feature ledger with source-file evidence and implementation status
+- [ ] Licence, dependency and asset provenance review
+
+See `docs/research/COMPETITOR_REPOSITORY_AUDIT.md`. The audit is explicitly incomplete; tree inventory is not equivalent to reading every source file.
 
 ## Frontend preview
 
@@ -28,4 +53,4 @@ The current module interfaces are frontend-only previews using synthetic sample 
 - [x] Parent and student portal views with role-appropriate sample records
 - [x] Clear demo-data label; no live school records or backend writes are connected
 - [x] Assessment marks-entry prototype uses shared domain validation, explicit scored/absent/exempt/missing states, keyboard Enter navigation, CSV template export and CSV import validation
-- [ ] Authentication, real permission enforcement, database-backed data and operational workflows remain future implementation work
+- [ ] Operational modules remain previews until their backend workflows, permissions, audit, migrations and tests are implemented
