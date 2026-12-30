@@ -3,7 +3,7 @@ export type EnrolmentStatus = 'pending' | 'active' | 'completed' | 'withdrawn'
 export type AcademicDateRange = Readonly<{ startDate: string; endDate: string }>
 export type AcademicYearInput = AcademicDateRange & Readonly<{ name: string; status: AcademicPeriodStatus }>
 export type AcademicTermInput = AcademicDateRange & Readonly<{ name: string; termNumber: number; academicYearStart: string; academicYearEnd: string }>
-export type StudentEnrolmentInput = AcademicDateRange & Readonly<{ academicYearStart: string; academicYearEnd: string; status: EnrolmentStatus; statusReason?: string }>
+export type StudentEnrolmentInput = Readonly<{ startDate: string; endDate?: string; academicYearStart: string; academicYearEnd: string; status: EnrolmentStatus; statusReason?: string }>
 
 export type AcademicIssueCode =
   | 'missing_name' | 'invalid_date' | 'end_before_start' | 'term_number_invalid'
