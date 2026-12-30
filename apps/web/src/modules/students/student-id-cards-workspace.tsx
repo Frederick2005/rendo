@@ -10,6 +10,7 @@ const learners = [
 ]
 type CardSide = 'front' | 'back'
 
+// prettier-ignore
 export function StudentIdCardsWorkspace() {
   const [selectedIds, setSelectedIds] = useState<string[]>(['REN-2401'])
   const [activeLearnerId, setActiveLearnerId] = useState('REN-2401')
