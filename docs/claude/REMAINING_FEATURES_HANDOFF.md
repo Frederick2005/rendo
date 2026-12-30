@@ -221,3 +221,17 @@ A module is not complete because it has a route, a mock dashboard or a TypeScrip
 - Keep student number allocation database-authoritative and immutable. Reprinting an ID card does not create a new student number.
 - Keep payment funds with the school's licensed provider; Rendo is a software/data integration layer.
 - Update the implementation ledger after each verified vertical slice. State precisely what is still a preview or prototype.
+
+
+## 13. Current frontend preview coverage and next UI work
+
+The owner role currently exposes School profile, Approvals, Admissions, Students, Student ID cards, Staff & payroll, Academics, Learning, Timetable, Attendance, Examinations, Finance, Communication, Library, Transport, Boarding, Behaviour, Individual needs, School calendar, Facilities, Inventory, Reports and Settings. Other role-specific workspaces are available through the role switcher and their own navigation.
+
+Existing generic workspaces are interactive demonstrations backed by fictional in-memory data. Behaviour, Individual Needs, School Calendar and Facilities have dedicated preview workspaces. Student ID cards have a dedicated designer/print preview prototype. None of these previews should be connected to real student data until authentication, tenant resolution, capability checks, audit and persistence are implemented.
+
+Recent UI improvements add labelled search/table controls, keyboard-operable record detail actions, a labelled create dialog and touch-friendly horizontal table scrolling. Mobile visual QA has **not** yet been verified. Next UI tasks:
+1. Exercise every role and navigation item at 360px, 390px, 768px and desktop widths; fix any overflow, clipped actions, drawer or modal issues.
+2. Add dedicated role-specific teacher flows for lesson attendance, marks entry, assignments and timetable; do not make teachers navigate through owner-oriented generic tables.
+3. Finish student list/detail, guardian contacts, document review, class allocation and progression screens as a single coherent student lifecycle.
+4. Complete the ID-card designer, batch issue/reprint/revoke and real PDF/QR workflows only after their server-side security foundations exist.
+5. Keep demo banners and fictional sample data explicit until each workflow is backed by verified server operations and tests.
