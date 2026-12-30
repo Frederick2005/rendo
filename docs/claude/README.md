@@ -21,7 +21,8 @@ The platform must support small schools with limited computers as well as larger
 7. `docs/specs/students/ID_CARD_MANAGEMENT.md` — school-owned student ID card design, issuance, reprint, privacy and print requirements.
 8. `docs/specs/academics/STRUCTURE_AND_ENROLMENT.md` — academic years, terms, class/stream structure, subject offerings and student enrolment history.
 9. `docs/specs/admissions/APPLICANT_LIFECYCLE.md`, `docs/specs/attendance/REGISTER_AND_CORRECTIONS.md`, `docs/specs/finance/FEES_AND_PROVIDER_RECONCILIATION.md`, `docs/specs/staff/STAFF_RECORDS_LEAVE_AND_COVERAGE.md` and `docs/specs/library/CIRCULATION.md` — current module rules and implementation boundaries.
-10. Relevant module source, tests and architecture docs in the repository.
+10. `docs/specs/timetable/SCHEDULING_AND_CONFLICTS.md` and `docs/specs/inventory/STOCK_LEDGER_AND_MOVEMENTS.md` — implemented domain foundations and remaining production requirements.
+11. Relevant module source, tests and architecture docs in the repository.
 
 Treat upstream findings as product research, not permission to copy source code, SQL schemas, assets, text or distinctive interface designs. Both audited upstream projects are GPL-licensed. Independently design and implement Rendo; obtain legal review before any reuse of upstream material.
 
