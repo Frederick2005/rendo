@@ -1,7 +1,7 @@
 export type AdmissionStatus = 'draft' | 'submitted' | 'under_review' | 'waitlisted' | 'offered' | 'accepted' | 'declined' | 'rejected' | 'withdrawn' | 'enrolled'
 export type AdmissionApplicant = Readonly<{ applicantId: string; schoolId: string; applicationNumber: string; firstName: string; lastName: string; dateOfBirth: string; requestedEntry: string; status: AdmissionStatus; offerExpiresOn?: string; decisionReason?: string }>
 export type AdmissionDecision = Readonly<{ next: AdmissionStatus; reason?: string; offerExpiresOn?: string }>
-export type AdmissionIssueCode = 'missing_identity' | 'invalid_date_of_birth' | 'invalid_application_number' | 'reason_required' | 'offer_expiry_required' | 'offer_expiry_invalid' | 'invalid_transition'
+export type AdmissionIssueCode = 'missing_identity' | 'invalid_date_of_birth' | 'invalid_application_number' | 'reason_required' | 'offer_expiry_required' | 'offer_expiry_invalid' | 'offer_expired' | 'invalid_transition'
 export type AdmissionIssue = Readonly<{ code: AdmissionIssueCode; message: string }>
 
 const allowed: Readonly<Record<AdmissionStatus, readonly AdmissionStatus[]>> = {
@@ -26,10 +26,11 @@ export function validateAdmissionApplicant(input: Pick<AdmissionApplicant, 'appl
 export function canTransitionAdmission(current: AdmissionStatus, next: AdmissionStatus): boolean {
   return allowed[current].includes(next)
 }
-export function validateAdmissionDecision(current: AdmissionStatus, decision: AdmissionDecision, today: string): AdmissionIssue[] {
+export function validateAdmissionDecision(current: AdmissionStatus, decision: AdmissionDecision, today: string, existingOfferExpiresOn?: string): AdmissionIssue[] {
   const issues: AdmissionIssue[] = []
   if (!canTransitionAdmission(current, decision.next)) issues.push({ code: 'invalid_transition', message: 'This admission decision is not allowed from the current application state.' })
   if (['waitlisted', 'rejected', 'declined', 'withdrawn'].includes(decision.next) && (!decision.reason || decision.reason.trim().length < 5)) issues.push({ code: 'reason_required', message: 'Provide a reason of at least five characters for this decision.' })
+  if (current === 'offered' && decision.next === 'accepted' && (!existingOfferExpiresOn || !validDate(existingOfferExpiresOn) || !validDate(today) || existingOfferExpiresOn < today)) issues.push({ code: 'offer_expired', message: 'This offer has expired and cannot be accepted.' })
   if (decision.next === 'offered') {
     if (!decision.offerExpiresOn) issues.push({ code: 'offer_expiry_required', message: 'An offer must have an expiry date.' })
     else if (!validDate(decision.offerExpiresOn) || !validDate(today) || decision.offerExpiresOn < today) issues.push({ code: 'offer_expiry_invalid', message: 'Offer expiry must be a real date that is today or later.' })
