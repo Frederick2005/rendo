@@ -18,6 +18,24 @@ SELECT id, upper(left(regexp_replace(slug, '[^a-zA-Z0-9]', '', 'g'), 10))
 FROM public.schools
 ON CONFLICT (school_id) DO NOTHING;
 
+CREATE OR REPLACE FUNCTION app_private.initialize_school_student_id_settings()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+  v_prefix text;
+BEGIN
+  v_prefix := upper(left(regexp_replace(NEW.slug, '[^a-zA-Z0-9]', '', 'g'), 10));
+  INSERT INTO public.student_id_settings (school_id, prefix)
+  VALUES (NEW.id, v_prefix)
+  ON CONFLICT (school_id) DO NOTHING;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER schools_initialize_student_id_settings
+  AFTER INSERT ON public.schools
+  FOR EACH ROW EXECUTE FUNCTION app_private.initialize_school_student_id_settings();
+
 CREATE TABLE public.student_id_counters (
   school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE RESTRICT,
   sequence_year integer NOT NULL,
