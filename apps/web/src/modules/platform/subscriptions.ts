@@ -102,6 +102,9 @@ export function canUseModule(
   if (!entitlement?.enabled) {
     return { allowed: false, issue: { code: 'module_disabled', message: 'This module is not enabled for the school.' } }
   }
+  if (!validIso(entitlement.startsAt) || (entitlement.endsAt !== undefined && !validIso(entitlement.endsAt))) {
+    return { allowed: false, issue: { code: 'invalid_timestamp', message: 'Module entitlement dates are invalid.' } }
+  }
   if (time < Date.parse(entitlement.startsAt) ||
     (entitlement.endsAt && time > Date.parse(entitlement.endsAt))) {
     return { allowed: false, issue: { code: 'outside_entitlement_period', message: 'Module entitlement is outside its effective period.' } }
