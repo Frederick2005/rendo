@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canTransitionAssignment,
   isSubmissionLate,
@@ -9,6 +11,7 @@ import {
   type AssignmentSubmission,
 } from '~/modules/learning/assignments'
 
+// prettier-ignore
 const assignment = (overrides: Partial<Assignment> = {}): Assignment => ({
   id: 'assignment-1',
   schoolId: 'school-1',
@@ -27,6 +30,7 @@ const assignment = (overrides: Partial<Assignment> = {}): Assignment => ({
   ...overrides,
 })
 
+// prettier-ignore
 const submission = (overrides: Partial<AssignmentSubmission> = {}): AssignmentSubmission => ({
   id: 'submission-1',
   assignmentId: 'assignment-1',
@@ -39,6 +43,7 @@ const submission = (overrides: Partial<AssignmentSubmission> = {}): AssignmentSu
   ...overrides,
 })
 
+// prettier-ignore
 describe('learning assignments', () => {
   it('validates assignment configuration and publication time', () => {
     expect(validateAssignment(assignment())).toEqual([])
