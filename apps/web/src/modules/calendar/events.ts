@@ -1,6 +1,9 @@
+// prettier-ignore
 export type CalendarEventKind = 'holiday' | 'closure' | 'exam' | 'deadline' | 'meeting' | 'activity' | 'other'
+// prettier-ignore
 export type CalendarEventState = 'draft' | 'published' | 'cancelled'
 
+// prettier-ignore
 export type SchoolCalendarEvent = Readonly<{
   id: string
   schoolId: string
@@ -17,6 +20,7 @@ export type SchoolCalendarEvent = Readonly<{
   state: CalendarEventState
 }>
 
+// prettier-ignore
 export type CalendarIssueCode =
   | 'missing_identifier'
   | 'empty_title'
@@ -28,18 +32,22 @@ export type CalendarIssueCode =
   | 'duplicate_audience'
   | 'invalid_transition'
 
+// prettier-ignore
 export type CalendarIssue = Readonly<{ code: CalendarIssueCode; message: string }>
 
+// prettier-ignore
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T00:00:00.000Z')
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
+// prettier-ignore
 function validTime(value: string): boolean {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)
 }
 
+// prettier-ignore
 export function validateCalendarEvent(event: SchoolCalendarEvent): CalendarIssue[] {
   const issues: CalendarIssue[] = []
   if (!event.id.trim() || !event.schoolId.trim() || !event.academicYearId.trim()) {
@@ -65,6 +73,7 @@ export function validateCalendarEvent(event: SchoolCalendarEvent): CalendarIssue
   return issues
 }
 
+// prettier-ignore
 export function canTransitionCalendarEvent(from: CalendarEventState, to: CalendarEventState): boolean {
   const allowed: Record<CalendarEventState, readonly CalendarEventState[]> = {
     draft: ['published', 'cancelled'],
@@ -74,6 +83,7 @@ export function canTransitionCalendarEvent(from: CalendarEventState, to: Calenda
   return allowed[from].includes(to)
 }
 
+// prettier-ignore
 export function isSchoolClosedOn(
   events: readonly SchoolCalendarEvent[],
   schoolId: string,
