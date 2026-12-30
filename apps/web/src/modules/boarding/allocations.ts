@@ -1,3 +1,4 @@
+// prettier-ignore
 export type BoardingRoom = Readonly<{
   id: string
   schoolId: string
@@ -7,6 +8,7 @@ export type BoardingRoom = Readonly<{
   active: boolean
 }>
 
+// prettier-ignore
 export type BedAllocation = Readonly<{
   id: string
   schoolId: string
@@ -19,6 +21,7 @@ export type BedAllocation = Readonly<{
   active: boolean
 }>
 
+// prettier-ignore
 export type BoardingIssueCode =
   | 'missing_identifier'
   | 'invalid_capacity'
@@ -32,20 +35,24 @@ export type BoardingIssueCode =
   | 'room_capacity_exceeded'
   | 'overlapping_learner_allocation'
 
+// prettier-ignore
 export type BoardingIssue = Readonly<{ code: BoardingIssueCode; message: string }>
 
+// prettier-ignore
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T00:00:00.000Z')
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
+// prettier-ignore
 function overlaps(a: BedAllocation, b: BedAllocation): boolean {
   const aEnd = a.endDate ?? '9999-12-31'
   const bEnd = b.endDate ?? '9999-12-31'
   return a.startDate <= bEnd && b.startDate <= aEnd
 }
 
+// prettier-ignore
 export function validateBoardingRoom(room: BoardingRoom): BoardingIssue[] {
   const issues: BoardingIssue[] = []
   if (!room.id.trim() || !room.schoolId.trim() || !room.houseId.trim() || !room.name.trim()) {
@@ -57,6 +64,7 @@ export function validateBoardingRoom(room: BoardingRoom): BoardingIssue[] {
   return issues
 }
 
+// prettier-ignore
 export function validateBedAllocations(
   room: BoardingRoom,
   allocations: readonly BedAllocation[],
