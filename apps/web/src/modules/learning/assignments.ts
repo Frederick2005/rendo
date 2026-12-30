@@ -1,6 +1,9 @@
+// prettier-ignore
 export type AssignmentState = 'draft' | 'published' | 'closed' | 'archived'
+// prettier-ignore
 export type SubmissionState = 'submitted' | 'returned' | 'resubmitted' | 'graded' | 'withdrawn'
 
+// prettier-ignore
 export type Assignment = Readonly<{
   id: string
   schoolId: string
@@ -18,6 +21,7 @@ export type Assignment = Readonly<{
   state: AssignmentState
 }>
 
+// prettier-ignore
 export type AssignmentSubmission = Readonly<{
   id: string
   assignmentId: string
@@ -31,6 +35,7 @@ export type AssignmentSubmission = Readonly<{
   feedback?: string
 }>
 
+// prettier-ignore
 export type LearningIssueCode =
   | 'missing_identifier'
   | 'empty_title'
@@ -48,14 +53,17 @@ export type LearningIssueCode =
   | 'empty_feedback'
   | 'duplicate_attachment'
 
+// prettier-ignore
 export type LearningIssue = Readonly<{ code: LearningIssueCode; message: string }>
 
+// prettier-ignore
 function validIso(value: string): boolean {
   if (!value.trim()) return false
   const date = new Date(value)
   return Number.isFinite(date.getTime()) && date.toISOString() === value
 }
 
+// prettier-ignore
 export function validateAssignment(assignment: Assignment): LearningIssue[] {
   const issues: LearningIssue[] = []
   if (!assignment.id.trim() || !assignment.schoolId.trim() || !assignment.academicYearId.trim() ||
@@ -85,6 +93,7 @@ export function validateAssignment(assignment: Assignment): LearningIssue[] {
   return issues
 }
 
+// prettier-ignore
 export function canTransitionAssignment(from: AssignmentState, to: AssignmentState): boolean {
   const allowed: Record<AssignmentState, readonly AssignmentState[]> = {
     draft: ['published', 'archived'],
@@ -95,6 +104,7 @@ export function canTransitionAssignment(from: AssignmentState, to: AssignmentSta
   return allowed[from].includes(to)
 }
 
+// prettier-ignore
 export function validateSubmission(
   assignment: Assignment,
   submission: AssignmentSubmission,
@@ -131,6 +141,7 @@ export function validateSubmission(
   return issues
 }
 
+// prettier-ignore
 export function validateGrading(
   assignment: Assignment,
   score: number,
@@ -144,6 +155,7 @@ export function validateGrading(
   return issues
 }
 
+// prettier-ignore
 export function isSubmissionLate(assignment: Assignment, submittedAt: string): boolean {
   if (!assignment.dueAt || !validIso(submittedAt) || !validIso(assignment.dueAt)) return false
   return Date.parse(submittedAt) > Date.parse(assignment.dueAt)
