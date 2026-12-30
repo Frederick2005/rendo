@@ -9,7 +9,7 @@ export type StudentLifecycleStatus =
 export type StudentSex = 'female' | 'male' | 'not_recorded'
 
 export type StudentRecordInput = Readonly<{
-  admissionNumber: string
+  admissionNumber?: string
   firstName: string
   lastName: string
   otherNames?: string
@@ -29,7 +29,6 @@ export type GuardianLinkInput = Readonly<{
 }>
 
 export type StudentRecordIssueCode =
-  | 'missing_admission_number'
   | 'invalid_admission_number'
   | 'missing_first_name'
   | 'missing_last_name'
@@ -61,9 +60,7 @@ export function validateStudentRecord(
 ): StudentRecordIssue[] {
   const issues: StudentRecordIssue[] = []
   const admissionNumber = clean(input.admissionNumber)
-  if (!admissionNumber) {
-    issues.push({ code: 'missing_admission_number', message: 'An admission number is required.', field: 'admissionNumber' })
-  } else if (admissionNumber.length > 40 || !/^[A-Za-z0-9][A-Za-z0-9./_-]*$/.test(admissionNumber)) {
+  if (admissionNumber && (admissionNumber.length > 40 || !/^[A-Za-z0-9][A-Za-z0-9./_-]*$/.test(admissionNumber))) {
     issues.push({ code: 'invalid_admission_number', message: 'Use up to 40 letters, numbers, dots, slashes, underscores or hyphens.', field: 'admissionNumber' })
   }
 
