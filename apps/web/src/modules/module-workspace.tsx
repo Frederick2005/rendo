@@ -1176,6 +1176,7 @@ function resolveDomain(role: RoleId, view: string): Domain {
   if (label.includes('approval')) return 'approvals'
   if (role === 'parent') return 'family'
   if (role === 'student') return 'learning'
+  if (role === 'registrar' && label.includes('class allocation')) return 'students'
   if (label.includes('admission') || label.includes('application') || label.includes('enrol'))
     return 'admissions'
   if (role === 'bursar' && label.includes('student balance')) return 'finance'
