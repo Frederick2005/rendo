@@ -150,7 +150,7 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 ### Behaviour, safeguarding and individual needs
 - Restricted case lifecycle/access-level rules exist in `apps/web/src/modules/behaviour/case-management.ts`; read `docs/specs/behaviour/RESTRICTED_CASE_MANAGEMENT.md`.
 - Build restricted persistence, server-side capability checks for every query/export/file, append-only audit, escalation, secure notifications and retention/legal-hold policy.
-- Individual support plans, accommodations, review dates, responsible staff and restricted access remain to be designed and implemented.
+- Individual support plan rules exist in `apps/web/src/modules/individual-needs/support-plans.ts`; read `docs/specs/individual-needs/SUPPORT_PLANS_AND_ACCOMMODATIONS.md`. Build persistent restricted records, server authorization, audit history, consent, review reminders and private file access.
 - Sensitive medical/safeguarding data must not appear in ordinary dashboard analytics or broad staff exports.
 
 ### Learning and assignments
@@ -172,6 +172,10 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - Room/bed capacity, date-range and overlapping learner allocation rules exist in `apps/web/src/modules/boarding/allocations.ts`; read `docs/specs/boarding/ROOM_AND_BED_ALLOCATIONS.md`.
 - Build persistent houses, dormitories, rooms/beds, check-in/out, leave passes, roll calls, incidents, meals and maintenance.
 - Add concurrency-safe allocation, preserve historical occupancy and enforce restricted staff/guardian access.
+
+### Facilities and bookings
+- Facility booking interval/conflict and lifecycle rules exist in `apps/web/src/modules/facilities/bookings.ts`; read `docs/specs/facilities/BOOKINGS_AND_CAPACITY.md`.
+- Build facility inventory, maintenance windows, recurring bookings, equipment reservations, transactional conflict prevention, permissions, audit and calendar UI.
 
 ### Reports and analytics
 - Permission-aware reports with date/class/year filters, CSV/PDF exports, scheduled reports and report definitions.
