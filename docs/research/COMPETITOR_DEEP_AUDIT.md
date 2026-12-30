@@ -200,3 +200,9 @@ Additional test files opened:
 - `program/test_program.py`: verifies course-list retrieval for a programme and expected course ordering/content.
 
 Frappe DocType tests opened: **45 of 80**. This count records files opened, not 45 modules with substantive local assertions; several are small inherited/base test shells. The next tranche should cover the remaining programme, room, scheduling, student, promotion and attendance tests.
+
+## 17. Frappe Education: programme-level and quiz test inventory
+
+Additional test files opened: `program_level/test_program_level.py`, `question/test_question.py`, `quiz/test_quiz.py`, `quiz_activity/test_quiz_activity.py` and `quiz_result/test_quiz_result.py`. Each retrieved body is a short scaffold with no locally declared test methods/assertions. This is recorded as inspected, not as proof of absent runtime validation or inherited test coverage.
+
+Frappe DocType test files opened: **50 of 80**. Thirty remain. The remaining set should be reviewed in path order and then supplemented with fixture, report and integration tests outside the DocType test naming pattern.
