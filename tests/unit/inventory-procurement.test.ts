@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canTransitionPurchaseOrder,
   validateGoodsReceipt,
@@ -7,6 +9,7 @@ import {
   type PurchaseOrder,
 } from '~/modules/inventory/procurement'
 
+// prettier-ignore
 const order = (overrides: Partial<PurchaseOrder> = {}): PurchaseOrder => ({
   id: 'po-1',
   schoolId: 'school-1',
@@ -21,6 +24,7 @@ const order = (overrides: Partial<PurchaseOrder> = {}): PurchaseOrder => ({
   ...overrides,
 })
 
+// prettier-ignore
 const receipt = (overrides: Partial<GoodsReceipt> = {}): GoodsReceipt => ({
   id: 'receipt-1',
   idempotencyKey: 'receive-1',
@@ -31,6 +35,7 @@ const receipt = (overrides: Partial<GoodsReceipt> = {}): GoodsReceipt => ({
   ...overrides,
 })
 
+// prettier-ignore
 describe('inventory procurement and goods receiving', () => {
   it('validates purchase order identity, currency and lines', () => {
     expect(validatePurchaseOrder(order())).toEqual([])
