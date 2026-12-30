@@ -155,7 +155,8 @@ CREATE TABLE public.student_enrolments (
   CHECK (roll_number IS NULL OR length(trim(roll_number)) BETWEEN 1 AND 30),
   CHECK (end_date IS NULL OR end_date >= start_date),
   CHECK ((status IN ('pending', 'active') AND end_date IS NULL) OR (status IN ('completed', 'withdrawn') AND end_date IS NOT NULL)),
-  CHECK (status_reason IS NULL OR length(trim(status_reason)) BETWEEN 5 AND 500)
+  CHECK (status_reason IS NULL OR length(trim(status_reason)) BETWEEN 5 AND 500),
+  CHECK (placement_reason IS NULL OR length(trim(placement_reason)) BETWEEN 5 AND 500)
 );
 CREATE UNIQUE INDEX student_enrolments_roll_number_uq
   ON public.student_enrolments (school_id, academic_year_id, class_id, COALESCE(stream_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(trim(roll_number)))
@@ -234,7 +235,7 @@ BEGIN
     RAISE EXCEPTION 'student, school and academic year identity of an enrolment are immutable';
   END IF;
   IF TG_OP = 'UPDATE' AND (NEW.class_id IS DISTINCT FROM OLD.class_id OR NEW.stream_id IS DISTINCT FROM OLD.stream_id)
-     AND (NEW.placement_reason IS NULL OR length(trim(NEW.placement_reason)) < 5) THEN
+     AND (NEW.placement_reason IS NULL OR length(trim(NEW.placement_reason)) < 5 OR NEW.placement_reason IS NOT DISTINCT FROM OLD.placement_reason) THEN
     RAISE EXCEPTION 'a reason of at least five characters is required for a class or stream transfer';
   END IF;
   IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status THEN
@@ -243,7 +244,7 @@ BEGIN
       OR (OLD.status = 'active' AND NEW.status IN ('completed', 'withdrawn'))
       OR (OLD.status = 'withdrawn' AND NEW.status = 'active')
     ) THEN RAISE EXCEPTION 'invalid student enrolment status transition'; END IF;
-    IF NEW.status IN ('withdrawn', 'active') AND NEW.status_reason IS NULL THEN
+    IF NEW.status IN ('withdrawn', 'active') AND (NEW.status_reason IS NULL OR length(trim(NEW.status_reason)) < 5 OR NEW.status_reason IS NOT DISTINCT FROM OLD.status_reason) THEN
       RAISE EXCEPTION 'a reason is required when withdrawing or reactivating an enrolment';
     END IF;
   END IF;
