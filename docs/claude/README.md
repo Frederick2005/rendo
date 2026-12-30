@@ -16,7 +16,8 @@ The platform must support small schools with limited computers as well as larger
 2. `docs/research/COMPETITOR_FEATURE_COVERAGE.md` — capability inventory, Rendo mapping, priorities and quality bar.
 3. `docs/research/COMPETITOR_DEEP_AUDIT.md` — source-level workflow findings and verified behaviour from selected Gibbon and Frappe Education files.
 4. `db/migrations/0001_core_tenant_foundation.sql` and `db/tests/0001_tenant_isolation.sql` — current provider-neutral tenant foundation and its intended security checks.
-5. Relevant module source, tests and architecture docs in the repository.
+5. `docs/specs/students/ID_CARD_MANAGEMENT.md` — school-owned student ID card design, issuance, reprint, privacy and print requirements.
+6. Relevant module source, tests and architecture docs in the repository.
 
 Treat upstream findings as product research, not permission to copy source code, SQL schemas, assets, text or distinctive interface designs. Both audited upstream projects are GPL-licensed. Independently design and implement Rendo; obtain legal review before any reuse of upstream material.
 
@@ -36,7 +37,7 @@ Treat upstream findings as product research, not permission to copy source code,
 - Student identity has three separate values: immutable internal UUID, database-generated immutable school student number, and optional school admission number. Never treat these as interchangeable.
 - Allocate human-readable student numbers only through the PostgreSQL school/year counter in migration `0002_student_records_and_ids.sql`; do not generate numbers in browser code or in competing application-server processes.
 - Student ID format changes apply to future numbers only. Reprints and exports reuse the original number; they never allocate a replacement.
-- Printable student cards and QR verification must not expose private student details or unauthenticated predictable record URLs.
+- Printable student cards and QR verification must not expose private student details or unauthenticated predictable record URLs. Read `docs/specs/students/ID_CARD_MANAGEMENT.md`; use opaque revocable QR tokens, immutable issue snapshots, versioned templates and reasoned reprints.
 - Use stable permission/capability keys, not UI route names or numeric IDs.
 - Check authorization on every server operation, including exports, file access, bulk actions and background-job initiation.
 - Model platform operator permissions separately from school-level permissions. Avoid implicit super-admin bypasses.
