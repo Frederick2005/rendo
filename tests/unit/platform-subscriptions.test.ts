@@ -59,6 +59,12 @@ describe('school subscriptions and module entitlements', () => {
     expect(canUseModule(overdue, 'attendance', '2026-12-11T00:00:00.000Z').allowed).toBe(false)
   })
 
+  it('fails closed when module entitlement dates are malformed', () => {
+    const malformed = subscription({ entitlements: [{ moduleKey: 'attendance', enabled: true, startsAt: 'not-a-date' }] })
+    expect(canUseModule(malformed, 'attendance', '2026-12-01T00:00:00.000Z').allowed).toBe(false)
+    expect(canUseModule(malformed, 'attendance', '2026-12-01T00:00:00.000Z').issue?.code).toBe('invalid_timestamp')
+  })
+
   it('denies suspended and cancelled subscriptions', () => {
     expect(canUseModule(subscription({ state: 'suspended' }), 'attendance', '2026-12-01T00:00:00.000Z').allowed).toBe(false)
     expect(canUseModule(subscription({ state: 'cancelled' }), 'attendance', '2026-12-01T00:00:00.000Z').allowed).toBe(false)
