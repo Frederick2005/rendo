@@ -1,6 +1,9 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import { calculateLeaveBalance, canTransitionLeave, validateLeaveDecision, validateLeaveRequest, type LeavePolicy } from '~/modules/staff/leave'
 
+// prettier-ignore
 const policy: LeavePolicy = { annualAllowanceDays: 21, carryForwardDays: 3, requiresCover: true }
 
 describe('staff leave management', () => {
