@@ -43,3 +43,17 @@ Use `docs/claude/REMAINING_FEATURES_HANDOFF.md` as the ordered implementation ba
 - Do not encode student personal data in QR payloads.
 - Before wiring live services, implement and verify authentication, trusted tenant context, permission checks and a database runtime role that cannot bypass RLS.
 - For every domain, track migration, domain rules, server operations, UI, permissions, audit, tests and operational requirements separately.
+
+
+## Frontend preview coverage (30 December 2026)
+
+The owner workspace now exposes dedicated interactive preview screens for Behaviour, Individual Needs, School Calendar and Facilities in addition to the existing module workspaces. These screens include section tabs, searchable record lists, record detail panels, create forms, sample status indicators and temporary in-session state. The owner navigation links to each screen.
+
+Mobile treatment for these new screens:
+- Responsive statistic cards collapse from four columns to two and then one where appropriate.
+- Tables stay inside horizontal scroll containers rather than forcing the whole page wider than the device.
+- Tabs scroll horizontally; search controls and primary actions become full width on narrow screens.
+- Create forms use a single column and fit within the available viewport height.
+- Existing app-shell navigation already has a mobile drawer and scrim.
+
+Important boundary: these are **interactive frontend previews**, not live school workflows. Sample data is fictional; created items remain in React state and are lost on reload. No authentication, persistence, tenant authorization or live server operations are implied. Existing generic module previews should be treated the same way unless a specific vertical slice is explicitly marked as database-backed and verified.
