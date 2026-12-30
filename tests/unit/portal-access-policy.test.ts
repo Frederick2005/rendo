@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canAccessPortalResource,
   type GuardianLearnerLink,
@@ -6,8 +8,11 @@ import {
   type PortalResource,
 } from '~/modules/portals/access-policy'
 
+// prettier-ignore
 const guardian: PortalActor = { userId: 'guardian-1', schoolId: 'school-1', kind: 'guardian' }
+// prettier-ignore
 const student: PortalActor = { userId: 'student-user-1', schoolId: 'school-1', kind: 'student', learnerId: 'learner-1' }
+// prettier-ignore
 const link: GuardianLearnerLink = {
   schoolId: 'school-1',
   guardianUserId: 'guardian-1',
@@ -15,6 +20,7 @@ const link: GuardianLearnerLink = {
   state: 'verified',
   verifiedAt: '2026-12-01T08:00:00.000Z',
 }
+// prettier-ignore
 const resource = (overrides: Partial<PortalResource> = {}): PortalResource => ({
   schoolId: 'school-1',
   learnerId: 'learner-1',
@@ -23,6 +29,7 @@ const resource = (overrides: Partial<PortalResource> = {}): PortalResource => ({
   ...overrides,
 })
 
+// prettier-ignore
 describe('student and guardian portal access policy', () => {
   it('allows a verified guardian to access published learner reports', () => {
     expect(canAccessPortalResource(guardian, resource(), [link])).toEqual({ allowed: true, reason: 'allowed' })
