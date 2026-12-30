@@ -154,7 +154,14 @@ export function summarizeMarkEntries(
     switch (entry.status) {
       case 'scored':
         scored += 1
-        if (Number.isFinite(entry.score)) totalScore += entry.score
+        if (
+          Number.isFinite(entry.score) &&
+          entry.score >= 0 &&
+          entry.score <= definition.maxScore &&
+          (definition.allowDecimalMarks || Number.isInteger(entry.score))
+        ) {
+          totalScore += entry.score
+        }
         break
       case 'absent':
         absent += 1
@@ -170,7 +177,7 @@ export function summarizeMarkEntries(
 
   const averageScore = scored > 0 ? totalScore / scored : null
   const averagePercentage =
-    averageScore !== null && definition.maxScore > 0
+    averageScore !== null && Number.isFinite(definition.maxScore) && definition.maxScore > 0
       ? (averageScore / definition.maxScore) * 100
       : null
 
