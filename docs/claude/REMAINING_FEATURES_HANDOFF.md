@@ -188,8 +188,9 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - Bulk import/export with dry run, duplicate resolution, row-level errors, rollback or compensating action and audit.
 
 ### Platform operations
-- School onboarding, module entitlements, subscription lifecycle, support access with time-bound consent, health/usage metrics, audit and billing.
-- Support access must be visible, scoped, time-limited and logged; no silent impersonation.
+- Subscription and module-entitlement evaluation exists in `apps/web/src/modules/platform/subscriptions.ts`; read `docs/specs/platform/SUBSCRIPTIONS_AND_MODULE_ENTITLEMENTS.md`. It covers trial, active billing window, past-due grace, suspended/cancelled states and per-module effective periods.
+- Build persistent plans/subscriptions, provider billing, school onboarding, server-side module gating, data export after suspension/cancellation, health/usage metrics and audit.
+- Support access must be visible, explicitly consented, scoped, time-limited and logged; no silent impersonation.
 
 ## 11. Definition of done for every module
 
