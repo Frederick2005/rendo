@@ -37,6 +37,11 @@ describe('student record domain', () => {
     expect(issues.map((issue) => issue.code)).toContain('invalid_admission_number')
   })
 
+  it('rejects impossible calendar dates instead of normalising them', () => {
+    const issues = validateStudentRecord({ ...base, dateOfBirth: '2012-02-30' }, [], '2027-02-01')
+    expect(issues.map((issue) => issue.code)).toContain('invalid_date')
+  })
+
   it('rejects future birth dates and impossible date ordering', () => {
     const issues = validateStudentRecord({
       ...base,
