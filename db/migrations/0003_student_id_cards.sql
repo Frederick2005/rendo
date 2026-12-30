@@ -36,7 +36,7 @@ CREATE INDEX student_card_issues_student_idx ON public.student_card_issues (scho
 CREATE INDEX student_card_issues_active_idx ON public.student_card_issues (school_id, issued_at DESC) WHERE status = 'active';
 CREATE OR REPLACE FUNCTION app_private.validate_student_card_issue()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
-SET search_path = pg_catalog, public, app_private AS $
+SET search_path = pg_catalog, public, app_private AS $$
 DECLARE
   v_student_status text;
   v_template_status text;
@@ -60,7 +60,7 @@ CREATE TRIGGER student_card_issues_validate
   FOR EACH ROW EXECUTE FUNCTION app_private.validate_student_card_issue();
 
 CREATE OR REPLACE FUNCTION app_private.protect_student_card_template_version()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.id IS DISTINCT FROM OLD.id OR NEW.school_id IS DISTINCT FROM OLD.school_id
      OR NEW.name IS DISTINCT FROM OLD.name OR NEW.version IS DISTINCT FROM OLD.version
@@ -91,14 +91,14 @@ CREATE TABLE public.student_card_events (
 CREATE INDEX student_card_events_issue_idx ON public.student_card_events (school_id, issue_id, occurred_at DESC);
 CREATE UNIQUE INDEX student_card_issues_one_active_per_student_uq ON public.student_card_issues (school_id, student_id) WHERE status = 'active';
 CREATE OR REPLACE FUNCTION app_private.reject_student_card_event_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'student card events are append-only';
 END;
 $$;
 CREATE TRIGGER student_card_events_append_only BEFORE UPDATE OR DELETE ON public.student_card_events FOR EACH ROW EXECUTE FUNCTION app_private.reject_student_card_event_mutation();
 CREATE OR REPLACE FUNCTION app_private.protect_student_card_issue_identity()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.id IS DISTINCT FROM OLD.id OR NEW.school_id IS DISTINCT FROM OLD.school_id OR NEW.student_id IS DISTINCT FROM OLD.student_id OR NEW.template_id IS DISTINCT FROM OLD.template_id OR NEW.template_version IS DISTINCT FROM OLD.template_version OR NEW.render_snapshot IS DISTINCT FROM OLD.render_snapshot OR NEW.verification_token_hash IS DISTINCT FROM OLD.verification_token_hash OR NEW.issued_at IS DISTINCT FROM OLD.issued_at OR NEW.issued_by IS DISTINCT FROM OLD.issued_by THEN
     RAISE EXCEPTION 'issued student card identity and render snapshot are immutable';
