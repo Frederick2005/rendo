@@ -303,8 +303,8 @@ const domains: Record<Domain, DomainConfig> = {
     formFields: [
       'First name',
       'Last name',
-      'Other names',
-      'Date of birth',
+      'Other names (optional)',
+      'Date of birth (optional)',
       'Sex',
       'Admission date',
       'Admission number (optional)',
