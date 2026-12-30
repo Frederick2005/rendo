@@ -39,6 +39,18 @@ BEGIN
     RAISE EXCEPTION 'RLS membership read isolation failed: expected 1 row, got %', visible_memberships;
   END IF;
 
+  UPDATE public.schools SET name = 'Tampered School B'
+  WHERE id = '20000000-0000-4000-8000-000000000002';
+  IF FOUND THEN
+    RAISE EXCEPTION 'RLS update isolation failed: cross-tenant row was updated';
+  END IF;
+
+  DELETE FROM public.school_memberships
+  WHERE id = '60000000-0000-4000-8000-000000000006';
+  IF FOUND THEN
+    RAISE EXCEPTION 'RLS delete isolation failed: cross-tenant row was deleted';
+  END IF;
+
   BEGIN
     INSERT INTO public.schools (id, slug, name)
     VALUES ('70000000-0000-4000-8000-000000000007', 'school-c-test', 'School C Test');
