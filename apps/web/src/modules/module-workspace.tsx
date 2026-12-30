@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   canSubmitAssessment,
   summarizeMarkEntries,
@@ -1708,6 +1708,7 @@ function SpecializedWorkflow({
     Daniel: 'scored',
   })
   const [maximumMark, setMaximumMark] = useState('100')
+  const csvInputRef = useRef<HTMLInputElement>(null)
   const [assessmentType, setAssessmentType] = useState('End of term examination')
   const [decision, setDecision] = useState('Approve publication')
   const [reason, setReason] = useState('')
@@ -1854,21 +1855,103 @@ function SpecializedWorkflow({
             <span className="assessment-save-state">
               <i /> Draft changes
             </span>
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              aria-label="Import marks CSV"
+              hidden
+              onChange={async (event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (!file) return
+                if (file.size > 1024 * 1024) {
+                  onNotice('CSV import failed: the file must be 1 MB or smaller.')
+                  return
+                }
+
+                try {
+                  const lines = (await file.text()).replace(/^\\uFEFF/, '').trim().split(/\\r?\\n/)
+                  const header = lines.shift()?.split(',').map((value) => value.trim().toLowerCase())
+                  if (
+                    !header ||
+                    !header.includes('student_id') ||
+                    !header.includes('score') ||
+                    !header.includes('status')
+                  ) {
+                    onNotice('CSV import failed: use the template columns student_id, score, status.')
+                    return
+                  }
+
+                  const idIndex = header.indexOf('student_id')
+                  const scoreIndex = header.indexOf('score')
+                  const statusIndex = header.indexOf('status')
+                  const nextMarks = { ...marks }
+                  const nextStates = { ...markStates }
+                  const seen = new Set<string>()
+                  const learnerById = new Map(learnerRows.map((learner) => [learner.id, learner]))
+                  let imported = 0
+
+                  for (const [lineIndex, line] of lines.entries()) {
+                    if (!line.trim()) continue
+                    const cells = line.split(',').map((value) => value.trim())
+                    const studentId = cells[idIndex]
+                    const learner = learnerById.get(studentId)
+                    if (!learner) {
+                      onNotice('CSV import failed on row ' + (lineIndex + 2) + ': unknown student ID ' + studentId + '.')
+                      return
+                    }
+                    if (seen.has(studentId)) {
+                      onNotice('CSV import failed: duplicate student ID ' + studentId + '.')
+                      return
+                    }
+                    seen.add(studentId)
+
+                    const rawScore = cells[scoreIndex] ?? ''
+                    const rawStatus = (cells[statusIndex] ?? '').toLowerCase()
+                    const status = rawStatus || (rawScore ? 'scored' : 'missing')
+                    if (!['scored', 'absent', 'exempt', 'missing'].includes(status)) {
+                      onNotice('CSV import failed on row ' + (lineIndex + 2) + ': unsupported status.')
+                      return
+                    }
+                    if (status === 'scored' && (!rawScore || !Number.isFinite(Number(rawScore)))) {
+                      onNotice('CSV import failed on row ' + (lineIndex + 2) + ': scored entries need a numeric mark.')
+                      return
+                    }
+
+                    nextStates[learner.key] = status as MarkStatus
+                    nextMarks[learner.key] = status === 'scored' ? rawScore : ''
+                    imported += 1
+                  }
+
+                  setMarks(nextMarks)
+                  setMarkStates(nextStates)
+                  onNotice(imported + ' learner mark row(s) imported into this unsaved draft. Review validation before submission.')
+                } catch {
+                  onNotice('CSV import failed. Check that the file is a readable CSV and try again.')
+                }
+              }}
+            />
             <button
               className="module-button secondary"
-              onClick={() =>
-                onNotice(
-                  'CSV import is planned for the next marks-entry milestone. No file was imported.',
-                )
-              }
+              onClick={() => csvInputRef.current?.click()}
             >
               Import CSV
             </button>
             <button
               className="module-button secondary"
-              onClick={() =>
-                onNotice('A demo marks template would be exported here. No file was generated.')
-              }
+              onClick={() => {
+                const csv = [
+                  'student_id,score,status',
+                  ...learnerRows.map((learner) => learner.id + ',,missing'),
+                ].join('\\n')
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+                const link = document.createElement('a')
+                link.href = url
+                link.download = 'rendo-marks-template.csv'
+                link.click()
+                URL.revokeObjectURL(url)
+              }}
             >
               Download template
             </button>
@@ -1888,7 +1971,7 @@ function SpecializedWorkflow({
             <tbody>
               {learnerRows.map((learner, index) => {
                 const value = marks[learner.key] ?? ''
-                const state = markStates[learner.key] ?? 'Marked'
+                const state = markStates[learner.key] ?? 'scored'
                 const score = Number(value)
                 const percentage =
                   Number.isFinite(score) && Number(maximumMark) > 0
