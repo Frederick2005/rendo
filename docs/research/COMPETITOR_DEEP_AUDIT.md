@@ -67,3 +67,23 @@ The above is a targeted additional pass, not all Gibbon source paths. Gibbon has
 ## 5. Legal and independence boundary
 
 Both upstream projects are GPL-3.0. This audit records independently implementable product requirements and behavioural observations. It does not authorise copying upstream source, schema, assets, text or distinctive UI. Rendo implementation should be independently authored unless Mathyra deliberately chooses a legally reviewed compatible reuse strategy.
+
+
+## 6. Gibbon acceptance scenarios inspected in this pass
+
+The following acceptance tests were read beyond their filenames. They demonstrate tested user journeys, not proof of complete edge-case coverage:
+
+| Test path | Workflow evidenced |
+|---|---|
+| `tests/acceptance/Admissions/ApplicationsManageCept.php` | Add, view/print, edit, submit, reject, accept and delete an application; acceptance confirms a success message. |
+| `tests/acceptance/Finance/ManageInvoicesCept.php` | Filter/manage invoices; create ad-hoc invoice lines with due date and fee category; edit notes; issue invoice; delete a draft/test invoice. |
+| `tests/acceptance/Markbook/AddMultipleMarkbookColumnsCept.php` | Create multiple markbook columns, verify the created column and attachment persistence, then delete. |
+| `tests/acceptance/Planner/PlannerEditCept.php` | Opens an existing planner entry for editing and checks page error state. |
+| `tests/acceptance/Reports/ReportsGenerateBatchCept.php` | Exercises the batch report generation page for the current school year and year group. |
+| `tests/acceptance/Library/LibraryLendingItemCept.php` | Create catalogue item; sign out, edit, renew and return a loan; delete item. |
+| `tests/acceptance/Behaviour/BehaviourManageCept.php` | Search, add, edit and delete a behaviour record; includes add-multiple entry page. |
+| `tests/acceptance/Messenger/MessengerSendCept.php` | Exercises the message preview/send workflow and cleanup. |
+| `tests/acceptance/Attendance/TakeAttendanceByFormGroupCept.php` | Test file is only a short smoke/navigation scenario; it does not by itself establish comprehensive attendance validation. |
+
+These scenarios add concrete acceptance-level evidence for admissions, finance, marks, planner, reports, library, behaviour and communications. They also show why a path inventory cannot substitute for reading test bodies: some tests cover full CRUD journeys while others only verify a page loads.
+
