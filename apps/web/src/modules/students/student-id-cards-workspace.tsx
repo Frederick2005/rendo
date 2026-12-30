@@ -115,14 +115,14 @@ export function StudentIdCardsWorkspace() {
       {notice && <div className="id-card-notice" role="status"><span>{notice}</span><button onClick={() => setNotice('')}>Dismiss</button></div>}
 
       <div className="id-card-print-sheet print-fronts" aria-hidden="true">
-        {selectedLearners.map((learner) => <article className="student-id-card print-card" key={learner.id} style={{ '--card-accent': accent } as React.CSSProperties}>
+        {selectedLearners.map((learner) => <article className={"student-id-card print-card " + orientation} key={learner.id} style={{ '--card-accent': accent } as React.CSSProperties}>
           <div className="student-id-card-top"><div className="student-id-school-logo">G</div><div><strong>GREENHILL COLLEGE</strong><span>LEARNER IDENTITY CARD</span></div></div>
           <div className="student-id-card-main">{showPhoto && <div className="student-id-photo">{learner.initials}</div>}<div className="student-id-card-details"><strong className="student-id-name">{learner.name}</strong><span>STUDENT NUMBER</span><b>{learner.id}</b>{showClass && <small>{learner.className}</small>}{showYear && <small>ACADEMIC YEAR {learner.year}</small>}</div></div>
           <div className="student-id-card-footer"><span>AUTHORISED SCHOOL IDENTIFICATION</span><span>2027</span></div>
         </article>)}
       </div>
       <div className="id-card-print-sheet print-backs" aria-hidden="true">
-        {selectedLearners.map((learner) => <article className="student-id-card print-card back" key={learner.id} style={{ '--card-accent': accent } as React.CSSProperties}>
+        {selectedLearners.map((learner) => <article className={"student-id-card print-card back " + orientation} key={learner.id} style={{ '--card-accent': accent } as React.CSSProperties}>
           <div className="student-id-card-back-title">GREENHILL COLLEGE</div>
           <div className="student-id-card-back-copy"><strong>IF FOUND, PLEASE RETURN</strong><span>Greenhill College, Kira Road, Kampala</span><span>Tel: +256 700 000 000</span><span>info@greenhill.example</span></div>
           {showQr && <div className="student-id-qr" />}
