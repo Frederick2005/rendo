@@ -43,6 +43,8 @@ export type ProcurementIssueCode =
   | 'cross_school_receipt'
   | 'wrong_purchase_order'
   | 'duplicate_receipt_key'
+  | 'duplicate_receipt_id'
+  | 'empty_receipt'
   | 'invalid_receipt_date'
   | 'unknown_order_line'
   | 'duplicate_receipt_line'
@@ -99,12 +101,16 @@ export function validateGoodsReceipt(
   }
   if (receipt.schoolId !== order.schoolId) issues.push({ code: 'cross_school_receipt', message: 'Goods receipt and purchase order must belong to the same school.' })
   if (receipt.purchaseOrderId !== order.id) issues.push({ code: 'wrong_purchase_order', message: 'Goods receipt references a different purchase order.' })
+  if (receipt.lines.length === 0) issues.push({ code: 'empty_receipt', message: 'A goods receipt must contain at least one received line.' })
   if (!['ordered', 'partially_received'].includes(order.state)) {
     issues.push({ code: 'order_not_receivable', message: 'Only ordered or partially received purchase orders can receive goods.' })
   }
   if (!validIso(receipt.receivedAt)) issues.push({ code: 'invalid_receipt_date', message: 'Goods receipt time must be a valid ISO-8601 timestamp.' })
-  if (priorReceipts.some((prior) => prior.idempotencyKey === receipt.idempotencyKey)) {
-    issues.push({ code: 'duplicate_receipt_key', message: 'Goods receipt idempotency key has already been used.' })
+  if (priorReceipts.some((prior) => prior.schoolId === receipt.schoolId && prior.idempotencyKey === receipt.idempotencyKey)) {
+    issues.push({ code: 'duplicate_receipt_key', message: 'Goods receipt idempotency key has already been used for this school.' })
+  }
+  if (priorReceipts.some((prior) => prior.schoolId === receipt.schoolId && prior.id === receipt.id)) {
+    issues.push({ code: 'duplicate_receipt_id', message: 'Goods receipt ID already exists for this school.' })
   }
 
   const lineMap = new Map(order.lines.map((line) => [line.id, line]))
