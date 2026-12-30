@@ -8,12 +8,12 @@ export type StudentEnrolmentInput = AcademicDateRange & Readonly<{ academicYearS
 export type AcademicIssueCode =
   | 'missing_name' | 'invalid_date' | 'end_before_start' | 'term_number_invalid'
   | 'outside_academic_year' | 'invalid_class_code' | 'invalid_capacity'
-  | 'enrolment_outside_year' | 'end_before_enrolment' | 'status_reason_required'
+  | 'enrolment_outside_year' | 'end_before_enrolment' | 'status_reason_required' | 'end_date_required' | 'unexpected_end_date'
 
 export type AcademicIssue = Readonly<{ code: AcademicIssueCode; message: string; field?: string }>
 
 function isRealDate(value: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const parsed = new Date(value + 'T00:00:00Z')
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
@@ -53,6 +53,8 @@ export function validateStudentEnrolment(input: StudentEnrolmentInput): Academic
     if (input.startDate < input.academicYearStart || input.startDate > input.academicYearEnd) issues.push({ code: 'enrolment_outside_year', message: 'Enrolment start must fall within the academic year.', field: 'startDate' })
     if (input.endDate && (input.endDate < input.startDate || input.endDate > input.academicYearEnd)) issues.push({ code: 'end_before_enrolment', message: 'Enrolment end must follow its start and fall within the academic year.', field: 'endDate' })
   }
+  if ((input.status === 'withdrawn' || input.status === 'completed') && !input.endDate) issues.push({ code: 'end_date_required', message: 'A completed or withdrawn enrolment requires an end date.', field: 'endDate' })
+  if ((input.status === 'pending' || input.status === 'active') && input.endDate) issues.push({ code: 'unexpected_end_date', message: 'Pending and active enrolments cannot have an end date.', field: 'endDate' })
   if ((input.status === 'withdrawn') && (!input.statusReason || input.statusReason.trim().length < 5)) issues.push({ code: 'status_reason_required', message: 'Provide a reason of at least five characters for withdrawal.', field: 'statusReason' })
   return issues
 }
