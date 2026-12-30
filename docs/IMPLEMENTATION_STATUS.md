@@ -23,7 +23,9 @@ This is an evidence-based status ledger. A screen or specification is not proof 
 | Behaviour | Pure restricted case validation, lifecycle, assignment/closure rules and access-level comparison; unit tests | Separate sensitive storage/policies, server-side capability checks, audit, escalation workflow, secure notifications and cross-tenant tests |
 | Transport | Pure route/stop validation, vehicle capacity and learner allocation checks; unit tests | Vehicle/driver records, cross-route duplicate allocation enforcement, trip registers, incidents, guardian permissions, live-location policy and UI |
 | Boarding | Pure room/bed capacity, uniqueness, date-range and overlapping learner allocation validation; unit tests | Persisted houses/rooms/beds, concurrent booking controls, roll calls, leave passes, safeguarding permissions, maintenance and UI |
-| Individual needs, reports | Frontend previews and research/specification work to varying degrees | Domain schemas, server services, authorization, workflows, integrations, audit, exports and automated tests |
+| Individual needs | Pure restricted support-plan validation, date rules, lifecycle and access-tier comparison; unit tests | Persistent restricted records, server-side authorization, audit history, consent, review reminders, private files and E2E tests |
+| Facilities | Pure facility and booking validation, approved-booking conflict checks and lifecycle rules; unit tests | Persistent facility inventory, maintenance/recurring bookings, concurrency-safe approvals, permissions, audit and UI |
+| Reports | Frontend previews and research/specification work to varying degrees | Permission-aware report definitions, tenant-scoped queries, export jobs, reconciliation, retention and automated tests |
 | Competitor audit | Pinned Gibbon and Frappe Education repositories, repository inventories, selected workflow/source/test review and feature coverage mapping | Remaining modules, edge cases, extension ecosystems, deeper tests and final traceability review; audit is not exhaustive |
 
 ## Claude Code continuation
