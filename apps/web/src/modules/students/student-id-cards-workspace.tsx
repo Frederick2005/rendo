@@ -93,12 +93,12 @@ export function StudentIdCardsWorkspace() {
           <div className="id-card-stage">
             <article className={'student-id-card ' + orientation + ' ' + side} style={{ '--card-accent': accent } as CSSProperties & { '--card-accent': string }}>
               {side === 'front' ? <>
-                <div className="student-id-card-top"><div className="student-id-school-logo">G</div><div><strong>GREENHILL COLLEGE</strong><span>LEARNER IDENTITY CARD</span></div></div>
+                <div className="student-id-card-top"><div className="student-id-school-logo">{schoolLogoUrl ? <img src={schoolLogoUrl} alt={schoolName + ' logo'} /> : (schoolName.trim().charAt(0) || 'S')}</div><div><strong>{schoolName || 'SCHOOL NAME'}</strong><span>LEARNER IDENTITY CARD</span></div></div>
                 <div className="student-id-card-main">
                   {showPhoto && <div className="student-id-photo">{studentPhotoUrls[activeLearner.id] ? <img src={studentPhotoUrls[activeLearner.id]} alt={activeLearner.name} /> : activeLearner.initials}</div>}
                   <div className="student-id-card-details"><strong className="student-id-name">{activeLearner.name}</strong><span>STUDENT NUMBER</span><b>{activeLearner.id}</b>{showClass && <small>{activeLearner.className}</small>}{showYear && <small>ACADEMIC YEAR {activeLearner.year}</small>}</div>
                 </div>
-                <div className="student-id-card-footer"><span>AUTHORISED SCHOOL IDENTIFICATION</span><span>REND0 / 2027</span></div>
+                <div className="student-id-card-footer"><span>AUTHORISED SCHOOL IDENTIFICATION</span><span>RENDO / {activeLearner.year}</span></div>
               </> : <>
                 <div className="student-id-card-back-title">{schoolName}</div>
                 <div className="student-id-card-back-copy"><strong>IF FOUND, PLEASE RETURN</strong><span>{schoolName}, {schoolAddress}</span><span>Tel: {schoolPhone}</span><span>{schoolEmail}</span></div>
