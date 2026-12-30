@@ -15,6 +15,14 @@ const definition: AssessmentDefinition = {
 }
 
 describe('assessment marks entry', () => {
+  it('rejects an empty assessment roster', () => {
+    expect(validateMarkEntries(definition, [], [])).toContainEqual({
+      code: 'empty_roster',
+      message: 'An assessment must have at least one learner before submission.',
+    })
+    expect(canSubmitAssessment(definition, [], [])).toBe(false)
+  })
+
   it('accepts a complete roster with scored, absent and exempt states', () => {
     const entries: MarkEntry[] = [
       { studentId: 'student-1', status: 'scored', score: 85 },
@@ -46,6 +54,14 @@ describe('assessment marks entry', () => {
     expect(validateMarkEntries(definition, ['student-1'], entries).map((issue) => issue.code)).toContain(
       'score_out_of_range',
     )
+  })
+
+  it('accepts decimal marks when the assessment allows them', () => {
+    const entries: MarkEntry[] = [{ studentId: 'student-1', status: 'scored', score: 72.5 }]
+    const decimalDefinition = { ...definition, allowDecimalMarks: true }
+
+    expect(validateMarkEntries(decimalDefinition, ['student-1'], entries)).toEqual([])
+    expect(canSubmitAssessment(decimalDefinition, ['student-1'], entries)).toBe(true)
   })
 
   it('rejects decimal marks when the assessment does not allow them', () => {
