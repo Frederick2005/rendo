@@ -34,6 +34,7 @@ CREATE TABLE public.academic_terms (
   CHECK (end_date > start_date)
 );
 CREATE INDEX academic_terms_year_dates_idx ON public.academic_terms (school_id, academic_year_id, start_date);
+CREATE UNIQUE INDEX academic_terms_one_active_uq ON public.academic_terms (school_id, academic_year_id) WHERE status = 'active';
 
 CREATE OR REPLACE FUNCTION app_private.validate_academic_term_dates()
 RETURNS trigger LANGUAGE plpgsql AS $$
@@ -209,7 +210,7 @@ BEGIN
   END IF;
   SELECT status INTO v_year_status FROM public.academic_years
   WHERE id = NEW.academic_year_id AND school_id = NEW.school_id;
-  IF v_year_status NOT IN ('draft', 'active') OR (NEW.status = 'active' AND v_year_status <> 'active') THEN
+  IF v_year_status IS NULL OR (NEW.status IN ('pending', 'active') AND v_year_status NOT IN ('draft', 'active')) OR (NEW.status = 'active' AND v_year_status <> 'active') THEN
     RAISE EXCEPTION 'active student enrolments require an active academic year';
   END IF;
   SELECT is_active INTO v_class_active FROM public.classes
