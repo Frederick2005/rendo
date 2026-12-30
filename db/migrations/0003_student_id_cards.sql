@@ -29,8 +29,7 @@ CREATE TABLE public.student_card_issues (
   FOREIGN KEY (template_id, school_id) REFERENCES public.student_card_templates(id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (replaces_issue_id, school_id) REFERENCES public.student_card_issues(id, school_id) ON DELETE RESTRICT,
   UNIQUE (id, school_id),
-  CHECK ((status = 'active' AND revoked_at IS NULL AND revoked_by IS NULL) OR (status <> 'active' AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL)),
-  CHECK (revoke_reason IS NULL OR length(trim(revoke_reason)) BETWEEN 5 AND 500)
+  CHECK ((status = 'active' AND revoked_at IS NULL AND revoked_by IS NULL AND revoke_reason IS NULL) OR (status IN ('revoked', 'replaced') AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL AND revoke_reason IS NOT NULL AND length(trim(revoke_reason)) BETWEEN 5 AND 500))
 );
 CREATE INDEX student_card_issues_student_idx ON public.student_card_issues (school_id, student_id, issued_at DESC);
 CREATE INDEX student_card_issues_active_idx ON public.student_card_issues (school_id, issued_at DESC) WHERE status = 'active';
@@ -100,10 +99,11 @@ CREATE TRIGGER student_card_events_append_only BEFORE UPDATE OR DELETE ON public
 CREATE OR REPLACE FUNCTION app_private.protect_student_card_issue_identity()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.school_id IS DISTINCT FROM OLD.school_id OR NEW.student_id IS DISTINCT FROM OLD.student_id OR NEW.template_id IS DISTINCT FROM OLD.template_id OR NEW.template_version IS DISTINCT FROM OLD.template_version OR NEW.render_snapshot IS DISTINCT FROM OLD.render_snapshot OR NEW.verification_token_hash IS DISTINCT FROM OLD.verification_token_hash OR NEW.issued_at IS DISTINCT FROM OLD.issued_at OR NEW.issued_by IS DISTINCT FROM OLD.issued_by THEN
+  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.school_id IS DISTINCT FROM OLD.school_id OR NEW.student_id IS DISTINCT FROM OLD.student_id OR NEW.template_id IS DISTINCT FROM OLD.template_id OR NEW.template_version IS DISTINCT FROM OLD.template_version OR NEW.render_snapshot IS DISTINCT FROM OLD.render_snapshot OR NEW.verification_token_hash IS DISTINCT FROM OLD.verification_token_hash OR NEW.issued_at IS DISTINCT FROM OLD.issued_at OR NEW.issued_by IS DISTINCT FROM OLD.issued_by OR NEW.replaces_issue_id IS DISTINCT FROM OLD.replaces_issue_id THEN
     RAISE EXCEPTION 'issued student card identity and render snapshot are immutable';
   END IF;
   IF OLD.status <> 'active' AND NEW IS DISTINCT FROM OLD THEN RAISE EXCEPTION 'a revoked or replaced student card issue is immutable'; END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status NOT IN ('revoked', 'replaced') THEN RAISE EXCEPTION 'student card issues may only transition from active to revoked or replaced'; END IF;
   RETURN NEW;
 END;
 $$;
