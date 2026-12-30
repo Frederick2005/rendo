@@ -8,7 +8,8 @@ CREATE TABLE public.student_id_settings (
   include_year boolean NOT NULL DEFAULT true,
   reset_each_year boolean NOT NULL DEFAULT true,
   sequence_padding smallint NOT NULL DEFAULT 5 CHECK (sequence_padding BETWEEN 3 AND 9),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (NOT reset_each_year OR include_year)
 );
 
 -- A short readable prefix is derived once from the school slug. School admins
@@ -35,6 +36,26 @@ $;
 CREATE TRIGGER schools_initialize_student_id_settings
   AFTER INSERT ON public.schools
   FOR EACH ROW EXECUTE FUNCTION app_private.initialize_school_student_id_settings();
+
+CREATE OR REPLACE FUNCTION app_private.protect_student_id_sequence_policy()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.students WHERE school_id = OLD.school_id)
+     AND (
+       NEW.include_year IS DISTINCT FROM OLD.include_year
+       OR NEW.reset_each_year IS DISTINCT FROM OLD.reset_each_year
+     ) THEN
+    RAISE EXCEPTION 'year and reset policy cannot change after the first student ID is issued';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER student_id_settings_policy_immutable
+  BEFORE UPDATE ON public.student_id_settings
+  FOR EACH ROW EXECUTE FUNCTION app_private.protect_student_id_sequence_policy();
 
 CREATE TABLE public.student_id_counters (
   school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE RESTRICT,
@@ -169,10 +190,9 @@ AS $$
 DECLARE
   v_year integer;
 BEGIN
-  IF NEW.student_number IS NULL OR length(trim(NEW.student_number)) = 0 THEN
-    v_year := COALESCE(EXTRACT(YEAR FROM NEW.admission_date)::integer, EXTRACT(YEAR FROM CURRENT_DATE)::integer);
-    NEW.student_number := app_private.next_student_number(NEW.school_id, v_year);
-  END IF;
+  -- Ignore client-supplied values: only the database counter may issue this ID.
+  v_year := COALESCE(EXTRACT(YEAR FROM NEW.admission_date)::integer, EXTRACT(YEAR FROM CURRENT_DATE)::integer);
+  NEW.student_number := app_private.next_student_number(NEW.school_id, v_year);
   RETURN NEW;
 END;
 $$;
