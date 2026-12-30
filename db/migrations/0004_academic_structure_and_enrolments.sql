@@ -36,7 +36,7 @@ CREATE TABLE public.academic_terms (
 CREATE INDEX academic_terms_year_dates_idx ON public.academic_terms (school_id, academic_year_id, start_date);
 
 CREATE OR REPLACE FUNCTION app_private.validate_academic_term_dates()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   v_start date;
   v_end date;
@@ -49,7 +49,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER academic_terms_validate_dates
   BEFORE INSERT OR UPDATE OF academic_year_id, school_id, start_date, end_date
   ON public.academic_terms FOR EACH ROW
@@ -177,7 +177,7 @@ CREATE INDEX student_enrolment_events_history_idx ON public.student_enrolment_ev
 
 CREATE OR REPLACE FUNCTION app_private.validate_student_enrolment()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
-SET search_path = pg_catalog, public, app_private AS $
+SET search_path = pg_catalog, public, app_private AS $$
 DECLARE
   v_student_status text;
   v_year_status text;
@@ -230,13 +230,13 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER student_enrolments_validate
   BEFORE INSERT OR UPDATE ON public.student_enrolments
   FOR EACH ROW EXECUTE FUNCTION app_private.validate_student_enrolment();
 
 CREATE OR REPLACE FUNCTION app_private.record_student_enrolment_status()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     INSERT INTO public.student_enrolment_events (school_id, enrolment_id, from_status, to_status, reason, actor_user_id)
@@ -247,12 +247,12 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER student_enrolments_status_history
   AFTER INSERT OR UPDATE OF status ON public.student_enrolments
   FOR EACH ROW EXECUTE FUNCTION app_private.record_student_enrolment_status();
 
-DO $
+DO $$
 DECLARE
   table_name text;
 BEGIN
@@ -265,7 +265,7 @@ BEGIN
     EXECUTE format('CREATE POLICY tenant_isolation ON public.%I USING (school_id = app_private.current_school_id()) WITH CHECK (school_id = app_private.current_school_id())', table_name);
   END LOOP;
 END
-$;
+$$;
 
 INSERT INTO public.permission_catalog (permission_key, description) VALUES
   ('academics.years.manage', 'Create and manage academic years'),
