@@ -13,10 +13,10 @@ export function validateLibraryPolicy(policy: LibraryPolicy): LibraryIssue[] {
   return []
 }
 export function validateCheckout(input: { copyId: string; studentId: string; checkoutOn: string; policy: LibraryPolicy; activeLoansForStudent: number; copyAvailable: boolean; loans: readonly LibraryLoan[] }): LibraryIssue[] {
-  const issues: LibraryIssue[] = []
+  const issues: LibraryIssue[] = [...validateLibraryPolicy(input.policy)]
   if (!validDate(input.checkoutOn)) issues.push({ code: 'invalid_date', message: 'Enter a real checkout date.' })
   if (!input.copyAvailable) issues.push({ code: 'copy_unavailable', message: 'This copy is not currently available.' })
-  if (input.activeLoansForStudent >= input.policy.maxActiveLoans) issues.push({ code: 'borrower_limit', message: 'The learner has reached the active loan limit.' })
+  if (!Number.isInteger(input.activeLoansForStudent) || input.activeLoansForStudent < 0 || input.activeLoansForStudent >= input.policy.maxActiveLoans) issues.push({ code: 'borrower_limit', message: 'The learner has reached the active loan limit.' })
   if (input.loans.some(loan => loan.copyId === input.copyId && ['active', 'overdue'].includes(loan.status))) issues.push({ code: 'duplicate_copy_loan', message: 'A library copy can only have one active loan.' })
   return issues
 }
