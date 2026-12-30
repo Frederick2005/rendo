@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canIssueStudentCard, cardReissueRequiresReason, standardStudentCardTemplate, validateStudentCardTemplate } from '~/modules/students/student-id-cards'
 
+// prettier-ignore
 describe('student ID card templates', () => {
   it('provides a valid standard CR80 landscape template', () => {
     expect(validateStudentCardTemplate(standardStudentCardTemplate)).toEqual([])
@@ -24,6 +25,7 @@ describe('student ID card templates', () => {
     expect(issues.map((issue) => issue.code)).toContain('invalid_color')
   })
 })
+// prettier-ignore
 describe('student ID card issuance policy', () => {
   it('issues only for enrolled learners using an active template', () => {
     expect(canIssueStudentCard({ studentStatus: 'enrolled', templateStatus: 'active' })).toBe(true)
