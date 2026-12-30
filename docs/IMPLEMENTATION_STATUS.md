@@ -57,3 +57,8 @@ Mobile treatment for these new screens:
 - Existing app-shell navigation already has a mobile drawer and scrim.
 
 Important boundary: these are **interactive frontend previews**, not live school workflows. Sample data is fictional; created items remain in React state and are lost on reload. No authentication, persistence, tenant authorization or live server operations are implied. Existing generic module previews should be treated the same way unless a specific vertical slice is explicitly marked as database-backed and verified.
+
+- The owner navigation also exposes Approvals and Learning, so these existing workspace areas are reachable without switching to the headteacher or teacher demo role.
+- The shared module tables now use explicit labelled table/search controls, keyboard-operable detail buttons, and a labelled modal dialog. The mobile table container has touch-friendly horizontal scrolling and action targets.
+- The new owner links route Learning to the learning domain and Approvals to the approval centre.
+- Responsive CSS has been improved, but visual QA at narrow phone, tablet and desktop viewport sizes is still pending. Do not mark mobile testing as passed until it has been exercised in a browser.
