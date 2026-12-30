@@ -1,4 +1,4 @@
-name: CI
+name: CI # Validates application code and PostgreSQL migrations 0001-0004
 on:
   pull_request:
   push:
