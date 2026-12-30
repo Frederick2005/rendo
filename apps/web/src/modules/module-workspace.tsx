@@ -1445,7 +1445,8 @@ function StudentRecordWorkflow({
             </div>
             <button className="module-button primary" onClick={() => {
               const current = lifecycleStatuses[selectedLearner]
-              if (!lifecycleReason.trim()) onNotice('A reason is required for a lifecycle status change.')
+              if (!current) onNotice('Select a learner with a valid lifecycle status.')
+              else if (!lifecycleReason.trim()) onNotice('A reason is required for a lifecycle status change.')
               else if (!canTransitionStudentStatus(current, nextLifecycleStatus)) onNotice('This lifecycle transition is not permitted: ' + current + ' → ' + nextLifecycleStatus + '.')
               else if (['withdrawn', 'graduated'].includes(nextLifecycleStatus) && !leavingDate) onNotice('A leaving date is required when withdrawing or graduating a learner.')
               else if (leavingDate && leavingDate < learner.admissionDate) onNotice('Leaving date cannot be before the learner admission date.')
