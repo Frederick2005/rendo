@@ -44,6 +44,25 @@ CREATE TABLE public.student_card_events (
   CHECK (reason IS NULL OR length(trim(reason)) BETWEEN 5 AND 500)
 );
 CREATE INDEX student_card_events_issue_idx ON public.student_card_events (school_id, issue_id, occurred_at DESC);
+CREATE UNIQUE INDEX student_card_issues_one_active_per_student_uq ON public.student_card_issues (school_id, student_id) WHERE status = 'active';
+CREATE OR REPLACE FUNCTION app_private.reject_student_card_event_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  RAISE EXCEPTION 'student card events are append-only';
+END;
+$;
+CREATE TRIGGER student_card_events_append_only BEFORE UPDATE OR DELETE ON public.student_card_events FOR EACH ROW EXECUTE FUNCTION app_private.reject_student_card_event_mutation();
+CREATE OR REPLACE FUNCTION app_private.protect_student_card_issue_identity()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.school_id IS DISTINCT FROM OLD.school_id OR NEW.student_id IS DISTINCT FROM OLD.student_id OR NEW.template_id IS DISTINCT FROM OLD.template_id OR NEW.template_version IS DISTINCT FROM OLD.template_version OR NEW.render_snapshot IS DISTINCT FROM OLD.render_snapshot OR NEW.verification_token_hash IS DISTINCT FROM OLD.verification_token_hash OR NEW.issued_at IS DISTINCT FROM OLD.issued_at OR NEW.issued_by IS DISTINCT FROM OLD.issued_by THEN
+    RAISE EXCEPTION 'issued student card identity and render snapshot are immutable';
+  END IF;
+  IF OLD.status <> 'active' AND NEW IS DISTINCT FROM OLD THEN RAISE EXCEPTION 'a revoked or replaced student card issue is immutable'; END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER student_card_issues_identity_immutable BEFORE UPDATE ON public.student_card_issues FOR EACH ROW EXECUTE FUNCTION app_private.protect_student_card_issue_identity();
 ALTER TABLE public.student_card_templates ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON public.student_card_templates USING (school_id = app_private.current_school_id()) WITH CHECK (school_id = app_private.current_school_id());
 ALTER TABLE public.student_card_issues ENABLE ROW LEVEL SECURITY;
