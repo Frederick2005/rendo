@@ -106,4 +106,20 @@ describe('assessment marks entry', () => {
     expect(canTransitionAssessment('published', 'draft', true)).toBe(false)
     expect(canTransitionAssessment('published', 'approved', true)).toBe(false)
   })
+  it('excludes invalid numeric marks from summary averages', () => {
+    const entries: MarkEntry[] = [
+      { studentId: 'student-1', status: 'scored', score: 80 },
+      { studentId: 'student-2', status: 'scored', score: 140 },
+    ]
+
+    expect(summarizeMarkEntries(definition, entries)).toEqual({
+      scored: 2,
+      absent: 0,
+      exempt: 0,
+      missing: 0,
+      averageScore: 40,
+      averagePercentage: 40,
+    })
+  })
+
 })
