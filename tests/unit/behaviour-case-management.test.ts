@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canAccessBehaviourCase,
   canTransitionBehaviourCase,
@@ -7,6 +9,7 @@ import {
   type BehaviourCase,
 } from '~/modules/behaviour/case-management'
 
+// prettier-ignore
 const caseRecord = (overrides: Partial<BehaviourCase> = {}): BehaviourCase => ({
   id: 'case-1',
   schoolId: 'school-1',
@@ -21,6 +24,7 @@ const caseRecord = (overrides: Partial<BehaviourCase> = {}): BehaviourCase => ({
   ...overrides,
 })
 
+// prettier-ignore
 describe('restricted behaviour case management', () => {
   it('validates case identity, occurrence date and summary', () => {
     expect(validateBehaviourCase(caseRecord())).toEqual([])
