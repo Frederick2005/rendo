@@ -23,7 +23,8 @@ The platform must support small schools with limited computers as well as larger
 9. `docs/specs/admissions/APPLICANT_LIFECYCLE.md`, `docs/specs/attendance/REGISTER_AND_CORRECTIONS.md`, `docs/specs/finance/FEES_AND_PROVIDER_RECONCILIATION.md`, `docs/specs/staff/STAFF_RECORDS_LEAVE_AND_COVERAGE.md` and `docs/specs/library/CIRCULATION.md` — current module rules and implementation boundaries.
 10. `docs/specs/timetable/SCHEDULING_AND_CONFLICTS.md` and `docs/specs/inventory/STOCK_LEDGER_AND_MOVEMENTS.md` — timetable and stock ledger foundations.
 11. `docs/specs/communications/MESSAGING_AND_CONSENT.md`, `docs/specs/learning/ASSIGNMENTS_AND_SUBMISSIONS.md`, `docs/specs/behaviour/RESTRICTED_CASE_MANAGEMENT.md`, `docs/specs/transport/ROUTES_AND_LEARNER_ALLOCATIONS.md` and `docs/specs/boarding/ROOM_AND_BED_ALLOCATIONS.md` — new domain foundations and production gaps.
-12. Relevant module source, tests and architecture docs in the repository.
+12. `docs/specs/platform/SUBSCRIPTIONS_AND_MODULE_ENTITLEMENTS.md` — subscription lifecycle and module gating rules.
+13. Relevant module source, tests and architecture docs in the repository.
 
 Treat upstream findings as product research, not permission to copy source code, SQL schemas, assets, text or distinctive interface designs. Both audited upstream projects are GPL-licensed. Independently design and implement Rendo; obtain legal review before any reuse of upstream material.
 
