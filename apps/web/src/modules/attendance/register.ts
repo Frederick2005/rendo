@@ -2,7 +2,7 @@ export type AttendanceMark = 'present' | 'absent' | 'late' | 'excused'
 export type AttendanceSessionStatus = 'draft' | 'submitted' | 'approved' | 'returned' | 'locked'
 export type AttendanceEntry = Readonly<{ studentId: string; mark: AttendanceMark; arrivalTime?: string; note?: string }>
 export type AttendanceSession = Readonly<{ sessionId: string; schoolId: string; classId: string; date: string; lessonId?: string; status: AttendanceSessionStatus }>
-export type AttendanceIssueCode = 'empty_roster' | 'duplicate_roster_student' | 'duplicate_entry' | 'unknown_student' | 'missing_entry' | 'invalid_arrival_time' | 'arrival_time_not_allowed' | 'note_required'
+export type AttendanceIssueCode = 'empty_roster' | 'duplicate_roster_student' | 'duplicate_entry' | 'unknown_student' | 'missing_entry' | 'invalid_arrival_time' | 'arrival_time_not_allowed' | 'note_too_long'
 export type AttendanceIssue = Readonly<{ code: AttendanceIssueCode; message: string; studentId?: string }>
 export type AttendanceSummary = Readonly<{ present: number; absent: number; late: number; excused: number; attendanceRate: number | null }>
 
@@ -28,7 +28,7 @@ export function validateAttendanceEntries(roster: readonly string[], entries: re
     if (entry.mark === 'late') {
       if (!entry.arrivalTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.arrivalTime)) issues.push({ code: 'invalid_arrival_time', message: 'Record the late learner arrival time in HH:MM format.', studentId: entry.studentId })
     } else if (entry.arrivalTime) issues.push({ code: 'arrival_time_not_allowed', message: 'Arrival time is only recorded for a late mark.', studentId: entry.studentId })
-    if ((entry.mark === 'absent' || entry.mark === 'excused') && entry.note !== undefined && entry.note.trim().length > 300) issues.push({ code: 'note_required', message: 'Attendance notes cannot exceed 300 characters.', studentId: entry.studentId })
+    if ((entry.mark === 'absent' || entry.mark === 'excused') && entry.note !== undefined && entry.note.trim().length > 300) issues.push({ code: 'note_too_long', message: 'Attendance notes cannot exceed 300 characters.', studentId: entry.studentId })
   }
   for (const studentId of rosterSet) if (!seen.has(studentId)) issues.push({ code: 'missing_entry', message: 'Every learner must have an attendance mark before submission.', studentId })
   return issues
