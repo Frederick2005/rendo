@@ -12,14 +12,15 @@ The platform must support small schools with limited computers as well as larger
 
 ## 2. Read these documents first
 
-1. `docs/IMPLEMENTATION_STATUS.md` — evidence-based built / incomplete / production-readiness ledger.
-2. `docs/research/COMPETITOR_REPOSITORY_AUDIT.md` — pinned upstream repository inventory and audit method.
-3. `docs/research/COMPETITOR_FEATURE_COVERAGE.md` — capability inventory, Rendo mapping, priorities and quality bar.
-4. `docs/research/COMPETITOR_DEEP_AUDIT.md` — source-level workflow findings and verified behaviour from selected Gibbon and Frappe Education files.
-5. `db/migrations/0001_core_tenant_foundation.sql` and `db/tests/0001_tenant_isolation.sql` — current provider-neutral tenant foundation and its intended security checks.
-6. `docs/specs/students/ID_CARD_MANAGEMENT.md` — school-owned student ID card design, issuance, reprint, privacy and print requirements.
-7. `docs/specs/academics/STRUCTURE_AND_ENROLMENT.md` — academic years, terms, class/stream structure, subject offerings and student enrolment history.
-8. Relevant module source, tests and architecture docs in the repository.
+1. `docs/claude/REMAINING_FEATURES_HANDOFF.md` — execution order and acceptance criteria for features not yet built; use this to avoid duplicating prototypes.
+2. `docs/IMPLEMENTATION_STATUS.md` — evidence-based built / incomplete / production-readiness ledger.
+3. `docs/research/COMPETITOR_REPOSITORY_AUDIT.md` — pinned upstream repository inventory and audit method.
+4. `docs/research/COMPETITOR_FEATURE_COVERAGE.md` — capability inventory, Rendo mapping, priorities and quality bar.
+5. `docs/research/COMPETITOR_DEEP_AUDIT.md` — source-level workflow findings and verified behaviour from selected Gibbon and Frappe Education files.
+6. `db/migrations/0001_core_tenant_foundation.sql` and `db/tests/0001_tenant_isolation.sql` — current provider-neutral tenant foundation and its intended security checks.
+7. `docs/specs/students/ID_CARD_MANAGEMENT.md` — school-owned student ID card design, issuance, reprint, privacy and print requirements.
+8. `docs/specs/academics/STRUCTURE_AND_ENROLMENT.md` — academic years, terms, class/stream structure, subject offerings and student enrolment history.
+9. Relevant module source, tests and architecture docs in the repository.
 
 Treat upstream findings as product research, not permission to copy source code, SQL schemas, assets, text or distinctive interface designs. Both audited upstream projects are GPL-licensed. Independently design and implement Rendo; obtain legal review before any reuse of upstream material.
 
