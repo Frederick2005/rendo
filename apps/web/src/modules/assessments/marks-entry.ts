@@ -12,6 +12,7 @@ export type AssessmentDefinition = Readonly<{
 
 export type MarkEntryIssueCode =
   | 'invalid_max_score'
+  | 'empty_roster'
   | 'duplicate_roster_student'
   | 'duplicate_entry'
   | 'unknown_student'
@@ -59,6 +60,12 @@ export function validateMarkEntries(
   }
 
   const roster = new Set<string>()
+  if (rosterStudentIds.length === 0) {
+    issues.push({
+      code: 'empty_roster',
+      message: 'An assessment must have at least one learner before submission.',
+    })
+  }
   for (const studentId of rosterStudentIds) {
     if (roster.has(studentId)) {
       issues.push({
