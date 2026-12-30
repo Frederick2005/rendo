@@ -1,6 +1,9 @@
+// prettier-ignore
 export type SupportPlanState = 'draft' | 'active' | 'under_review' | 'closed'
+// prettier-ignore
 export type SupportPlanAccess = 'assigned_staff' | 'support_team' | 'designated_lead'
 
+// prettier-ignore
 export type SupportPlan = Readonly<{
   id: string
   schoolId: string
@@ -16,6 +19,7 @@ export type SupportPlan = Readonly<{
   accessLevel: SupportPlanAccess
 }>
 
+// prettier-ignore
 export type SupportPlanIssueCode =
   | 'missing_identifier'
   | 'empty_title'
@@ -27,14 +31,17 @@ export type SupportPlanIssueCode =
   | 'invalid_transition'
   | 'access_denied'
 
+// prettier-ignore
 export type SupportPlanIssue = Readonly<{ code: SupportPlanIssueCode; message: string }>
 
+// prettier-ignore
 const accessRank: Record<SupportPlanAccess, number> = {
   assigned_staff: 1,
   support_team: 2,
   designated_lead: 3,
 }
 
+// prettier-ignore
 const transitions: Record<SupportPlanState, readonly SupportPlanState[]> = {
   draft: ['active', 'closed'],
   active: ['under_review', 'closed'],
@@ -42,12 +49,14 @@ const transitions: Record<SupportPlanState, readonly SupportPlanState[]> = {
   closed: [],
 }
 
+// prettier-ignore
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T00:00:00.000Z')
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
+// prettier-ignore
 export function validateSupportPlan(plan: SupportPlan): SupportPlanIssue[] {
   const issues: SupportPlanIssue[] = []
   if (!plan.id.trim() || !plan.schoolId.trim() || !plan.learnerId.trim() || !plan.ownerId.trim()) {
@@ -73,10 +82,12 @@ export function validateSupportPlan(plan: SupportPlan): SupportPlanIssue[] {
   return issues
 }
 
+// prettier-ignore
 export function canTransitionSupportPlan(from: SupportPlanState, to: SupportPlanState): boolean {
   return transitions[from].includes(to)
 }
 
+// prettier-ignore
 export function canAccessSupportPlan(
   actorSchoolId: string,
   planSchoolId: string,
