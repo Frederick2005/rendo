@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import { canConvertAdmissionToStudent, canTransitionAdmission, validateAdmissionApplicant, validateAdmissionDecision } from '~/modules/admissions/workflow'
 
 describe('admissions lifecycle', () => {
