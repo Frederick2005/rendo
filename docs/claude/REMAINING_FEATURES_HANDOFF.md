@@ -228,7 +228,7 @@ A module is not complete because it has a route, a mock dashboard or a TypeScrip
 
 The Students module now exposes tabs for All students, Profiles, Enrolment, Guardians, Class allocation, Documents and Progression. Profile preview displays the immutable generated student number separately from the optional admission number. Guardian preview supports multiple linked contacts and independent academic/finance update preferences with a single primary-contact choice. Enrolment history keeps year/class placements as separate records. A proposed class placement is appended as Proposed and does not close the current placement before approval. Document status and progression recommendations are preview-only; no private files are uploaded and no official student state changes.
 
-The student create form now distinguishes optional admission number and uses date, sex, relationship, class/stream and telephone controls. These are demonstration forms backed by React state; they are not connected to the database or authenticated APIs.
+The student create form now distinguishes optional admission number and uses date, sex, relationship, class/stream and telephone controls. These are demonstration forms backed by React state; they are not connected to the database or authenticated APIs. The profile preview also applies the shared lifecycle transition rules, requires a reason, and requires a leaving date for withdrawal/graduation. The current enrolment remains active while a new class placement is only proposed.
 
 ## 13. Current frontend preview coverage and next UI work
 
