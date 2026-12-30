@@ -1,11 +1,19 @@
+// prettier-ignore
 export type AttendanceMark = 'present' | 'absent' | 'late' | 'excused'
+// prettier-ignore
 export type AttendanceSessionStatus = 'draft' | 'submitted' | 'approved' | 'returned' | 'locked'
+// prettier-ignore
 export type AttendanceEntry = Readonly<{ studentId: string; mark: AttendanceMark; arrivalTime?: string; note?: string }>
+// prettier-ignore
 export type AttendanceSession = Readonly<{ sessionId: string; schoolId: string; classId: string; date: string; lessonId?: string; status: AttendanceSessionStatus }>
+// prettier-ignore
 export type AttendanceIssueCode = 'empty_roster' | 'duplicate_roster_student' | 'duplicate_entry' | 'unknown_student' | 'missing_entry' | 'invalid_arrival_time' | 'arrival_time_not_allowed' | 'note_too_long'
+// prettier-ignore
 export type AttendanceIssue = Readonly<{ code: AttendanceIssueCode; message: string; studentId?: string }>
+// prettier-ignore
 export type AttendanceSummary = Readonly<{ present: number; absent: number; late: number; excused: number; attendanceRate: number | null }>
 
+// prettier-ignore
 export function validateAttendanceEntries(roster: readonly string[], entries: readonly AttendanceEntry[]): AttendanceIssue[] {
   const issues: AttendanceIssue[] = []
   const rosterSet = new Set<string>()
@@ -34,6 +42,7 @@ export function validateAttendanceEntries(roster: readonly string[], entries: re
   return issues
 }
 
+// prettier-ignore
 export function summarizeAttendance(entries: readonly AttendanceEntry[]): AttendanceSummary {
   let present = 0, absent = 0, late = 0, excused = 0
   for (const entry of entries) {
@@ -46,15 +55,19 @@ export function summarizeAttendance(entries: readonly AttendanceEntry[]): Attend
   return { present, absent, late, excused, attendanceRate: counted > 0 ? ((present + late) / counted) * 100 : null }
 }
 
+// prettier-ignore
 const transitions: Readonly<Record<AttendanceSessionStatus, readonly AttendanceSessionStatus[]>> = {
   draft: ['submitted'], submitted: ['approved', 'returned'], approved: ['locked'], returned: ['draft'], locked: [],
 }
+// prettier-ignore
 export function canTransitionAttendance(current: AttendanceSessionStatus, next: AttendanceSessionStatus): boolean {
   return transitions[current].includes(next)
 }
+// prettier-ignore
 export function canSubmitAttendance(roster: readonly string[], entries: readonly AttendanceEntry[]): boolean {
   return validateAttendanceEntries(roster, entries).length === 0
 }
+// prettier-ignore
 export function validateAttendanceCorrection(input: { reason: string; requestedMark: AttendanceMark; originalMark: AttendanceMark; approvedBy?: string }): string[] {
   const issues: string[] = []
   if (input.requestedMark === input.originalMark) issues.push('The requested mark is unchanged.')
