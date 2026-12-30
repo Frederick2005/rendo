@@ -323,3 +323,14 @@ Additional pinned-source files reviewed:
 
 The Markbook handler is lengthy and includes additional calculation/alert/attachment branches beyond the excerpt inspected here; this note records the verified areas, not an exhaustive line-by-line analysis of the entire handler.
 
+
+
+## 29. Gibbon: role permissions, enrolment integrity and class setup
+
+Additional pinned-source files reviewed:
+
+- `modules/User Admin/permission_manage.php`: permission administration is organized around active modules, actions and roles. The interface filters by module and/or role, displays action descriptions, and disables role/action combinations that the role category is not permitted to receive. A large permission matrix can exceed the PHP input-variable limit. Rendo should use stable permission keys and role-capability grants, enforce immutable platform guardrails, support bulk edits with explicit change summaries, and paginate/filter permission administration rather than relying on a giant form.
+- `modules/Admissions/studentEnrolment_manage_addProcess.php`: validates an active/expected person, prevents a duplicate enrolment for the same school year, validates custom required fields, checks roll-order uniqueness within a form group, inserts the year/form-group enrolment and handles custom-field uploads. Optional automatic course enrolment runs after the core enrolment insert and may fail separately. Rendo should enforce duplicate and roll-order constraints in the database, use a transaction for the core enrolment and file metadata, and surface course-enrolment failures as a retryable secondary job.
+- `modules/Timetable Admin/course_manage_class_addProcess.php`: validates required course/year/class labels, checks class-name and short-name uniqueness within a course, validates custom required fields, stores attendance/reportability and minimum/maximum enrolment settings, then handles custom-field uploads. Rendo should define explicit class capacity semantics, use database uniqueness constraints and validate that the referenced course belongs to the same tenant and academic year.
+- `modules/Finance/invoices_manage_addProcess.php`: validates bulk invoicee selection, scheduled versus ad-hoc billing, due dates and fee-line data; resolves family/company payer settings and fee-category splits; searches for existing pending invoices before creating or adding to them. This reinforces the need for explicit payer allocation and a durable bulk invoice job. The full handler is longer than the reviewed excerpt, so details beyond these verified branches remain open.
+
