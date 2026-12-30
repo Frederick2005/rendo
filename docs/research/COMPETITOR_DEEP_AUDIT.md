@@ -226,3 +226,12 @@ Additional test files opened:
 - `student_admission/test_student_admission.py`, `student_applicant/test_student_applicant.py` and `student_attendance/test_student_attendance.py`: opened; no local test methods/assertions in retrieved bodies.
 
 Frappe DocType test files opened: **60 of 80**. The student test highlights a key dependency decision: Frappe Education couples student identity and ERPNext customer creation. Rendo should deliberately separate learner profile, login account and payer/customer record so schools can use student records without being forced into a financial customer model.
+
+## 20. Frappe Education: leave and attendance test findings
+
+Additional test files opened:
+
+- `student_attendance_tool/test_student_attendance_tool.py`, `student_batch_name/test_student_batch_name.py`, `student_category/test_student_category.py` and `student_language/test_student_language.py`: no locally declared test methods/assertions in retrieved bodies.
+- `student_leave_application/test_student_leave_application.py`: tests attendance record creation from leave, updates when leave changes, cancellation behaviour, holiday handling and invalid leave validation.
+
+Frappe DocType test files opened: **65 of 80**. The leave tests confirm that approved leave is operationally coupled to attendance records. Rendo should represent leave as a source event with a traceable attendance effect, and reversing/cancelling leave should reconcile the affected attendance without erasing the original history.
