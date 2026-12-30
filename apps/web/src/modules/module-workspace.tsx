@@ -3038,19 +3038,40 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
               </button>
             </div>
             <div className="module-form-grid">
-              {config.formFields.map((field) => (
-                <label key={field}>
-                  {field}
-                  <input
-                    required
-                    value={formValues[field] ?? ''}
-                    onChange={(event) =>
-                      setFormValues((values) => ({ ...values, [field]: event.target.value }))
-                    }
-                    placeholder={'Enter ' + field.toLowerCase()}
-                  />
-                </label>
-              ))}
+              {config.formFields.map((field) => {
+                const optional = field.toLowerCase().includes('(optional)')
+                const normalized = field.toLowerCase()
+                const value = formValues[field] ?? ''
+                const update = (nextValue: string) =>
+                  setFormValues((values) => ({ ...values, [field]: nextValue }))
+                const choices =
+                  normalized === 'sex'
+                    ? ['Female', 'Male', 'Not recorded']
+                    : normalized.includes('relationship')
+                      ? ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other']
+                      : normalized.includes('class') || normalized.includes('stream')
+                        ? ['Senior 1 North', 'Senior 1 East', 'Senior 2 North', 'Senior 2 East', 'Senior 3 North', 'Senior 3 East', 'Senior 4 North', 'Senior 4 East', 'Senior 5 North', 'Senior 6 Arts']
+                        : null
+                return (
+                  <label key={field}>
+                    {field}
+                    {choices ? (
+                      <select required={!optional} value={value} onChange={(event) => update(event.target.value)}>
+                        <option value="">Select {field.toLowerCase()}</option>
+                        {choices.map((choice) => <option key={choice}>{choice}</option>)}
+                      </select>
+                    ) : (
+                      <input
+                        required={!optional}
+                        type={normalized.includes('date') ? 'date' : normalized.includes('phone') ? 'tel' : 'text'}
+                        value={value}
+                        onChange={(event) => update(event.target.value)}
+                        placeholder={'Enter ' + field.toLowerCase()}
+                      />
+                    )}
+                  </label>
+                )
+              })}
             </div>
             <div className="module-form-footer">
               <span>Demo only · Nothing is sent to a server</span>
