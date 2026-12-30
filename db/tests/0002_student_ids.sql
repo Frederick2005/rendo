@@ -23,8 +23,10 @@ DO $$
 DECLARE
   first_number text;
   second_number text;
+  third_number text;
   visible_students integer;
   identity_is_immutable boolean := false;
+  sequence_policy_is_immutable boolean := false;
 BEGIN
   INSERT INTO public.students (school_id, first_name, last_name, status, admission_date)
   VALUES ('11000000-0000-4000-8000-000000000011', 'Amina', 'Nambasa', 'enrolled', DATE '2027-02-01')
@@ -38,9 +40,16 @@ BEGIN
     RAISE EXCEPTION 'Unexpected student ID sequence: %, %', first_number, second_number;
   END IF;
 
+  INSERT INTO public.students (school_id, student_number, first_name, last_name, status, admission_date)
+  VALUES ('11000000-0000-4000-8000-000000000011', 'CLIENT-CHOSEN-ID', 'Cynthia', 'Ayaa', 'enrolled', DATE '2027-02-01')
+  RETURNING student_number INTO third_number;
+  IF third_number <> 'GREENHILLC-2027-00003' THEN
+    RAISE EXCEPTION 'Client-supplied student number was not replaced by database allocation: %', third_number;
+  END IF;
+
   SELECT count(*) INTO visible_students FROM public.students;
-  IF visible_students <> 2 THEN
-    RAISE EXCEPTION 'Expected two tenant students, got %', visible_students;
+  IF visible_students <> 3 THEN
+    RAISE EXCEPTION 'Expected three tenant students, got %', visible_students;
   END IF;
 
   BEGIN
@@ -61,7 +70,18 @@ BEGIN
     RAISE EXCEPTION 'Generated student number was mutable';
   END IF;
 
-  IF (SELECT count(*) FROM public.student_status_events) <> 2 THEN
+  BEGIN
+    UPDATE public.student_id_settings
+    SET include_year = false, reset_each_year = false
+    WHERE school_id = '11000000-0000-4000-8000-000000000011';
+  EXCEPTION WHEN raise_exception THEN
+    sequence_policy_is_immutable := true;
+  END;
+  IF NOT sequence_policy_is_immutable THEN
+    RAISE EXCEPTION 'Student ID year/reset policy changed after IDs were issued';
+  END IF;
+
+  IF (SELECT count(*) FROM public.student_status_events) <> 3 THEN
     RAISE EXCEPTION 'Expected initial student status events to be recorded';
   END IF;
 END;
