@@ -244,8 +244,11 @@ BEGIN
       OR (OLD.status = 'active' AND NEW.status IN ('completed', 'withdrawn'))
       OR (OLD.status = 'withdrawn' AND NEW.status = 'active')
     ) THEN RAISE EXCEPTION 'invalid student enrolment status transition'; END IF;
-    IF NEW.status IN ('withdrawn', 'active') AND (NEW.status_reason IS NULL OR length(trim(NEW.status_reason)) < 5 OR NEW.status_reason IS NOT DISTINCT FROM OLD.status_reason) THEN
-      RAISE EXCEPTION 'a reason is required when withdrawing or reactivating an enrolment';
+    IF NEW.status = 'withdrawn' AND (NEW.status_reason IS NULL OR length(trim(NEW.status_reason)) < 5 OR NEW.status_reason IS NOT DISTINCT FROM OLD.status_reason) THEN
+      RAISE EXCEPTION 'a fresh reason is required when withdrawing an enrolment';
+    END IF;
+    IF OLD.status = 'withdrawn' AND NEW.status = 'active' AND (NEW.status_reason IS NULL OR length(trim(NEW.status_reason)) < 5 OR NEW.status_reason IS NOT DISTINCT FROM OLD.status_reason) THEN
+      RAISE EXCEPTION 'a fresh reason is required when reactivating an enrolment';
     END IF;
   END IF;
   IF NEW.status = 'withdrawn' AND (NEW.status_reason IS NULL OR length(trim(NEW.status_reason)) < 5) THEN
