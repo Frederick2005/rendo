@@ -19,6 +19,10 @@ describe('admissions lifecycle', () => {
     expect(validateAdmissionDecision('under_review', { next: 'rejected' }, '2027-01-01').map(x => x.code)).toContain('reason_required')
     expect(validateAdmissionDecision('under_review', { next: 'offered', offerExpiresOn: '2026-12-31' }, '2027-01-01').map(x => x.code)).toContain('offer_expiry_invalid')
   })
+  it('rejects acceptance of an expired offer', () => {
+    expect(validateAdmissionDecision('offered', { next: 'accepted' }, '2027-02-01', '2027-01-31').map(x => x.code)).toContain('offer_expired')
+    expect(validateAdmissionDecision('offered', { next: 'accepted' }, '2027-01-30', '2027-01-31')).toEqual([])
+  })
   it('does not permit reopening terminal outcomes', () => {
     expect(canTransitionAdmission('rejected', 'under_review')).toBe(false)
     expect(canTransitionAdmission('declined', 'accepted')).toBe(false)
