@@ -274,7 +274,7 @@ CREATE TRIGGER student_enrolments_status_history
   FOR EACH ROW EXECUTE FUNCTION app_private.record_student_enrolment_status();
 
 CREATE OR REPLACE FUNCTION app_private.record_student_enrolment_placement()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.class_id IS DISTINCT FROM OLD.class_id OR NEW.stream_id IS DISTINCT FROM OLD.stream_id THEN
     INSERT INTO public.student_enrolment_placement_events (
@@ -286,17 +286,17 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER student_enrolments_placement_history
   AFTER UPDATE OF class_id, stream_id ON public.student_enrolments
   FOR EACH ROW EXECUTE FUNCTION app_private.record_student_enrolment_placement();
 
 CREATE OR REPLACE FUNCTION app_private.reject_academic_history_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'academic enrolment history is append-only';
 END;
-$;
+$$;
 CREATE TRIGGER student_enrolment_events_append_only
   BEFORE UPDATE OR DELETE ON public.student_enrolment_events
   FOR EACH ROW EXECUTE FUNCTION app_private.reject_academic_history_mutation();
