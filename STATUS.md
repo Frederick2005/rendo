@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 **Stage 1: repository foundation and frontend module-preview milestone.**
 
@@ -14,7 +14,7 @@ Last updated: 29 December 2026
 
 **Next:** Verify the reorganised application with the full CI pipeline, then begin Stage 2: database foundations, school separation and their security tests.
 
-The current module interfaces are frontend-only previews using synthetic sample records. They do not implement database persistence, authentication, server-side permission enforcement or real operational workflows. No real learner or school data is stored in the application.
+The current module interfaces are frontend-only previews using synthetic sample records. The marks-entry slice now exercises real domain validation in the browser, but remains an in-memory demonstration: it does not persist official results, authenticate users, enforce server permissions or provide tenant isolation. No real learner or school data is stored in the application.
 
 ## Frontend preview
 
@@ -27,4 +27,5 @@ The current module interfaces are frontend-only previews using synthetic sample 
 - [x] Additional module previews: library, transport, boarding and inventory/procurement
 - [x] Parent and student portal views with role-appropriate sample records
 - [x] Clear demo-data label; no live school records or backend writes are connected
+- [x] Assessment marks-entry prototype uses shared domain validation, explicit scored/absent/exempt/missing states, keyboard Enter navigation, CSV template export and CSV import validation
 - [ ] Authentication, real permission enforcement, database-backed data and operational workflows remain future implementation work
