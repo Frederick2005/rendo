@@ -223,6 +223,13 @@ A module is not complete because it has a route, a mock dashboard or a TypeScrip
 - Update the implementation ledger after each verified vertical slice. State precisely what is still a preview or prototype.
 
 
+
+### Student lifecycle preview update (30 December 2026)
+
+The Students module now exposes tabs for All students, Profiles, Enrolment, Guardians, Class allocation, Documents and Progression. Profile preview displays the immutable generated student number separately from the optional admission number. Guardian preview supports multiple linked contacts and independent academic/finance update preferences with a single primary-contact choice. Enrolment history keeps year/class placements as separate records. A proposed class placement is appended as Proposed and does not close the current placement before approval. Document status and progression recommendations are preview-only; no private files are uploaded and no official student state changes.
+
+The student create form now distinguishes optional admission number and uses date, sex, relationship, class/stream and telephone controls. These are demonstration forms backed by React state; they are not connected to the database or authenticated APIs.
+
 ## 13. Current frontend preview coverage and next UI work
 
 The owner role currently exposes School profile, Approvals, Admissions, Students, Student ID cards, Staff & payroll, Academics, Learning, Timetable, Attendance, Examinations, Finance, Communication, Library, Transport, Boarding, Behaviour, Individual needs, School calendar, Facilities, Inventory, Reports and Settings. Other role-specific workspaces are available through the role switcher and their own navigation.
@@ -232,6 +239,6 @@ Existing generic workspaces are interactive demonstrations backed by fictional i
 Recent UI improvements add labelled search/table controls, keyboard-operable record detail actions, a labelled create dialog and touch-friendly horizontal table scrolling. Mobile visual QA has **not** yet been verified. Next UI tasks:
 1. Exercise every role and navigation item at 360px, 390px, 768px and desktop widths; fix any overflow, clipped actions, drawer or modal issues.
 2. A dedicated teacher preview now covers class groups, sample rosters, assignment drafts/publishing, timetable and teaching resources. Continue by connecting these screens to authenticated teacher-scoped services, then extend teacher attendance and marks-entry previews with roster-aware offline drafts and server-side submission.
-3. Finish student list/detail, guardian contacts, document review, class allocation and progression screens as a single coherent student lifecycle.
+3. Student Information now has preview sections for profiles, guardian links with separate academic/finance preferences, enrolment history, proposed class allocation, document-status review and progression recommendations. Continue by replacing preview-only state with authenticated tenant-scoped services, private file storage, transactional dated enrolments, approval/audit/outbox events and E2E tests. Do not close the current placement until the new placement is approved; proposed placements are separate history entries.
 4. Complete the ID-card designer, batch issue/reprint/revoke and real PDF/QR workflows only after their server-side security foundations exist.
 5. Keep demo banners and fictional sample data explicit until each workflow is backed by verified server operations and tests.
