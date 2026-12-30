@@ -57,6 +57,11 @@ describe('inventory stock ledger', () => {
     expect(issues.map((issue) => issue.code)).toContain('invalid_timestamp')
   })
 
+  it('rejects mixing stock movements from different tenant, item or store ledgers', () => {
+    const issues = validateStockMovements([movement(), movement({ id: 'move-2', idempotencyKey: 'request-2', storeId: 'store-2' })])
+    expect(issues.map((issue) => issue.code)).toContain('invalid_scope')
+  })
+
   it('sorts movements by occurrence time before applying the ledger', () => {
     const movements = [
       movement({ id: 'issue', idempotencyKey: 'issue', kind: 'issue', quantity: 4, occurredAt: '2026-12-01T10:00:00.000Z' }),
