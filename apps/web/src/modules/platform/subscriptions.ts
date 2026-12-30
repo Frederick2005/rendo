@@ -1,4 +1,6 @@
+// prettier-ignore
 export type SubscriptionState = 'trial' | 'active' | 'past_due' | 'suspended' | 'cancelled'
+// prettier-ignore
 export type ModuleEntitlement = Readonly<{
   moduleKey: string
   enabled: boolean
@@ -6,6 +8,7 @@ export type ModuleEntitlement = Readonly<{
   endsAt?: string
 }>
 
+// prettier-ignore
 export type SchoolSubscription = Readonly<{
   id: string
   schoolId: string
@@ -18,6 +21,7 @@ export type SchoolSubscription = Readonly<{
   entitlements: readonly ModuleEntitlement[]
 }>
 
+// prettier-ignore
 export type SubscriptionIssueCode =
   | 'missing_identifier'
   | 'invalid_timestamp'
@@ -29,14 +33,17 @@ export type SubscriptionIssueCode =
   | 'module_disabled'
   | 'outside_entitlement_period'
 
+// prettier-ignore
 export type SubscriptionIssue = Readonly<{ code: SubscriptionIssueCode; message: string }>
 
+// prettier-ignore
 function validIso(value: string): boolean {
   if (!value.trim()) return false
   const date = new Date(value)
   return Number.isFinite(date.getTime()) && date.toISOString() === value
 }
 
+// prettier-ignore
 export function validateSchoolSubscription(subscription: SchoolSubscription): SubscriptionIssue[] {
   const issues: SubscriptionIssue[] = []
   if (!subscription.id.trim() || !subscription.schoolId.trim() || !subscription.planKey.trim()) {
@@ -67,6 +74,7 @@ export function validateSchoolSubscription(subscription: SchoolSubscription): Su
   return issues
 }
 
+// prettier-ignore
 export function canUseModule(
   subscription: SchoolSubscription,
   moduleKey: string,
