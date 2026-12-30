@@ -21,6 +21,12 @@ export function StudentIdCardsWorkspace() {
   const [showYear, setShowYear] = useState(true)
   const [showQr, setShowQr] = useState(true)
   const [templateName, setTemplateName] = useState('Standard student card')
+  const [schoolName, setSchoolName] = useState('GREENHILL COLLEGE')
+  const [schoolAddress, setSchoolAddress] = useState('Kira Road, Kampala')
+  const [schoolPhone, setSchoolPhone] = useState('+256 700 000 000')
+  const [schoolEmail, setSchoolEmail] = useState('info@greenhill.example')
+  const [schoolLogoUrl, setSchoolLogoUrl] = useState('')
+  const [studentPhotoUrls, setStudentPhotoUrls] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState('')
   const activeLearner = learners.find((learner) => learner.id === activeLearnerId) ?? learners[0]!
   const selectedLearners = useMemo(() => learners.filter((learner) => selectedIds.includes(learner.id)), [selectedIds])
@@ -64,6 +70,11 @@ export function StudentIdCardsWorkspace() {
         <aside className="id-card-panel id-card-controls">
           <div className="id-card-panel-heading"><div><h2>Card designer</h2><p>Configure the template preview.</p></div><span>01</span></div>
           <label className="id-card-label">Template name<input value={templateName} maxLength={80} onChange={(event) => setTemplateName(event.target.value)} /></label>
+          <label className="id-card-label">School display name<input value={schoolName} maxLength={100} onChange={(event) => setSchoolName(event.target.value.toUpperCase())} /></label>
+          <label className="id-card-label">School address<input value={schoolAddress} maxLength={160} onChange={(event) => setSchoolAddress(event.target.value)} /></label>
+          <label className="id-card-label">School telephone<input value={schoolPhone} maxLength={40} onChange={(event) => setSchoolPhone(event.target.value)} /></label>
+          <label className="id-card-label">School email<input value={schoolEmail} maxLength={120} onChange={(event) => setSchoolEmail(event.target.value)} /></label>
+          <label className="id-card-label">School logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { setNotice('Choose a PNG, JPEG or WebP logo smaller than 2 MB.'); return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === 'string') setSchoolLogoUrl(reader.result); }; reader.readAsDataURL(file); }} /></label>
           <label className="id-card-label">Card orientation<select value={orientation} onChange={(event) => setOrientation(event.target.value as 'landscape' | 'portrait')}><option value="landscape">Landscape · CR80</option><option value="portrait">Portrait</option></select></label>
           <label className="id-card-label">Accent colour<div className="id-card-color-control"><input aria-label="Accent colour" type="color" value={accent} onChange={(event) => setAccent(event.target.value)} /><code>{accent.toUpperCase()}</code></div></label>
           <div className="id-card-option-list">
@@ -83,13 +94,13 @@ export function StudentIdCardsWorkspace() {
               {side === 'front' ? <>
                 <div className="student-id-card-top"><div className="student-id-school-logo">G</div><div><strong>GREENHILL COLLEGE</strong><span>LEARNER IDENTITY CARD</span></div></div>
                 <div className="student-id-card-main">
-                  {showPhoto && <div className="student-id-photo">{activeLearner.initials}</div>}
+                  {showPhoto && <div className="student-id-photo">{studentPhotoUrls[activeLearner.id] ? <img src={studentPhotoUrls[activeLearner.id]} alt={activeLearner.name} /> : activeLearner.initials}</div>}
                   <div className="student-id-card-details"><strong className="student-id-name">{activeLearner.name}</strong><span>STUDENT NUMBER</span><b>{activeLearner.id}</b>{showClass && <small>{activeLearner.className}</small>}{showYear && <small>ACADEMIC YEAR {activeLearner.year}</small>}</div>
                 </div>
                 <div className="student-id-card-footer"><span>AUTHORISED SCHOOL IDENTIFICATION</span><span>REND0 / 2027</span></div>
               </> : <>
-                <div className="student-id-card-back-title">GREENHILL COLLEGE</div>
-                <div className="student-id-card-back-copy"><strong>IF FOUND, PLEASE RETURN</strong><span>Greenhill College, Kira Road, Kampala</span><span>Tel: +256 700 000 000</span><span>info@greenhill.example</span></div>
+                <div className="student-id-card-back-title">{schoolName}</div>
+                <div className="student-id-card-back-copy"><strong>IF FOUND, PLEASE RETURN</strong><span>{schoolName}, {schoolAddress}</span><span>Tel: {schoolPhone}</span><span>{schoolEmail}</span></div>
                 {showQr && <div className="student-id-qr" aria-label="Illustrative QR code"><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
                 <div className="student-id-card-back-foot">This card remains the property of the school.</div>
               </>}
@@ -101,6 +112,7 @@ export function StudentIdCardsWorkspace() {
         <aside className="id-card-panel id-card-roster">
           <div className="id-card-panel-heading"><div><h2>Choose learners</h2><p>Preview and select the print batch.</p></div><span>{selectedIds.length} selected</span></div>
           <div className="id-card-roster-actions"><button onClick={() => setSelectedIds(allSelected ? [] : learners.map((learner) => learner.id))}>{allSelected ? 'Clear all' : 'Select all'}</button><span>{selectedIds.length} / {learners.length}</span></div>
+          <label className="id-card-label id-card-photo-upload">Photo for {activeLearner.name}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setNotice('Choose a PNG, JPEG or WebP student photo smaller than 5 MB.'); return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === 'string') setStudentPhotoUrls((current) => ({ ...current, [activeLearner.id]: reader.result as string })); }; reader.readAsDataURL(file); }} /></label>
           <div className="id-card-learner-list">
             {learners.map((learner) => <label className={'id-card-learner ' + (activeLearnerId === learner.id ? 'active' : '')} key={learner.id}>
               <input type="checkbox" checked={selectedIds.includes(learner.id)} onChange={() => toggleLearner(learner.id)} />
@@ -116,15 +128,15 @@ export function StudentIdCardsWorkspace() {
 
       <div className={"id-card-print-sheet print-fronts " + orientation} aria-hidden="true">
         {selectedLearners.map((learner) => <article className={"student-id-card print-card " + orientation} key={learner.id} style={{ '--card-accent': accent } as React.CSSProperties}>
-          <div className="student-id-card-top"><div className="student-id-school-logo">G</div><div><strong>GREENHILL COLLEGE</strong><span>LEARNER IDENTITY CARD</span></div></div>
-          <div className="student-id-card-main">{showPhoto && <div className="student-id-photo">{learner.initials}</div>}<div className="student-id-card-details"><strong className="student-id-name">{learner.name}</strong><span>STUDENT NUMBER</span><b>{learner.id}</b>{showClass && <small>{learner.className}</small>}{showYear && <small>ACADEMIC YEAR {learner.year}</small>}</div></div>
+          <div className="student-id-card-top"><div className="student-id-school-logo">{schoolLogoUrl ? <img src={schoolLogoUrl} alt="" /> : 'G'}</div><div><strong>{schoolName}</strong><span>LEARNER IDENTITY CARD</span></div></div>
+          <div className="student-id-card-main">{showPhoto && <div className="student-id-photo">{studentPhotoUrls[learner.id] ? <img src={studentPhotoUrls[learner.id]} alt="" /> : learner.initials}</div>}<div className="student-id-card-details"><strong className="student-id-name">{learner.name}</strong><span>STUDENT NUMBER</span><b>{learner.id}</b>{showClass && <small>{learner.className}</small>}{showYear && <small>ACADEMIC YEAR {learner.year}</small>}</div></div>
           <div className="student-id-card-footer"><span>AUTHORISED SCHOOL IDENTIFICATION</span><span>2027</span></div>
         </article>)}
       </div>
       <div className={"id-card-print-sheet print-backs " + orientation} aria-hidden="true">
         {selectedLearners.map((learner) => <article className={"student-id-card print-card back " + orientation} key={learner.id} style={{ '--card-accent': accent } as React.CSSProperties}>
-          <div className="student-id-card-back-title">GREENHILL COLLEGE</div>
-          <div className="student-id-card-back-copy"><strong>IF FOUND, PLEASE RETURN</strong><span>Greenhill College, Kira Road, Kampala</span><span>Tel: +256 700 000 000</span><span>info@greenhill.example</span></div>
+          <div className="student-id-card-back-title">{schoolName}</div>
+          <div className="student-id-card-back-copy"><strong>IF FOUND, PLEASE RETURN</strong><span>{schoolName}, {schoolAddress}</span><span>Tel: {schoolPhone}</span><span>{schoolEmail}</span></div>
           {showQr && <div className="student-id-qr" />}
           <div className="student-id-card-back-foot">This card remains the property of the school. {learner.id}</div>
         </article>)}
