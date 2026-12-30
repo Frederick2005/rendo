@@ -65,3 +65,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
         run: bash db/tests/0002_student_ids_concurrency.sh
+      - name: Apply student ID card migration
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/migrations/0003_student_id_cards.sql
+      - name: Verify student ID card tenant isolation and immutability
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/tests/0003_student_id_cards.sql
