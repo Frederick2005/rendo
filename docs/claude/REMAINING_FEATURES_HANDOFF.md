@@ -159,8 +159,8 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - Keep learning activity separate from formal marks/report-card records unless a deliberate audited integration is designed.
 
 ### Inventory and procurement
-- The pure movement rules exist in `apps/web/src/modules/inventory/stock-ledger.ts`; read `docs/specs/inventory/STOCK_LEDGER_AND_MOVEMENTS.md`. It enforces one school/item/store ledger scope, integer base-unit quantities, unique idempotency keys, adjustment reasons and non-negative sequential balances.
-- Build item catalogue, unit conversions, stores, suppliers, purchase requests/orders, goods receiving, issue/return, reorder thresholds, asset registers, depreciation policy and audit.
+- Stock movement rules exist in `apps/web/src/modules/inventory/stock-ledger.ts`; purchase order and partial goods receipt rules exist in `apps/web/src/modules/inventory/procurement.ts`. Read `docs/specs/inventory/STOCK_LEDGER_AND_MOVEMENTS.md`. These validate single school/item/store scope, integer base units, idempotency, non-negative balances, order lifecycle, partial receipts and over-receipt prevention.
+- Build persistent item catalogue, unit conversions, stores, suppliers, PO/receipt records, issue/return, reorder thresholds, asset registers, depreciation policy and audit.
 - Add atomic paired transfers and concurrency-safe stock posting. Do not edit historical movements; correct them with audited compensating movements.
 
 ### Transport
