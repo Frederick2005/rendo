@@ -157,8 +157,9 @@ Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, re
 - Clear separation between learning content and formal assessment records.
 
 ### Inventory and procurement
-- Item catalogue, units, stores, suppliers, purchase requests/orders, receiving, stock movements, issue/return, reorder thresholds, asset registers, depreciation policy and audit.
-- Transactional stock ledger; do not edit historical movements.
+- The pure movement rules exist in `apps/web/src/modules/inventory/stock-ledger.ts`; read `docs/specs/inventory/STOCK_LEDGER_AND_MOVEMENTS.md`. It enforces one school/item/store ledger scope, integer base-unit quantities, unique idempotency keys, adjustment reasons and non-negative sequential balances.
+- Build item catalogue, unit conversions, stores, suppliers, purchase requests/orders, goods receiving, issue/return, reorder thresholds, asset registers, depreciation policy and audit.
+- Add atomic paired transfers and concurrency-safe stock posting. Do not edit historical movements; correct them with audited compensating movements.
 
 ### Transport
 - Vehicles, drivers, routes, stops, student route allocations, trip registers, attendance, incidents, maintenance, inspections, emergency contacts and parent notifications.
