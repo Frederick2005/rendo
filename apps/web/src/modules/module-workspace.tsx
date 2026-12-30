@@ -1889,7 +1889,7 @@ function SpecializedWorkflow({
                   const nextMarks = { ...marks }
                   const nextStates = { ...markStates }
                   const seen = new Set<string>()
-                  const learnerById = new Map(learnerRows.map((learner) => [learner.id, learner]))
+                  const learnerById = new Map(learnerRows.map((learner) => [learner.id, learner] as const))
                   let imported = 0
 
                   for (const [lineIndex, line] of lines.entries()) {
