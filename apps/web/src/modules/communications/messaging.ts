@@ -46,6 +46,7 @@ export type CommunicationIssueCode =
   | 'recipient_not_linked'
   | 'recipient_not_verified'
   | 'recipient_opted_out'
+  | 'recipient_missing_address'
   | 'invalid_quiet_hours'
   | 'duplicate_recipient'
   | 'invalid_transition'
@@ -102,6 +103,7 @@ export function resolveEligibleRecipients(
     else if (!recipient.linkedToSchool) reason = 'recipient_not_linked'
     else if (!recipient.verified) reason = 'recipient_not_verified'
     else if (!recipient.optedIn) reason = 'recipient_opted_out'
+    else if (!recipient.address.trim()) reason = 'recipient_missing_address'
     else if (recipient.channel !== request.channel) continue
 
     if (reason) {
