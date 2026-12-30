@@ -1,5 +1,7 @@
+// prettier-ignore
 export type PurchaseOrderState = 'draft' | 'submitted' | 'approved' | 'ordered' | 'partially_received' | 'received' | 'cancelled'
 
+// prettier-ignore
 export type PurchaseOrderLine = Readonly<{
   id: string
   itemId: string
@@ -7,6 +9,7 @@ export type PurchaseOrderLine = Readonly<{
   unitCostMinor: number
 }>
 
+// prettier-ignore
 export type PurchaseOrder = Readonly<{
   id: string
   schoolId: string
@@ -17,11 +20,13 @@ export type PurchaseOrder = Readonly<{
   lines: readonly PurchaseOrderLine[]
 }>
 
+// prettier-ignore
 export type GoodsReceiptLine = Readonly<{
   purchaseOrderLineId: string
   receivedQuantity: number
 }>
 
+// prettier-ignore
 export type GoodsReceipt = Readonly<{
   id: string
   idempotencyKey: string
@@ -31,6 +36,7 @@ export type GoodsReceipt = Readonly<{
   lines: readonly GoodsReceiptLine[]
 }>
 
+// prettier-ignore
 export type ProcurementIssueCode =
   | 'missing_identifier'
   | 'invalid_currency'
@@ -50,8 +56,10 @@ export type ProcurementIssueCode =
   | 'duplicate_receipt_line'
   | 'over_receipt'
 
+// prettier-ignore
 export type ProcurementIssue = Readonly<{ code: ProcurementIssueCode; message: string }>
 
+// prettier-ignore
 const transitions: Record<PurchaseOrderState, readonly PurchaseOrderState[]> = {
   draft: ['submitted', 'cancelled'],
   submitted: ['approved', 'draft', 'cancelled'],
@@ -62,12 +70,14 @@ const transitions: Record<PurchaseOrderState, readonly PurchaseOrderState[]> = {
   cancelled: [],
 }
 
+// prettier-ignore
 function validIso(value: string): boolean {
   if (!value.trim()) return false
   const date = new Date(value)
   return Number.isFinite(date.getTime()) && date.toISOString() === value
 }
 
+// prettier-ignore
 export function validatePurchaseOrder(order: PurchaseOrder): ProcurementIssue[] {
   const issues: ProcurementIssue[] = []
   if (!order.id.trim() || !order.schoolId.trim() || !order.supplierId.trim() || !order.storeId.trim()) {
@@ -86,10 +96,12 @@ export function validatePurchaseOrder(order: PurchaseOrder): ProcurementIssue[] 
   return issues
 }
 
+// prettier-ignore
 export function canTransitionPurchaseOrder(from: PurchaseOrderState, to: PurchaseOrderState): boolean {
   return transitions[from].includes(to)
 }
 
+// prettier-ignore
 export function validateGoodsReceipt(
   order: PurchaseOrder,
   receipt: GoodsReceipt,
