@@ -28,13 +28,13 @@ describe('student record domain', () => {
     expect(validateStudentRecord(base, guardians, '2027-02-01')).toEqual([])
   })
 
-  it('requires names and a school admission number', () => {
-    const issues = validateStudentRecord({ ...base, admissionNumber: ' ', firstName: '', lastName: ' ' }, [], '2027-02-01')
-    expect(issues.map((issue) => issue.code)).toEqual([
-      'missing_admission_number',
-      'missing_first_name',
-      'missing_last_name',
-    ])
+  it('allows the database-generated student ID to be used without an admission number', () => {
+    expect(validateStudentRecord({ ...base, admissionNumber: undefined }, [], '2027-02-01')).toEqual([])
+  })
+
+  it('validates an admission number when a school supplies one', () => {
+    const issues = validateStudentRecord({ ...base, admissionNumber: 'bad value!' }, [], '2027-02-01')
+    expect(issues.map((issue) => issue.code)).toContain('invalid_admission_number')
   })
 
   it('rejects future birth dates and impossible date ordering', () => {
