@@ -50,6 +50,14 @@ export type PortalAccessDecision = Readonly<{
     | 'resource_not_shared'
 }>
 
+const studentShareable = new Set<PortalResourceKind>([
+  'attendance_summary',
+  'published_result',
+  'report_card',
+  'assignment',
+  'announcement',
+])
+
 const guardianShareable = new Set<PortalResourceKind>([
   'attendance_summary',
   'published_result',
@@ -75,6 +83,7 @@ export function canAccessPortalResource(
   }
 
   if (actor.kind === 'student') {
+    if (!studentShareable.has(resource.kind)) return { allowed: false, reason: 'resource_not_shared' }
     return actor.learnerId === resource.learnerId
       ? { allowed: true, reason: 'allowed' }
       : { allowed: false, reason: 'not_self' }
@@ -91,7 +100,7 @@ export function canAccessPortalResource(
   )
   if (!link) return { allowed: false, reason: 'guardian_link_missing' }
   if (link.state === 'revoked') return { allowed: false, reason: 'guardian_link_revoked' }
-  if (link.state !== 'verified' || !link.verifiedAt) {
+  if (link.state !== 'verified' || !link.verifiedAt || !Number.isFinite(Date.parse(link.verifiedAt)) || new Date(link.verifiedAt).toISOString() !== link.verifiedAt) {
     return { allowed: false, reason: 'guardian_link_unverified' }
   }
   return { allowed: true, reason: 'allowed' }
