@@ -17,7 +17,8 @@ This is an evidence-based status ledger. A screen or specification is not proof 
 | Finance | Pure invoice validation/arithmetic, payment allocation guards and invoice-state derivation; unit tests | Persistent fee structures/invoices/ledger, provider callbacks and signature verification, reconciliation, receipts, reversals, expenses, permissions and accounting reports |
 | Staff | Pure leave request/balance/approval rules; unit tests | Staff records, calendar-aware leave calculation, persisted balances, approvals, timetable coverage, payroll controls and UI |
 | Library | Pure checkout/renewal/return rules and circulation policy validation; unit tests | Catalogue/copy/loan persistence, holds, barcode workflows, notices, fines policy, inventory and UI |
-| Boarding, transport, inventory, communications, reports, behaviour, individual needs, learning | Frontend previews and research/specification work to varying degrees | Domain schemas, server services, authorization, workflows, integrations, audit, exports and automated tests |
+| Inventory | Pure stock movement validation, deterministic balance calculation, single school/item/store ledger scope, idempotency-key and non-negative-stock guards; unit tests | Persistent catalogue/stores, procurement and receiving, atomic paired transfers, concurrency-safe posting, permissions, audit, stocktake, UI and cross-tenant/E2E tests |
+| Boarding, transport, communications, reports, behaviour, individual needs, learning | Frontend previews and research/specification work to varying degrees | Domain schemas, server services, authorization, workflows, integrations, audit, exports and automated tests |
 | Competitor audit | Pinned Gibbon and Frappe Education repositories, repository inventories, selected workflow/source/test review and feature coverage mapping | Remaining modules, edge cases, extension ecosystems, deeper tests and final traceability review; audit is not exhaustive |
 
 ## Claude Code continuation
