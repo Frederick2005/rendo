@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canAccessSupportPlan,
   canTransitionSupportPlan,
@@ -6,6 +8,7 @@ import {
   type SupportPlan,
 } from '~/modules/individual-needs/support-plans'
 
+// prettier-ignore
 const plan = (overrides: Partial<SupportPlan> = {}): SupportPlan => ({
   id: 'plan-1',
   schoolId: 'school-1',
@@ -21,6 +24,7 @@ const plan = (overrides: Partial<SupportPlan> = {}): SupportPlan => ({
   ...overrides,
 })
 
+// prettier-ignore
 describe('restricted individual support plans', () => {
   it('accepts a complete plan', () => {
     expect(validateSupportPlan(plan())).toEqual([])
