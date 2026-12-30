@@ -5,3 +5,4 @@ pnpm-lock.yaml
 .tanstack
 dist
 src/routeTree.gen.ts
+apps/web/src/styles/student-id-cards.css
