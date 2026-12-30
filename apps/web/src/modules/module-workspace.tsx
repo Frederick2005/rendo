@@ -1290,6 +1290,7 @@ function StudentRecordWorkflow({
   })
   const [nextLifecycleStatus, setNextLifecycleStatus] = useState<StudentLifecycleStatus>('withdrawn')
   const [lifecycleReason, setLifecycleReason] = useState('')
+  const [leavingDate, setLeavingDate] = useState('')
   const [guardians, setGuardians] = useState<Record<string, DemoGuardian[]>>({
     'Amina Nambasa': [
       { id: 'GDN-1001', name: 'Sarah Nambasa', relationship: 'Mother', phone: '+256 772 100 201', academic: true, finance: true, primary: true },
@@ -1438,16 +1439,20 @@ function StudentRecordWorkflow({
             <h3>Lifecycle status transition</h3>
             <div className="workflow-form-grid">
               <label>New status<select value={nextLifecycleStatus} onChange={(event) => setNextLifecycleStatus(event.target.value as StudentLifecycleStatus)}><option value="applicant">Applicant</option><option value="admitted">Admitted</option><option value="enrolled">Enrolled</option><option value="withdrawn">Withdrawn</option><option value="graduated">Graduated</option><option value="archived">Archived</option></select></label>
+              {['withdrawn', 'graduated'].includes(nextLifecycleStatus) && <label>Leaving date<input type="date" value={leavingDate} onChange={(event) => setLeavingDate(event.target.value)} /></label>}
               <label>Reason for change<input value={lifecycleReason} onChange={(event) => setLifecycleReason(event.target.value)} placeholder="Required audit reason" /></label>
             </div>
             <button className="module-button primary" onClick={() => {
               const current = lifecycleStatuses[selectedLearner]
               if (!lifecycleReason.trim()) onNotice('A reason is required for a lifecycle status change.')
               else if (!canTransitionStudentStatus(current, nextLifecycleStatus)) onNotice('This lifecycle transition is not permitted: ' + current + ' → ' + nextLifecycleStatus + '.')
+              else if (['withdrawn', 'graduated'].includes(nextLifecycleStatus) && !leavingDate) onNotice('A leaving date is required when withdrawing or graduating a learner.')
+              else if (leavingDate && leavingDate < learner.admissionDate) onNotice('Leaving date cannot be before the learner admission date.')
               else {
                 setLifecycleStatuses((state) => ({ ...state, [selectedLearner]: nextLifecycleStatus }))
                 onNotice('Preview status changed to ' + nextLifecycleStatus + '. A live workflow must record actor, reason, timestamp and approval where required.')
                 setLifecycleReason('')
+                setLeavingDate('')
               }
             }}>Validate and apply preview transition</button>
           </div>
