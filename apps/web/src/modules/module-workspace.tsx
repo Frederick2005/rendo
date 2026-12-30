@@ -2654,7 +2654,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
             </div>
             <SpecializedWorkflow domain={domain} tab={tab} onNotice={setNotice} />
             <div className="module-toolbar">
-              <label className="module-search">
+              <label className="module-search" aria-label={"Search " + config.title}>
                 <span aria-hidden="true">⌕</span>
                 <input
                   value={query}
@@ -2685,22 +2685,18 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
               <span className="module-result-count">{filtered.length} records</span>
             </div>
             <div className="module-table-wrap">
-              <table className="module-table">
+              <table className="module-table" aria-label={config.title + " records"}>
                 <thead>
                   <tr>
                     {config.columns.map(([label]) => (
-                      <th key={label}>{label}</th>
+                      <th key={label} scope="col">{label}</th>
                     ))}
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((item) => (
-                    <tr
-                      className={selected?.id === item.id ? 'selected' : ''}
-                      key={item.id}
-                      onClick={() => setSelected(item)}
-                    >
+                    <tr className={selected?.id === item.id ? 'selected' : ''} key={item.id}>
                       <td>
                         <strong>{item.title}</strong>
                         <small>{item.meta}</small>
@@ -2716,10 +2712,8 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
                       <td>
                         <button
                           className="module-row-action"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            setSelected(item)
-                          }}
+                          aria-label={"View details for " + item.title}
+                          onClick={() => setSelected(item)}
                         >
                           View details
                         </button>
@@ -2897,11 +2891,11 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
             if (event.target === event.currentTarget) setShowForm(false)
           }}
         >
-          <form className="module-form-modal" onSubmit={submitDemoForm}>
+          <form className="module-form-modal" role="dialog" aria-modal="true" aria-labelledby="module-form-title" onSubmit={submitDemoForm}>
             <div className="module-form-head">
               <div>
                 <span className="module-eyebrow">NEW {config.singular.toUpperCase()}</span>
-                <h2>Create {config.singular}</h2>
+                <h2 id="module-form-title">Create {config.singular}</h2>
                 <p>Enter the details below to preview the form.</p>
               </div>
               <button type="button" onClick={() => setShowForm(false)} aria-label="Close form">
