@@ -1,15 +1,23 @@
+// prettier-ignore
 export type AcademicPeriodStatus = 'draft' | 'active' | 'closed'
+// prettier-ignore
 export type EnrolmentStatus = 'pending' | 'active' | 'completed' | 'withdrawn'
+// prettier-ignore
 export type AcademicDateRange = Readonly<{ startDate: string; endDate: string }>
+// prettier-ignore
 export type AcademicYearInput = AcademicDateRange & Readonly<{ name: string; status: AcademicPeriodStatus }>
+// prettier-ignore
 export type AcademicTermInput = AcademicDateRange & Readonly<{ name: string; termNumber: number; academicYearStart: string; academicYearEnd: string }>
+// prettier-ignore
 export type StudentEnrolmentInput = Readonly<{ startDate: string; endDate?: string; academicYearStart: string; academicYearEnd: string; status: EnrolmentStatus; statusReason?: string }>
 
+// prettier-ignore
 export type AcademicIssueCode =
   | 'missing_name' | 'invalid_date' | 'end_before_start' | 'term_number_invalid'
   | 'outside_academic_year' | 'invalid_class_code' | 'invalid_capacity'
   | 'enrolment_outside_year' | 'end_before_enrolment' | 'status_reason_required' | 'end_date_required' | 'unexpected_end_date'
 
+// prettier-ignore
 export type AcademicIssue = Readonly<{ code: AcademicIssueCode; message: string; field?: string }>
 
 function isRealDate(value: string): boolean {
@@ -18,6 +26,7 @@ function isRealDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
+// prettier-ignore
 export function validateAcademicYear(input: AcademicYearInput): AcademicIssue[] {
   const issues: AcademicIssue[] = []
   if (!input.name.trim() || input.name.trim().length > 80) issues.push({ code: 'missing_name', message: 'Enter an academic year name.', field: 'name' })
@@ -26,6 +35,7 @@ export function validateAcademicYear(input: AcademicYearInput): AcademicIssue[] 
   return issues
 }
 
+// prettier-ignore
 export function validateAcademicTerm(input: AcademicTermInput): AcademicIssue[] {
   const issues: AcademicIssue[] = []
   if (!input.name.trim() || input.name.trim().length > 80) issues.push({ code: 'missing_name', message: 'Enter a term name.', field: 'name' })
@@ -38,6 +48,7 @@ export function validateAcademicTerm(input: AcademicTermInput): AcademicIssue[] 
   return issues
 }
 
+// prettier-ignore
 export function validateClassDefinition(input: { name: string; code: string; capacity?: number }): AcademicIssue[] {
   const issues: AcademicIssue[] = []
   if (!input.name.trim() || input.name.trim().length > 100) issues.push({ code: 'missing_name', message: 'Enter a class or stream name.', field: 'name' })
@@ -46,6 +57,7 @@ export function validateClassDefinition(input: { name: string; code: string; cap
   return issues
 }
 
+// prettier-ignore
 export function validateStudentEnrolment(input: StudentEnrolmentInput): AcademicIssue[] {
   const issues: AcademicIssue[] = []
   if (![input.startDate, input.academicYearStart, input.academicYearEnd].every(isRealDate) || (input.endDate !== undefined && !isRealDate(input.endDate))) issues.push({ code: 'invalid_date', message: 'Enter real dates in YYYY-MM-DD format.' })
@@ -66,6 +78,7 @@ const enrolmentTransitions: Readonly<Record<EnrolmentStatus, readonly EnrolmentS
   withdrawn: ['active'],
 }
 
+// prettier-ignore
 export function canTransitionEnrolmentStatus(current: EnrolmentStatus, next: EnrolmentStatus): boolean {
   return enrolmentTransitions[current].includes(next)
 }
