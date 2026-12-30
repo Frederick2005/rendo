@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   validateLearnerAllocations,
   validateRouteStops,
@@ -8,6 +10,7 @@ import {
   type TransportRoute,
 } from '~/modules/transport/routes'
 
+// prettier-ignore
 const route = (overrides: Partial<TransportRoute> = {}): TransportRoute => ({
   id: 'route-1',
   schoolId: 'school-1',
@@ -20,12 +23,14 @@ const route = (overrides: Partial<TransportRoute> = {}): TransportRoute => ({
   ...overrides,
 })
 
+// prettier-ignore
 const stops: RouteStop[] = [
   { id: 'stop-1', routeId: 'route-1', sequence: 1, name: 'School gate', pickupTime: '07:00' },
   { id: 'stop-2', routeId: 'route-1', sequence: 2, name: 'Market junction', pickupTime: '07:15' },
   { id: 'stop-3', routeId: 'route-1', sequence: 3, name: 'Hill road', pickupTime: '07:25' },
 ]
 
+// prettier-ignore
 const allocation = (overrides: Partial<LearnerRouteAllocation> = {}): LearnerRouteAllocation => ({
   id: 'allocation-1',
   schoolId: 'school-1',
@@ -38,6 +43,7 @@ const allocation = (overrides: Partial<LearnerRouteAllocation> = {}): LearnerRou
   ...overrides,
 })
 
+// prettier-ignore
 describe('school transport routes', () => {
   it('validates required route fields and capacity', () => {
     expect(validateTransportRoute(route())).toEqual([])
