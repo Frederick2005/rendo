@@ -1,4 +1,6 @@
+// prettier-ignore
 export type PortalActorKind = 'guardian' | 'student'
+// prettier-ignore
 export type PortalResourceKind =
   | 'attendance_summary'
   | 'published_result'
@@ -10,8 +12,10 @@ export type PortalResourceKind =
   | 'behaviour_case'
   | 'support_plan'
   | 'medical_record'
+// prettier-ignore
 export type GuardianLinkState = 'pending' | 'verified' | 'revoked'
 
+// prettier-ignore
 export type PortalActor = Readonly<{
   userId: string
   schoolId: string
@@ -19,6 +23,7 @@ export type PortalActor = Readonly<{
   learnerId?: string
 }>
 
+// prettier-ignore
 export type GuardianLearnerLink = Readonly<{
   schoolId: string
   guardianUserId: string
@@ -28,6 +33,7 @@ export type GuardianLearnerLink = Readonly<{
   revokedAt?: string
 }>
 
+// prettier-ignore
 export type PortalResource = Readonly<{
   schoolId: string
   learnerId?: string
@@ -35,6 +41,7 @@ export type PortalResource = Readonly<{
   visibility: 'draft' | 'published' | 'restricted'
 }>
 
+// prettier-ignore
 export type PortalAccessDecision = Readonly<{
   allowed: boolean
   reason:
@@ -50,6 +57,7 @@ export type PortalAccessDecision = Readonly<{
     | 'resource_not_shared'
 }>
 
+// prettier-ignore
 const studentShareable = new Set<PortalResourceKind>([
   'attendance_summary',
   'published_result',
@@ -58,6 +66,7 @@ const studentShareable = new Set<PortalResourceKind>([
   'announcement',
 ])
 
+// prettier-ignore
 const guardianShareable = new Set<PortalResourceKind>([
   'attendance_summary',
   'published_result',
@@ -68,6 +77,7 @@ const guardianShareable = new Set<PortalResourceKind>([
   'announcement',
 ])
 
+// prettier-ignore
 export function canAccessPortalResource(
   actor: PortalActor,
   resource: PortalResource,
