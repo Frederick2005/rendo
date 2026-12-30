@@ -1,0 +1,69 @@
+# Competitor source and workflow deep-audit log
+
+**Status:** in progress. This file records source files actually inspected in the current deep-review pass. It does not claim that every source file or test in either repository has been read.
+
+## Immutable upstream snapshots
+
+- Gibbon: `GibbonEdu/core@v31.0.00`, tree `e4152124becf3119a0bfa45cf6a11cfce97784b8`.
+- Frappe Education: `frappe/education@develop`, tree `ea7270bd02d68fca8329cb5afe609747dc942edb`.
+
+The recursive trees are complete (not truncated). Counts: Gibbon 3,860 tracked files, including 2,659 PHP and 605 JS; Frappe Education 870 tracked files, including 416 Python, 112 JS and 36 Vue. Gibbon has 486 tracked test-area files; Frappe Education has 80 Python test files. File counts include non-source assets and fixtures. A complete tree is an inventory, not a semantic audit.
+
+## 1. Frappe Education: additional source paths inspected
+
+| Source path | Behaviours and safeguards confirmed | Rendo implications |
+|---|---|---|
+| `education/education/doctype/student/student.py` | Student date validation (DOB cannot be future or after joining; joining cannot exceed leaving); linked-user validation; uniqueness; applicant status update; ERPNext Customer linkage; course/program enrolment helpers. | Model student identity separately from login identity; enforce lifecycle date invariants on server; use explicit guardian/contact relationships; avoid silently creating billing identities without a clear finance policy. |
+| `education/education/doctype/student_attendance/student_attendance.py` | Required-field checks; no future attendance; schedule-derived date; batch/date validation; student membership validation; duplicate detection; holiday checks. | Rendo attendance needs unique constraints and server validation for learner, school, class/session, date and register type; offline sync must resolve duplicate/conflicting submissions deterministically. |
+| `education/education/doctype/student_attendance_tool/student_attendance_tool.py` | Attendance tool reads a class/batch roster from schedule context. | Provide a fast roster-based mobile register, but validate every submitted learner against the authoritative class roster server-side. |
+| `education/education/doctype/student_promotion/student_promotion.py` | Draft/submitted/cancelled lifecycle; target register and course validation; capacity checks; outstanding-payment checks; background processing; duplicate-job prevention; failed-row retry; promote/repeat/leave/graduate handling is reflected in promotion data model/workflow. | Promotion must be a controlled batch operation with preview, approvals, idempotency, row-level outcomes, retries and an immutable audit trail. Do not implement as a blind bulk class update. |
+| `education/education/doctype/subject_scheduling_tool/subject_scheduling_tool.py` | Required slot validation; disabled-batch check; date-range validation; weekly slot requirements; overlap detection and schedule creation/deletion. | Scheduling must validate teacher, class, room, date and time collisions; return actionable conflict details and preserve a change history. |
+| `education/education/doctype/fee_schedule/fee_schedule.py` | Fee component validation; compare schedule total against fee structure; asynchronous generation; student-specific fee creation; invoice/order generation paths. | Separate fee plan, charge, invoice, payment and allocation. Fee generation needs preview, idempotency, per-student exceptions and reconciliation. |
+| `education/education/doctype/fees/fees.py` | Fee validation is tied to course enrolment; submit/cancel hooks and GL-entry lifecycle. | Rendo should use immutable financial events, controlled reversals and a payment-provider integration boundary. Do not mutate paid balances as a shortcut. |
+| `education/education/doctype/hostel_allocation/hostel_allocation.py` | Academic-period and date validation; bed/gender/overlap checks; locks bed and student in consistent order to avoid deadlocks; billing periods, invoices, check-in/out and occupancy refresh. | Boarding needs concurrency-safe allocation, capacity constraints, explicit stay lifecycle and billing separation. |
+| `education/api/admissions.py` | Applicant portal endpoints for open registers, create/read/save/submit, upload, offer response, withdrawal and interviews; blocks edits after submission; verifies ownership; validates allowed file type and size. | Public admissions must use a narrow applicant-owned API, signed/controlled uploads, server-side ownership checks, rate limits, file scanning and a clear post-submit correction workflow. |
+| `education/api/permissions.py` | App-level permission gate allows Administrator or Education Manager; separate record/query permissions are part of the broader permission setup. | Rendo must combine tenant membership, role/capability and record-level policy checks; a module-level role gate alone is insufficient. |
+
+### Frappe test-suite inventory
+
+The complete tree contains 80 Python test files under DocType folders (plus test utility and JSON fixtures). The first ten inspected test modules include `academic_plan`, `academic_term`, `academic_year`, `admission_interview`, `admission_register`, `area_of_specialization`, `area_of_study`, `article`, `assessment_group` and `assessment_plan`. Test conventions are not uniform: some tests are inherited/base test scaffolds or rely on fixture records, so counting test methods alone undercounts coverage. The remaining 70 test modules and fixture files still require semantic review.
+
+## 2. Gibbon: additional source paths inspected
+
+| Source path | Behaviours and safeguards confirmed | Rendo implications |
+|---|---|---|
+| `modules/Admissions/applicationFormProcess.php` | Stores application form context and account identity; invokes form-builder validation; handles file-upload partial failures and redirects with validation errors. | Admissions forms need server-owned form context, validation summaries and explicit upload failure recovery. |
+| `modules/Admissions/applications_manage_acceptProcess.php` | Checks action-level permission before processing acceptance; uses application form storage/context. | Acceptance and student conversion are privileged, auditable state transitions, not simple status toggles. |
+| `modules/Attendance/attendance_take_byCourseClassProcess.php` | Checks action accessibility and school-open-day condition before attendance writes. | Attendance should reject invalid school dates and enforce role/class assignment before persistence. |
+| `modules/Markbook/markbook_edit_addMultiProcess.php` | Checks action permission and creates multiple markbook columns with weighting, attainment/effort scales, rubric references, visibility flags, term and creator/editor metadata. | Assessments need reusable columns/components, grading-scale and rubric references, student/parent visibility policy and audit metadata. |
+| `modules/Planner/planner_addAutoSave.php` | Checks access before planner autosave endpoint. | Autosave is a useful UX pattern, but Rendo must add optimistic concurrency/versioning, tenant and ownership checks, and clear save status. |
+| `modules/Finance/invoices_manage_addProcess.php` | Supports invoices to families and companies, scheduled/ad-hoc billing, invoice-fee line items, due dates, invoice updates and differentiated processing outcomes. | Billing party can be guardian/family or sponsor/company; model payer separately from learner and preserve invoice line-item snapshots. |
+| `modules/Finance/expenses_manage_addProcess.php` | Requires explicit expense-management permission; stores budget/cycle, cost, payment details and approval/payment log events. | Expenses require budget controls, approval states, payment recording and append-only activity history. |
+
+The above is a targeted additional pass, not all Gibbon source paths. Gibbon has 486 tracked test-area files; its acceptance suite covers many module workflows, and each test must be read to distinguish tested behaviour from merely named coverage.
+
+## 3. Cross-repository engineering conclusions
+
+1. **Permission checks must be server-side and layered.** Gibbon checks action accessibility at the request boundary. Frappe combines app, document and query permission paths. Rendo needs tenant scope + membership + capability + record policy on every query and command.
+2. **Bulk operations need explicit state machines.** Assessment, promotion, invoice generation and admissions all have meaningful draft/submit/approve/cancel or retry semantics. Use transactional commands, idempotency keys, row-level outcomes and audit records.
+3. **Financial data needs a ledger-like model.** Fee structures, generated charges, invoice lines, payments, allocations, reversals, sponsors and expenses are distinct concepts. Rendo must not treat a payment provider's confirmation as a mutable balance field.
+4. **Operational date rules are domain-specific.** Attendance, school days, academic terms, promotion windows and hostel stays need centralised calendar rules and timezone-safe school-local dates.
+5. **Offline support must not weaken integrity.** Mobile attendance and marks capture can queue locally, but server sync must revalidate roster membership, dates, duplicate submissions, user authority and version conflicts.
+6. **Uploads are part of the workflow security boundary.** Admissions upload validation demonstrates file type/size constraints; Rendo also needs content scanning, private object storage, tenant-bound download authorization and retention/deletion policies.
+7. **Concurrency is a product feature.** Hostel allocation locks related records to avoid double booking. Rendo should use database constraints and transactions for room/bed booking, timetable slots, enrolment capacity and financial posting.
+8. **Do not inherit dependency features by assumption.** ERPNext supplies accounting/customer infrastructure used by Education; Rendo should decide which finance capabilities are native, integrated or out of scope.
+
+## 4. Remaining work required before calling the audit complete
+
+- [ ] Read and classify all remaining Gibbon first-party PHP and JS files, not just the module entry points.
+- [ ] Read all 486 Gibbon test-area files, separating acceptance scenarios, fixtures, helpers and actual assertions.
+- [ ] Read all remaining Frappe first-party Python, JS and Vue files, including hooks, reports, APIs, patches, web forms, workspace and frontend components.
+- [ ] Read all 80 Frappe Python tests and relevant JSON fixtures; map each test to rules and known gaps.
+- [ ] Trace all external integrations, scheduled jobs, notifications, import/export handlers, permissions and background workers in both projects.
+- [ ] Audit Gibbon extension repositories separately if Rendo is intended to match the wider extension ecosystem.
+- [ ] Complete source-path → capability → Rendo workflow → Rendo test traceability.
+- [ ] Review GPL-3.0 obligations and transitive dependency licences with qualified counsel before any code or asset reuse.
+
+## 5. Legal and independence boundary
+
+Both upstream projects are GPL-3.0. This audit records independently implementable product requirements and behavioural observations. It does not authorise copying upstream source, schema, assets, text or distinctive UI. Rendo implementation should be independently authored unless Mathyra deliberately chooses a legally reviewed compatible reuse strategy.
