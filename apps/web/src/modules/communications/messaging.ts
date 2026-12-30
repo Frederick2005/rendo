@@ -1,6 +1,9 @@
+// prettier-ignore
 export type DeliveryChannel = 'email' | 'sms' | 'push'
+// prettier-ignore
 export type MessageState = 'draft' | 'queued' | 'sending' | 'sent' | 'partially_failed' | 'failed' | 'cancelled'
 
+// prettier-ignore
 export type CommunicationRecipient = Readonly<{
   id: string
   schoolId: string
@@ -12,6 +15,7 @@ export type CommunicationRecipient = Readonly<{
   quietHours?: Readonly<{ startMinute: number; endMinute: number; timezone: string }>
 }>
 
+// prettier-ignore
 export type MessageRequest = Readonly<{
   id: string
   idempotencyKey: string
@@ -22,6 +26,7 @@ export type MessageRequest = Readonly<{
   scheduledAt?: string
 }>
 
+// prettier-ignore
 export type DeliveryAttempt = Readonly<{
   recipientId: string
   state: 'queued' | 'sent' | 'failed' | 'suppressed'
@@ -29,6 +34,7 @@ export type DeliveryAttempt = Readonly<{
   failureCode?: string
 }>
 
+// prettier-ignore
 export type CommunicationIssueCode =
   | 'missing_identifier'
   | 'invalid_channel'
@@ -44,16 +50,20 @@ export type CommunicationIssueCode =
   | 'duplicate_recipient'
   | 'invalid_transition'
 
+// prettier-ignore
 export type CommunicationIssue = Readonly<{ code: CommunicationIssueCode; message: string; recipientId?: string }>
 
+// prettier-ignore
 const CHANNEL_LIMITS: Record<DeliveryChannel, number> = { email: 10000, sms: 1000, push: 2000 }
 
+// prettier-ignore
 function validIso(value: string): boolean {
   if (!value.trim()) return false
   const date = new Date(value)
   return Number.isFinite(date.getTime()) && date.toISOString() === value
 }
 
+// prettier-ignore
 export function validateMessageRequest(request: MessageRequest): CommunicationIssue[] {
   const issues: CommunicationIssue[] = []
   if (!request.id.trim() || !request.idempotencyKey.trim() || !request.schoolId.trim() || !request.createdBy.trim()) {
@@ -70,6 +80,7 @@ export function validateMessageRequest(request: MessageRequest): CommunicationIs
   return issues
 }
 
+// prettier-ignore
 export function resolveEligibleRecipients(
   request: MessageRequest,
   recipients: readonly CommunicationRecipient[],
@@ -104,6 +115,7 @@ export function resolveEligibleRecipients(
   return { eligible, suppressed, issues }
 }
 
+// prettier-ignore
 export function isWithinQuietHours(
   minuteOfDay: number,
   quietHours: NonNullable<CommunicationRecipient['quietHours']>,
@@ -121,6 +133,7 @@ export function isWithinQuietHours(
     : minuteOfDay >= startMinute || minuteOfDay < endMinute
 }
 
+// prettier-ignore
 const ALLOWED_TRANSITIONS: Record<MessageState, readonly MessageState[]> = {
   draft: ['queued', 'cancelled'],
   queued: ['sending', 'cancelled'],
@@ -131,10 +144,12 @@ const ALLOWED_TRANSITIONS: Record<MessageState, readonly MessageState[]> = {
   cancelled: [],
 }
 
+// prettier-ignore
 export function canTransitionMessage(from: MessageState, to: MessageState): boolean {
   return ALLOWED_TRANSITIONS[from].includes(to)
 }
 
+// prettier-ignore
 export function summarizeDeliveries(attempts: readonly DeliveryAttempt[]): {
   queued: number
   sent: number
