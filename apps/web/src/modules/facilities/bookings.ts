@@ -1,3 +1,4 @@
+// prettier-ignore
 export type Facility = Readonly<{
   id: string
   schoolId: string
@@ -6,6 +7,7 @@ export type Facility = Readonly<{
   active: boolean
 }>
 
+// prettier-ignore
 export type FacilityBooking = Readonly<{
   id: string
   schoolId: string
@@ -17,6 +19,7 @@ export type FacilityBooking = Readonly<{
   state: 'requested' | 'approved' | 'rejected' | 'cancelled'
 }>
 
+// prettier-ignore
 export type FacilityIssueCode =
   | 'missing_identifier'
   | 'invalid_capacity'
@@ -29,18 +32,22 @@ export type FacilityIssueCode =
   | 'empty_purpose'
   | 'invalid_transition'
 
+// prettier-ignore
 export type FacilityIssue = Readonly<{ code: FacilityIssueCode; message: string }>
 
+// prettier-ignore
 function validIso(value: string): boolean {
   if (!value.trim()) return false
   const date = new Date(value)
   return Number.isFinite(date.getTime()) && date.toISOString() === value
 }
 
+// prettier-ignore
 function overlaps(a: FacilityBooking, b: FacilityBooking): boolean {
   return Date.parse(a.startAt) < Date.parse(b.endAt) && Date.parse(b.startAt) < Date.parse(a.endAt)
 }
 
+// prettier-ignore
 export function validateFacility(facility: Facility): FacilityIssue[] {
   const issues: FacilityIssue[] = []
   if (!facility.id.trim() || !facility.schoolId.trim() || !facility.name.trim()) {
@@ -52,6 +59,7 @@ export function validateFacility(facility: Facility): FacilityIssue[] {
   return issues
 }
 
+// prettier-ignore
 export function validateFacilityBooking(
   facility: Facility,
   booking: FacilityBooking,
@@ -79,6 +87,7 @@ export function validateFacilityBooking(
   return issues
 }
 
+// prettier-ignore
 export function canTransitionFacilityBooking(
   from: FacilityBooking['state'],
   to: FacilityBooking['state'],
