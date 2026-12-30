@@ -235,3 +235,12 @@ Additional test files opened:
 - `student_leave_application/test_student_leave_application.py`: tests attendance record creation from leave, updates when leave changes, cancellation behaviour, holiday handling and invalid leave validation.
 
 Frappe DocType test files opened: **65 of 80**. The leave tests confirm that approved leave is operationally coupled to attendance records. Rendo should represent leave as a source event with a traceable attendance effect, and reversing/cancelling leave should reconcile the affected attendance without erasing the original history.
+
+## 21. Frappe Education: student promotion and subject registration test inventory
+
+Additional test files opened:
+
+- `student_log/test_student_log.py`, `student_promotion/test_student_promotion.py`, `student_report_generation_tool/test_student_report_generation_tool.py` and `subject/test_subject.py`: no locally declared test methods/assertions in retrieved bodies.
+- `subject_registration/test_subject_registration.py`: tests credit vs credit-hour precedence, regular/non-credit-based unit-load behaviour, minimum/maximum credit validation and total-credit calculation.
+
+Frappe DocType test files opened: **70 of 80**. Subject registration rules show that academic load constraints vary by programme/registration mode; Rendo should configure credit/unit semantics rather than hard-code one universal subject-count rule.
