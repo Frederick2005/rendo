@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import '~/styles/additional-modules.css'
 
 type ExtraModule = 'Behaviour' | 'School calendar' | 'Individual needs' | 'Facilities'
 
