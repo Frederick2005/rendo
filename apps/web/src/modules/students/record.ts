@@ -50,8 +50,12 @@ export type StudentRecordIssue = Readonly<{
 }>
 
 const clean = (value: string | undefined): string => value?.trim() ?? ''
-const validDate = (value: string | undefined): boolean =>
-  value === undefined || (value.length === 10 && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T00:00:00Z')))
+const validDate = (value: string | undefined): boolean => {
+  if (value === undefined) return true
+  if (value.length !== 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false
+  const parsed = new Date(value + 'T00:00:00Z')
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
 
 export function validateStudentRecord(
   input: StudentRecordInput,
