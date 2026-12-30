@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { canTransitionStudentStatus, type StudentLifecycleStatus } from '~/modules/students/record'
 import {
   canSubmitAssessment,
   summarizeMarkEntries,
@@ -1282,6 +1283,13 @@ function StudentRecordWorkflow({
   ] as const
   const [selectedLearner, setSelectedLearner] = useState(learners[0].name)
   const learner = learners.find((item) => item.name === selectedLearner) ?? learners[0]
+  const [lifecycleStatuses, setLifecycleStatuses] = useState<Record<string, StudentLifecycleStatus>>({
+    'Amina Nambasa': 'enrolled',
+    'Brian Ochieng': 'enrolled',
+    'Cynthia Ayaa': 'enrolled',
+  })
+  const [nextLifecycleStatus, setNextLifecycleStatus] = useState<StudentLifecycleStatus>('withdrawn')
+  const [lifecycleReason, setLifecycleReason] = useState('')
   const [guardians, setGuardians] = useState<Record<string, DemoGuardian[]>>({
     'Amina Nambasa': [
       { id: 'GDN-1001', name: 'Sarah Nambasa', relationship: 'Mother', phone: '+256 772 100 201', academic: true, finance: true, primary: true },
@@ -1361,17 +1369,24 @@ function StudentRecordWorkflow({
   }
 
   function saveAllocation() {
-    if (!effectiveDate || !allocationReason.trim()) {
-      onNotice('Enter an effective date and reason before submitting the proposed placement.')
+    const parsedEffectiveDate = new Date(effectiveDate + 'T00:00:00')
+    const currentPlacement = currentHistory.find((item) => item.state === 'Current')
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate) || Number.isNaN(parsedEffectiveDate.getTime()) || parsedEffectiveDate.toISOString().slice(0, 10) !== effectiveDate || !allocationReason.trim()) {
+      onNotice('Enter a valid effective date and reason before submitting the proposed placement.')
       return
     }
-    if (currentHistory.some((item) => item.state === 'Current' && item.className === allocation && item.year === '2027')) {
+    if (currentPlacement && effectiveDate <= currentPlacement.startDate) {
+      onNotice('The proposed placement must start after the current placement began.')
+      return
+    }
+    const placementYear = effectiveDate.slice(0, 4)
+    if (currentHistory.some((item) => item.state === 'Proposed' && item.className === allocation && item.year === placementYear)) {
       onNotice('This learner already has the proposed 2027 class placement.')
       return
     }
     const next: DemoEnrolment = {
-      id: 'ENR-' + learner.id + '-27',
-      year: '2027',
+      id: 'ENR-' + learner.id + '-' + placementYear.slice(-2),
+      year: placementYear,
       className: allocation,
       startDate: effectiveDate,
       endDate: '',
@@ -1388,7 +1403,7 @@ function StudentRecordWorkflow({
         <div>
           <span className="module-eyebrow">STUDENT RECORD WORKFLOW / PREVIEW</span>
           <h2>{title}: {learner.name}</h2>
-          <p>{learner.id} · Admission reference {learner.admission} · {learner.status}</p>
+          <p>{learner.id} · Admission reference {learner.admission} · {lifecycleStatuses[selectedLearner]}</p>
         </div>
         <span className="workflow-count">{tab === 'Progression' ? '2027 cycle' : 'School-scoped demo record'}</span>
       </div>
@@ -1418,6 +1433,23 @@ function StudentRecordWorkflow({
             <label>Admission date<input type="date" value={learner.admissionDate} readOnly /></label>
             <label>Admission number<input value={learner.admission} readOnly /></label>
             <label>Lifecycle status<input value={learner.status} readOnly /></label>
+          </div>
+          <div className="student-status-transition">
+            <h3>Lifecycle status transition</h3>
+            <div className="workflow-form-grid">
+              <label>New status<select value={nextLifecycleStatus} onChange={(event) => setNextLifecycleStatus(event.target.value as StudentLifecycleStatus)}><option value="applicant">Applicant</option><option value="admitted">Admitted</option><option value="enrolled">Enrolled</option><option value="withdrawn">Withdrawn</option><option value="graduated">Graduated</option><option value="archived">Archived</option></select></label>
+              <label>Reason for change<input value={lifecycleReason} onChange={(event) => setLifecycleReason(event.target.value)} placeholder="Required audit reason" /></label>
+            </div>
+            <button className="module-button primary" onClick={() => {
+              const current = lifecycleStatuses[selectedLearner]
+              if (!lifecycleReason.trim()) onNotice('A reason is required for a lifecycle status change.')
+              else if (!canTransitionStudentStatus(current, nextLifecycleStatus)) onNotice('This lifecycle transition is not permitted: ' + current + ' → ' + nextLifecycleStatus + '.')
+              else {
+                setLifecycleStatuses((state) => ({ ...state, [selectedLearner]: nextLifecycleStatus }))
+                onNotice('Preview status changed to ' + nextLifecycleStatus + '. A live workflow must record actor, reason, timestamp and approval where required.')
+                setLifecycleReason('')
+              }
+            }}>Validate and apply preview transition</button>
           </div>
           <div className="workflow-checklist">
             <span>✓ Immutable generated student number: {learner.id}</span>
