@@ -1,10 +1,13 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   canUseModule,
   validateSchoolSubscription,
   type SchoolSubscription,
 } from '~/modules/platform/subscriptions'
 
+// prettier-ignore
 const subscription = (overrides: Partial<SchoolSubscription> = {}): SchoolSubscription => ({
   id: 'subscription-1',
   schoolId: 'school-1',
@@ -19,6 +22,7 @@ const subscription = (overrides: Partial<SchoolSubscription> = {}): SchoolSubscr
   ...overrides,
 })
 
+// prettier-ignore
 describe('school subscriptions and module entitlements', () => {
   it('validates subscription identity, dates and unique module entitlements', () => {
     expect(validateSchoolSubscription(subscription())).toEqual([])
