@@ -10,7 +10,7 @@
 - Support low-connectivity/mobile data capture and bulk import with validation and human review.
 
 ## Core entities
-- `Student`: school-scoped identity, admission number, names, date of birth, sex, lifecycle status, timestamps.
+- `Student`: school-scoped identity, immutable database UUID, immutable generated student number, optional school admission number, names, date of birth, sex, lifecycle status, timestamps.
 - `Guardian`: person identity and contact channels; must not be conflated with a payer account.
 - `StudentGuardian`: student/guardian relationship, primary-contact flag, academic-update consent, finance-update consent, effective dates.
 - `StudentEnrolment`: student, academic year, class/stream, roll number, status and effective dates. Do not overwrite previous years.
@@ -18,7 +18,9 @@
 - `StudentStatusEvent`: append-only transition history with actor, reason and timestamp.
 
 ## Invariants
-- Admission number is unique within a school (database constraint required; never rely on client validation).
+- Every learner receives a generated, immutable student number when inserted. It is unique within the school and allocated by a PostgreSQL atomic counter; clients must never generate it.
+- Student ID format is configurable per school: uppercase prefix, optional year segment, sequence padding and annual or continuous numbering. Example: `GHC-2027-00001`.
+- Admission number is optional and unique within a school when supplied. It is a separate field and must not be confused with the generated student number.
 - A learner can have multiple guardians, but each guardian is linked once per learner and at most one is primary at a time.
 - Guardian academic and finance notifications are independently configurable.
 - Date of birth cannot be in the future; admission cannot predate birth; leaving cannot predate admission.
@@ -43,13 +45,20 @@
 - `students.export`
 
 ## UI workflow
-1. Search/filter learners by admission number, name, class, status and academic year.
+1. Search/filter learners by generated student number, admission number, name, class, status and academic year.
 2. Create a learner with required identity fields; show inline field-level validation.
 3. Add guardian relationships and independent communication preferences.
 4. Allocate class/stream through a dated enrolment record, not by overwriting student identity.
 5. Display a timeline for status changes, enrolments, documents and corrections.
 6. Allow authorised staff to request/approve corrections; preserve old and new values in audit history.
 7. Bulk import must preview row-level errors and require confirmation before commit; no silent partial import.
+
+## Student ID cards and exports
+- Display the generated student number prominently on the learner profile, class registers, reports and printable student ID card.
+- Provide a school-configurable ID card template with school name/logo, student photo (optional), learner name, generated student number, class/stream and academic year where relevant.
+- A QR code may resolve through an authenticated, short-lived or otherwise privacy-preserving verification flow. Never encode private student details or expose a predictable public record URL in the QR payload.
+- Support front/back PDF printing and batch card generation. Reprints must not allocate a new student number.
+- Changing the school's prefix/format affects newly issued IDs only; never rewrite existing student numbers.
 
 ## API/service contract
 - `createStudent(input, guardianLinks, context)`
@@ -62,7 +71,9 @@
 All commands validate trusted tenant membership and capability server-side, then write the domain change, audit event and outbox event in one database transaction. Idempotency keys are required for retried create/import commands.
 
 ## Acceptance criteria
-- Duplicate admission numbers within a school are rejected under concurrent requests.
+- Generated student numbers are unique within a school under concurrent creation requests, including concurrent requests from separate app instances.
+- Duplicate admission numbers within a school are rejected under concurrent requests when an admission number is supplied.
+- A new school automatically receives default ID settings derived from its slug; an authorised administrator can configure the prefix and sequence policy before issuing IDs.
 - Cross-school IDs cannot be read, linked or mutated even if guessed.
 - Invalid date ordering, duplicate guardians and invalid lifecycle transitions are rejected server-side.
 - Guardian notification preferences are independent.
@@ -72,7 +83,8 @@ All commands validate trusted tenant membership and capability server-side, then
 - Student profile and guardian data are usable on a narrow Android viewport.
 
 ## Tests still required beyond the initial pure-domain tests
-- PostgreSQL uniqueness and tenant-isolation tests under the runtime role.
+- PostgreSQL uniqueness, atomic counter, immutable ID and tenant-isolation tests under the runtime role.
+- Student ID card PDF rendering, batch printing and privacy-safe QR verification tests.
 - Concurrent admission-number insert race.
 - Authorization tests for each capability and cross-school identifier probing.
 - Transaction rollback when audit/outbox writes fail.
