@@ -1,4 +1,6 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import {
   validateBedAllocations,
   validateBoardingRoom,
@@ -6,6 +8,7 @@ import {
   type BoardingRoom,
 } from '~/modules/boarding/allocations'
 
+// prettier-ignore
 const room = (overrides: Partial<BoardingRoom> = {}): BoardingRoom => ({
   id: 'room-1',
   schoolId: 'school-1',
@@ -16,6 +19,7 @@ const room = (overrides: Partial<BoardingRoom> = {}): BoardingRoom => ({
   ...overrides,
 })
 
+// prettier-ignore
 const allocation = (overrides: Partial<BedAllocation> = {}): BedAllocation => ({
   id: 'bed-allocation-1',
   schoolId: 'school-1',
@@ -28,6 +32,7 @@ const allocation = (overrides: Partial<BedAllocation> = {}): BedAllocation => ({
   ...overrides,
 })
 
+// prettier-ignore
 describe('boarding room and bed allocations', () => {
   it('validates room identifiers and capacity', () => {
     expect(validateBoardingRoom(room())).toEqual([])
