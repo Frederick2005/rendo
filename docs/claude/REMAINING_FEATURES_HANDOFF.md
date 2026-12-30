@@ -231,7 +231,7 @@ Existing generic workspaces are interactive demonstrations backed by fictional i
 
 Recent UI improvements add labelled search/table controls, keyboard-operable record detail actions, a labelled create dialog and touch-friendly horizontal table scrolling. Mobile visual QA has **not** yet been verified. Next UI tasks:
 1. Exercise every role and navigation item at 360px, 390px, 768px and desktop widths; fix any overflow, clipped actions, drawer or modal issues.
-2. Add dedicated role-specific teacher flows for lesson attendance, marks entry, assignments and timetable; do not make teachers navigate through owner-oriented generic tables.
+2. A dedicated teacher preview now covers class groups, sample rosters, assignment drafts/publishing, timetable and teaching resources. Continue by connecting these screens to authenticated teacher-scoped services, then extend teacher attendance and marks-entry previews with roster-aware offline drafts and server-side submission.
 3. Finish student list/detail, guardian contacts, document review, class allocation and progression screens as a single coherent student lifecycle.
 4. Complete the ID-card designer, batch issue/reprint/revoke and real PDF/QR workflows only after their server-side security foundations exist.
 5. Keep demo banners and fictional sample data explicit until each workflow is backed by verified server operations and tests.
