@@ -191,3 +191,12 @@ Additional test files opened:
 The hostel tests are particularly valuable: they establish that an allocation is not just a bed/student link. It is a time-bounded stay, with concurrency, billing, maintenance, cancellation, campus access and occupancy semantics. Rendo should build this as a proper lifecycle with database-level collision protection and auditable financial reversal.
 
 Frappe DocType tests opened: **40 of 80**. The remaining 40 have not yet been reviewed.
+
+## 16. Frappe Education: hostel child records, payment record and programme tests
+
+Additional test files opened:
+
+- `hostel_bed/test_hostel_bed.py`, `hostel_room/test_hostel_room.py`, `intake_year/test_intake_year.py` and `payment_record/test_payment_record.py`: no local test methods/assertions in the retrieved bodies.
+- `program/test_program.py`: verifies course-list retrieval for a programme and expected course ordering/content.
+
+Frappe DocType tests opened: **45 of 80**. This count records files opened, not 45 modules with substantive local assertions; several are small inherited/base test shells. The next tranche should cover the remaining programme, room, scheduling, student, promotion and attendance tests.
