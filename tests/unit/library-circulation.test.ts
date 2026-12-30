@@ -1,7 +1,11 @@
+// prettier-ignore
 import { describe, expect, it } from 'vitest'
+// prettier-ignore
 import { canRenewLoan, validateCheckout, validateLibraryPolicy, validateReturn, type LibraryLoan, type LibraryPolicy } from '~/modules/library/circulation'
 
+// prettier-ignore
 const policy: LibraryPolicy = { maxActiveLoans: 3, maxRenewals: 2, loanDays: 14 }
+// prettier-ignore
 const loan: LibraryLoan = { loanId: 'loan-1', schoolId: 'school-1', copyId: 'copy-1', studentId: 'student-1', checkedOutOn: '2027-01-01', dueOn: '2027-01-15', status: 'active', renewalCount: 1 }
 
 describe('library circulation', () => {
