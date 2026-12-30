@@ -5,7 +5,7 @@ GRANT USAGE ON SCHEMA public, app_private TO rendo_card_runtime;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app_private TO rendo_card_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
   public.schools, public.student_id_settings, public.student_id_counters, public.students,
-  public.student_status_events, public.student_card_templates, public.student_card_issues, public.student_card_events
+  public.student_card_templates, public.student_card_issues, public.student_card_events
 TO rendo_card_runtime;
 
 INSERT INTO public.schools (id, slug, name)
