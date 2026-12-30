@@ -1,0 +1,179 @@
+# Claude Code handoff: remaining Rendo implementation backlog
+
+**Purpose:** this document is the execution queue for work that is not yet complete. Read it together with `docs/IMPLEMENTATION_STATUS.md`, the relevant domain specification, and the current source. Do not rebuild existing foundations. Do not treat mock data or preview screens as persisted features.
+
+**Current working branch:** `feat/core-foundation-and-competitor-research`. Preserve existing changes and keep work on this branch until the owner chooses otherwise.
+
+## 0. First inspect, then implement
+
+Before coding:
+1. Read `docs/claude/README.md`, `docs/IMPLEMENTATION_STATUS.md`, the feature spec for the target module, current migrations and tests.
+2. Inspect the actual route tree, package scripts, server function conventions, database client, auth/session implementation, RLS roles, UI components and current uncommitted state. Do not invent a second architecture.
+3. Run the existing checks and record baseline failures before changing anything.
+4. Build a dependency map. Student identity and academic enrolment are shared dependencies; never duplicate student, guardian, class or school records inside a feature module.
+5. Implement one vertical slice at a time: migration → domain rules → server operations → authorization → UI → audit/outbox → unit/integration/E2E tests → docs.
+6. Update `docs/IMPLEMENTATION_STATUS.md` only when code and tests actually support the status claimed.
+
+## 1. Security and application runtime — blocking dependency for live modules
+
+The database migrations currently describe tenant isolation, but a secure production runtime must be proven before connecting real school records.
+
+- Implement authentication and session lifecycle using the selected provider; support school membership selection and multiple school memberships.
+- Derive school and user IDs from verified server session context. Never trust `school_id`, role, permission, user ID or tenant claims supplied by the browser.
+- Create a non-owner database runtime role that cannot bypass RLS. Verify connection pooling does not leak session tenant context between requests.
+- Centralize authorization: capability check, school membership, resource ownership and record-level scope. Deny by default.
+- Add CSRF/origin protection where relevant, rate limits, input validation, secure cookie/session settings, secrets management and upload authorization.
+- Add audit event helpers and transactional outbox/idempotency helpers. Do not send email/SMS or call providers inside a DB transaction.
+- Add backup, restore, retention, export, deletion/legal-hold and incident-response procedures.
+- Test cross-tenant access with two real test schools for every domain, including list, detail, search, update, export and file access.
+
+**Do not** connect frontend preview data to production tables until these controls are tested.
+
+## 2. Admissions — next vertical slice
+
+Read `docs/specs/admissions/APPLICANT_LIFECYCLE.md` and reuse `apps/web/src/modules/admissions/workflow.ts`.
+
+Build:
+- Database-backed application cycles, application form definitions/fields, applications, guardian contacts, private documents, reviewer assignments, comments, interviews, decisions, offers and append-only events.
+- Public application route with school-specific branded form, validation, save/resume, consent, rate limiting, spam controls and private document upload.
+- Registrar workflow for triage, duplicate matching, document checklist, interview, waitlist, offer, acceptance/decline and rejection.
+- Database-generated application number unique per school/cycle.
+- Transactional accepted-applicant conversion to the existing student and academic enrolment records. Use the existing student-number allocator; enforce idempotency and one conversion per applicant.
+- Notification outbox for submitted, missing document, interview, offer, expiry and decision notices.
+- Role-based UI for registrar, headteacher and school owner; applicant-facing status view that reveals no internal notes.
+
+Tests: invalid transitions, offer expiry, duplicate application number, concurrent conversion, private document authorization, RLS and notification idempotency.
+
+## 3. Attendance — daily and lesson registers
+
+Read `docs/specs/attendance/REGISTER_AND_CORRECTIONS.md` and reuse `apps/web/src/modules/attendance/register.ts`.
+
+Build:
+- Daily class register and timetable-linked lesson register; derive rosters from effective student enrolments and teacher assignments.
+- Persist sessions, one learner mark per session, status, arrival time, note, actor and timestamps.
+- Teacher mobile capture, bulk present action, fast absent/late/excused edits, save draft and submit.
+- Offline queue with stable idempotency keys, retry state and conflict screen. A retry must not duplicate records; an offline change must not silently overwrite an approved mark.
+- Approval/return and reasoned correction request workflow; append-only before/after history; privileged reopen with reason.
+- Student, class, day, lesson and term attendance reports; configurable absence thresholds and parent alerts.
+- Never treat missing marks as absent or zero. Excused learners are excluded from the attendance rate denominator. Distinguish lesson attendance from daily attendance to avoid double-counting.
+
+Tests: concurrent writes, offline retries, timetable assignment authorization, roster snapshots, correction history, locking, timezone/day boundaries, RLS and reports.
+
+## 4. Assessments and reporting
+
+Reuse `apps/web/src/modules/assessments/marks-entry.ts`; inspect its current tests before extending.
+
+Build:
+- Assessment periods, assessment types, grade scales, subject/class/teacher assignments, weighting, rubrics, mark columns and moderation rules.
+- Teacher mark entry from the enrolled class/subject roster, keyboard-friendly bulk grid, draft autosave and import validation.
+- Score, absent, exempt and missing states remain distinct. Missing must never silently become zero.
+- Submit → moderation/return → approval → publication. Publication creates immutable versioned results; corrections after publication require authorized amendment and audit.
+- Grade calculation with school-configured grade boundaries, weighted averages and explicit rounding policy. Support lower-secondary and upper-secondary grading configurations without hard-coding one national scheme.
+- Report-card generation, PDF/print, term summaries, transcript/history, parent/student visibility and bulk exports.
+- Data quality checks for missing subjects, duplicate entries, invalid weights and incomplete class rosters.
+
+Tests: boundary scores, rounding, weighted averages, grade-scale versioning, moderation permissions, immutable published results, imports and report consistency.
+
+## 5. Finance — non-custodial school finance
+
+Read `docs/specs/finance/FEES_AND_PROVIDER_RECONCILIATION.md` and reuse `apps/web/src/modules/finance/ledger.ts`.
+
+Build:
+- Fee categories, class/year fee schedules, student-specific charges, discounts, scholarships, waivers and approval limits.
+- Invoice issue, immutable invoice lines, due dates, printable receipts, credit notes and controlled void/reversal.
+- Provider adapter interface for licensed payment providers. Funds go directly to the school's merchant account; Rendo must not hold funds.
+- Verify callbacks server-to-server (signature, timestamp, merchant/account, amount, currency and provider transaction reference). Browser redirect is never proof of payment.
+- Idempotent webhook inbox, payment status, reconciliation exceptions, allocations, unapplied credit, reversal/refund records and receipts.
+- Expenses, purchase approvals, attachments, petty cash/manual receipt controls, bank/provider reconciliation and financial reports.
+- Currency metadata and integer minor-unit arithmetic. No floating-point money and no silent invoice edits.
+
+Tests: duplicate callback, spoofed callback, wrong merchant/currency/amount, partial payment, overpayment, multiple invoices, reversal, void, RLS and report reconciliation.
+
+## 6. Staff, HR and payroll
+
+Read `docs/specs/staff/STAFF_RECORDS_LEAVE_AND_COVERAGE.md` and reuse `apps/web/src/modules/staff/leave.ts`.
+
+Build staff directory, contracts, roles, departments, qualifications, documents, recruitment, onboarding/offboarding, leave types and calendar-aware working-day balance. Add approval, cover assignment and timetable substitution. Add payroll as a separately permissioned module with maintained, dated statutory configuration; do not hard-code tax assumptions without authoritative current sources. Preserve payroll and audit history after offboarding.
+
+Tests: overlapping leave, concurrent balance reservation, school holidays, approver separation, cover conflicts, offboarding access revocation and private document access.
+
+## 7. Library
+
+Read `docs/specs/library/CIRCULATION.md` and reuse `apps/web/src/modules/library/circulation.ts`.
+
+Build title catalogue separate from physical copies, accession/barcodes, shelving, acquisitions, checkout, renewals, returns, holds, notices, lost/damaged/retired copies, optional fines/waivers and stocktakes. Lock copy records transactionally during checkout to prevent double issue.
+
+Tests: copy double-issue race, borrower limits, holds order/expiry, renewals, return history, retired copies and school isolation.
+
+## 8. Other modules still to design and implement
+
+### Timetable and cover
+- Academic-year timetable versions, periods, rooms, teacher/class/subject/stream assignments, rotation days, breaks and school-specific calendars.
+- Conflict detection across teacher, room, class and student subject combinations; substitutions and cover.
+- Publish versions to teacher/student/parent portals; preserve old versions for audit.
+
+### Communications
+- Announcements, message templates, audience segmentation, class/group recipients, parent/guardian preference and consent, email/SMS/push adapters, delivery receipts, retry queue and quiet hours.
+- Role and school authorization on recipient resolution. Avoid exposing recipient lists or student data.
+
+### Behaviour, safeguarding and individual needs
+- Behaviour observations, category, severity, witnesses, follow-up, action plan, parent communication and restricted case notes.
+- Individual support plans, accommodations, review dates, responsible staff and restricted access.
+- Sensitive medical/safeguarding data needs stricter access, audit, retention and export controls. Do not put this data in ordinary dashboard analytics.
+
+### Learning and assignments
+- Class/subject learning resources, assignments, due dates, submissions, feedback, rubrics, plagiarism workflow only if legally/ethically approved, offline learner access and teacher progress tracking.
+- Clear separation between learning content and formal assessment records.
+
+### Inventory and procurement
+- Item catalogue, units, stores, suppliers, purchase requests/orders, receiving, stock movements, issue/return, reorder thresholds, asset registers, depreciation policy and audit.
+- Transactional stock ledger; do not edit historical movements.
+
+### Transport
+- Vehicles, drivers, routes, stops, student route allocations, trip registers, attendance, incidents, maintenance, inspections, emergency contacts and parent notifications.
+- Restrict live location/child transport data to authorized staff and linked guardians; minimize retention.
+
+### Boarding and facilities
+- Houses, dormitories, beds, room allocation, occupancy/capacity, check-in/out, leave passes, roll calls, incidents, meals and maintenance.
+- Room/facility booking and conflict detection; retain historical allocations.
+
+### Reports and analytics
+- Permission-aware reports with date/class/year filters, CSV/PDF exports, scheduled reports and report definitions.
+- Aggregate queries must respect tenant scope and sensitive-data restrictions; no cross-school leakage.
+- Reconcile every financial/academic report to underlying transactional records.
+
+### Portals and integrations
+- Parent/student portal views scoped to verified relationships and published data.
+- UNEB/Ministry EMIS imports/exports only against verified current specifications; build mapping, preview, validation, error reports and test environment adapters before claiming integration.
+- Bulk import/export with dry run, duplicate resolution, row-level errors, rollback or compensating action and audit.
+
+### Platform operations
+- School onboarding, module entitlements, subscription lifecycle, support access with time-bound consent, health/usage metrics, audit and billing.
+- Support access must be visible, scoped, time-limited and logged; no silent impersonation.
+
+## 9. Definition of done for every module
+
+A module is not complete because it has a route, a mock dashboard or a TypeScript validator. Mark it complete only when all applicable items are implemented and tested:
+
+- [ ] Data model and migration with indexes, constraints and tenant RLS.
+- [ ] Server-side service functions; school/user context derived from verified session.
+- [ ] Capability and record-level authorization on every operation.
+- [ ] Transactional invariants, idempotency and concurrency protection.
+- [ ] Append-only audit/history for consequential changes.
+- [ ] Outbox for external notifications/provider callbacks.
+- [ ] Functional UI with loading, empty, error, validation and permission-denied states.
+- [ ] Accessible keyboard/mobile workflows and low-bandwidth behaviour.
+- [ ] Unit, integration, cross-tenant, concurrency and E2E tests as applicable.
+- [ ] Import/export, operational backup/restore and data-retention notes.
+- [ ] Updated spec, implementation ledger and user-facing help.
+
+## 10. Working rules
+
+- Do not copy GPL source code, SQL schemas, assets, strings or distinctive UI from Gibbon/Frappe. Use findings as functional research and implement independently.
+- Do not create fake sample records in production or present demo figures as live metrics.
+- Do not add dependencies without checking current package versions, peer compatibility and bundle impact.
+- Preserve existing route conventions, design system, manifests, migrations and user changes. No broad rewrites.
+- Add migrations in sequence; CI uses a disposable database. Never apply to production without explicit approval.
+- Keep student number allocation database-authoritative and immutable. Reprinting an ID card does not create a new student number.
+- Keep payment funds with the school's licensed provider; Rendo is a software/data integration layer.
+- Update the implementation ledger after each verified vertical slice. State precisely what is still a preview or prototype.
