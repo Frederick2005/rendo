@@ -22,7 +22,7 @@ ON CONFLICT (school_id) DO NOTHING;
 CREATE OR REPLACE FUNCTION app_private.initialize_school_student_id_settings()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
   v_prefix text;
 BEGIN
@@ -32,7 +32,7 @@ BEGIN
   ON CONFLICT (school_id) DO NOTHING;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER schools_initialize_student_id_settings
   AFTER INSERT ON public.schools
   FOR EACH ROW EXECUTE FUNCTION app_private.initialize_school_student_id_settings();
@@ -40,7 +40,7 @@ CREATE TRIGGER schools_initialize_student_id_settings
 CREATE OR REPLACE FUNCTION app_private.protect_student_id_sequence_policy()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.students WHERE school_id = OLD.school_id)
      AND (
@@ -51,7 +51,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER student_id_settings_policy_immutable
   BEFORE UPDATE ON public.student_id_settings
