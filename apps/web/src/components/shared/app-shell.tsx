@@ -39,11 +39,13 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'School profile', icon: 'school' },
+      { label: 'Approvals', icon: 'check' },
       { label: 'Admissions', icon: 'inbox' },
       { label: 'Students', icon: 'users' },
       { label: 'Student ID cards', icon: 'file' },
       { label: 'Staff & payroll', icon: 'briefcase' },
       { label: 'Academics', icon: 'book' },
+      { label: 'Learning', icon: 'clipboard' },
       { label: 'Timetable', icon: 'clock' },
       { label: 'Attendance', icon: 'calendar' },
       { label: 'Examinations', icon: 'award' },
