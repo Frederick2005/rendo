@@ -244,3 +244,13 @@ Additional test files opened:
 - `subject_registration/test_subject_registration.py`: tests credit vs credit-hour precedence, regular/non-credit-based unit-load behaviour, minimum/maximum credit validation and total-credit calculation.
 
 Frappe DocType test files opened: **70 of 80**. Subject registration rules show that academic load constraints vary by programme/registration mode; Rendo should configure credit/unit semantics rather than hard-code one universal subject-count rule.
+
+## 22. Frappe Education: timetable collision and topic content tests
+
+Additional test files opened:
+
+- `subject_schedule/test_subject_schedule.py`: rejects student-batch, faculty and room conflicts; accepts a no-conflict schedule; checks schedule-date updates and rejects schedules outside the batch's active dates.
+- `subject_scheduling_tool/test_subject_scheduling_tool.py` and `topic_content/test_topic_content.py`: no local test methods/assertions in retrieved bodies.
+- `topic/test_topic.py`: verifies topic content retrieval and Article content identity/type.
+
+The recursive tree contains **74** DocType-specific Python test files, rather than 80. All 74 have now been opened in the sequential batches; six additional Python test files outside the DocType folder still need review. This corrects the earlier shorthand count of 80 as the DocType test count: 80 was the broader Python test-file total.
