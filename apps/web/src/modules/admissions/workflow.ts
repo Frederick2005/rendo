@@ -1,9 +1,15 @@
+// prettier-ignore
 export type AdmissionStatus = 'draft' | 'submitted' | 'under_review' | 'waitlisted' | 'offered' | 'accepted' | 'declined' | 'rejected' | 'withdrawn' | 'enrolled'
+// prettier-ignore
 export type AdmissionApplicant = Readonly<{ applicantId: string; schoolId: string; applicationNumber: string; firstName: string; lastName: string; dateOfBirth: string; requestedEntry: string; status: AdmissionStatus; offerExpiresOn?: string; decisionReason?: string }>
+// prettier-ignore
 export type AdmissionDecision = Readonly<{ next: AdmissionStatus; reason?: string; offerExpiresOn?: string }>
+// prettier-ignore
 export type AdmissionIssueCode = 'missing_identity' | 'invalid_date_of_birth' | 'invalid_application_number' | 'reason_required' | 'offer_expiry_required' | 'offer_expiry_invalid' | 'offer_expired' | 'invalid_transition'
+// prettier-ignore
 export type AdmissionIssue = Readonly<{ code: AdmissionIssueCode; message: string }>
 
+// prettier-ignore
 const allowed: Readonly<Record<AdmissionStatus, readonly AdmissionStatus[]>> = {
   draft: ['submitted', 'withdrawn'], submitted: ['under_review', 'withdrawn'],
   under_review: ['waitlisted', 'offered', 'rejected', 'withdrawn'],
@@ -11,11 +17,13 @@ const allowed: Readonly<Record<AdmissionStatus, readonly AdmissionStatus[]>> = {
   offered: ['accepted', 'declined', 'withdrawn'],
   accepted: ['enrolled', 'withdrawn'], declined: [], rejected: [], withdrawn: [], enrolled: [],
 }
+// prettier-ignore
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T00:00:00Z')
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
+// prettier-ignore
 export function validateAdmissionApplicant(input: Pick<AdmissionApplicant, 'applicationNumber' | 'firstName' | 'lastName' | 'dateOfBirth' | 'requestedEntry'>): AdmissionIssue[] {
   const issues: AdmissionIssue[] = []
   if (!input.firstName.trim() || !input.lastName.trim() || !input.requestedEntry.trim()) issues.push({ code: 'missing_identity', message: 'Applicant names and requested entry level are required.' })
@@ -23,9 +31,11 @@ export function validateAdmissionApplicant(input: Pick<AdmissionApplicant, 'appl
   if (!validDate(input.dateOfBirth)) issues.push({ code: 'invalid_date_of_birth', message: 'Enter a real date of birth in YYYY-MM-DD format.' })
   return issues
 }
+// prettier-ignore
 export function canTransitionAdmission(current: AdmissionStatus, next: AdmissionStatus): boolean {
   return allowed[current].includes(next)
 }
+// prettier-ignore
 export function validateAdmissionDecision(current: AdmissionStatus, decision: AdmissionDecision, today: string, existingOfferExpiresOn?: string): AdmissionIssue[] {
   const issues: AdmissionIssue[] = []
   if (!canTransitionAdmission(current, decision.next)) issues.push({ code: 'invalid_transition', message: 'This admission decision is not allowed from the current application state.' })
@@ -37,6 +47,7 @@ export function validateAdmissionDecision(current: AdmissionStatus, decision: Ad
   }
   return issues
 }
+// prettier-ignore
 export function canConvertAdmissionToStudent(status: AdmissionStatus): boolean {
   return status === 'accepted'
 }
