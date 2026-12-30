@@ -17,7 +17,8 @@ The platform must support small schools with limited computers as well as larger
 3. `docs/research/COMPETITOR_DEEP_AUDIT.md` — source-level workflow findings and verified behaviour from selected Gibbon and Frappe Education files.
 4. `db/migrations/0001_core_tenant_foundation.sql` and `db/tests/0001_tenant_isolation.sql` — current provider-neutral tenant foundation and its intended security checks.
 5. `docs/specs/students/ID_CARD_MANAGEMENT.md` — school-owned student ID card design, issuance, reprint, privacy and print requirements.
-6. Relevant module source, tests and architecture docs in the repository.
+6. `docs/specs/academics/STRUCTURE_AND_ENROLMENT.md` — academic years, terms, class/stream structure, subject offerings and student enrolment history.
+7. Relevant module source, tests and architecture docs in the repository.
 
 Treat upstream findings as product research, not permission to copy source code, SQL schemas, assets, text or distinctive interface designs. Both audited upstream projects are GPL-licensed. Independently design and implement Rendo; obtain legal review before any reuse of upstream material.
 
