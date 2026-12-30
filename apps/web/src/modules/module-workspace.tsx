@@ -1871,7 +1871,7 @@ function SpecializedWorkflow({
                 }
 
                 try {
-                  const lines = (await file.text()).replace(/^\\uFEFF/, '').trim().split(/\\r?\\n/)
+                  const lines = (await file.text()).replace(/^\uFEFF/, '').trim().split(/\r?\n/)
                   const header = lines.shift()?.split(',').map((value) => value.trim().toLowerCase())
                   if (
                     !header ||
@@ -1944,7 +1944,7 @@ function SpecializedWorkflow({
                 const csv = [
                   'student_id,score,status',
                   ...learnerRows.map((learner) => learner.id + ',,missing'),
-                ].join('\\n')
+                ].join('\n')
                 const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
                 const link = document.createElement('a')
                 link.href = url
