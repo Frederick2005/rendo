@@ -87,3 +87,32 @@ The following acceptance tests were read beyond their filenames. They demonstrat
 
 These scenarios add concrete acceptance-level evidence for admissions, finance, marks, planner, reports, library, behaviour and communications. They also show why a path inventory cannot substitute for reading test bodies: some tests cover full CRUD journeys while others only verify a page loads.
 
+
+## 7. Additional Frappe API, workflow, permission and test findings
+
+### Additional source files inspected
+
+| Path | Findings | Rendo design consequence |
+|---|---|---|
+| `education/hooks.py` | App permission hook; record-level `permission_query_conditions` and `has_permission` for Student Applicant and Admission Interview; document events and scheduler configuration. | Enforce tenant context in request, query, record and background-job paths; jobs need actor/audit context. |
+| `education/education/api.py` | APIs cover enrolment, attendance, batch rosters, guardians, fee schedules, assessment rosters/results/submission, student invoices, leave and student portal data. | Use versioned domain APIs; every mutation requires tenant, actor and record authorisation plus idempotency. |
+| `education/education/doctype/student_admission/student_admission.py` | Admission configuration requires programmes before applications can be enabled. | Setup wizard must validate configuration before publishing a register. |
+| `education/education/doctype/student_applicant/student_applicant.py` | Applicant lifecycle includes draft, submit, review, waitlist, offer, accept/decline, withdraw, reopen, reject, document verification and enrolment. Validates dates, term, email, duplicates, register state, capacity, answers, documents, eligibility and interview requirements; includes record-level permissions. | Implement a guarded state machine, capacity checks, eligibility overrides with reasons, document checklist and applicant ownership checks. |
+| `education/education/doctype/assessment_result/assessment_result.py` | Checks student/batch membership, submitted assessment plan, score bounds, duplicates and grade-book state. | Enforce roster membership and score limits on the server; add unique database constraints. |
+| `education/education/doctype/grade_book/grade_book.py` | Validates academic period, enrolment, batch, uniqueness and grading scale; computes assignment/attendance components, applies overrides and generates final grades. | Version grading rules, preserve override reasons and publish immutable grade snapshots. |
+| `education/education/doctype/student_leave_application/student_leave_application.py` | Validates duplicate leave, holiday list and date range; submission/cancellation updates attendance. | Reconcile approved leave with attendance atomically and retain audit history. |
+| `education/education/doctype/room_booking/room_booking.py` | Validates time ordering, room capacity and overlapping bookings. | Enforce capacity and collision rules transactionally, not only in UI. |
+| `education/education/doctype/fee_structure/fee_structure.py` | Validates discount bounds and component defaults; generates term-wise schedules and validates due dates. | Support bounded discounts, term allocations and preview before charge generation. |
+
+### Frappe tests inspected
+
+Additional test modules opened: `assessment_result/test_assessment_result.py` (grade mapping, GPA, credit earning and failing-grade outcomes); `building/test_building.py` (campus inheritance, per-campus uniqueness, disabled-building restrictions, hostel/academic building separation, default buildings, search scoping and floor constraints); `assessment_result_tool/test_assessment_result_tool.py`, `assessment_type/test_assessment_type.py`, `assignment_type/test_assignment_type.py`, `campus/test_campus.py`, `ceremony/test_ceremony.py`, `ceremony_document/test_ceremony_document.py`, `ceremony_document_type/test_ceremony_document_type.py` and `ceremony_registration/test_ceremony_registration.py` (opened; no locally declared test methods/assertions in their retrieved bodies). The first ten modules from the earlier pass were also opened. **20 of 80** DocType test files have now been opened; 60 remain. Empty local test bodies may inherit shared tests or rely on fixtures and must not be interpreted as proof of no coverage.
+
+## 8. Test-quality implications for Rendo
+
+- Test domain invariants (date ordering, duplicate rows, score bounds, capacity and overlaps), not just page rendering.
+- Add negative and cross-tenant tests for every server mutation.
+- Add race/concurrency tests for capacity, bookings, fee generation and promotion.
+- Test state-transition permissions and prohibited transitions.
+- Assert grade calculation outputs and reproducibility when weights or overrides change.
+- Assert rollback, atomicity and retry behaviour for leave, promotion and fee generation.
