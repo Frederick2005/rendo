@@ -106,7 +106,7 @@ export function validateSubmission(
   if (!submission.id.trim() || !submission.learnerId.trim() || !validIso(submission.submittedAt)) {
     issues.push({ code: 'missing_identifier', message: 'Submission requires an ID, learner and valid submission timestamp.' })
   }
-  if (assignment.state !== 'published' && assignment.state !== 'closed') {
+  if (assignment.state !== 'published') {
     issues.push({ code: 'assignment_not_open', message: 'Only published or closed assignments accept submissions.' })
   }
   if (assignment.dueAt && Date.parse(submission.submittedAt) > Date.parse(assignment.dueAt) && !assignment.allowLateSubmission) {
