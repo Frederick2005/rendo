@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import '~/styles/student-id-cards.css'
 
 const learners = [
@@ -79,7 +79,7 @@ export function StudentIdCardsWorkspace() {
         <section className="id-card-panel id-card-preview-panel">
           <div className="id-card-panel-heading"><div><h2>Live card preview</h2><p>Switch sides and select a learner to preview.</p></div><div className="id-card-side-switch"><button className={side === 'front' ? 'active' : ''} onClick={() => setSide('front')}>Front</button><button className={side === 'back' ? 'active' : ''} onClick={() => setSide('back')}>Back</button></div></div>
           <div className="id-card-stage">
-            <article className={'student-id-card ' + orientation + ' ' + side} style={{ '--card-accent': accent } as React.CSSProperties}>
+            <article className={'student-id-card ' + orientation + ' ' + side} style={{ '--card-accent': accent } as CSSProperties}>
               {side === 'front' ? <>
                 <div className="student-id-card-top"><div className="student-id-school-logo">G</div><div><strong>GREENHILL COLLEGE</strong><span>LEARNER IDENTITY CARD</span></div></div>
                 <div className="student-id-card-main">
