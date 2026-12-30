@@ -254,3 +254,15 @@ Additional test files opened:
 - `topic/test_topic.py`: verifies topic content retrieval and Article content identity/type.
 
 The recursive tree contains **74** DocType-specific Python test files, rather than 80. All 74 have now been opened in the sequential batches; six additional Python test files outside the DocType folder still need review. This corrects the earlier shorthand count of 80 as the DocType test count: 80 was the broader Python test-file total.
+
+## 23. Frappe Education: test helper and fixture review
+
+The complete filename pattern inventory resolves to 80 test-named files: 75 Python files (74 DocType test modules plus `education/education/test_utils.py`) and five JSON fixture files. The five fixtures were opened:
+
+- `course/test_records.json`: three test courses and abbreviations.
+- `fee_category/test_records.json`: admission, tuition and transportation fee categories.
+- `grading_scale/test_records.json`: a test scale with A/B/C percentage intervals.
+- `room/test_records.json`: three rooms with room numbers and seating capacity.
+- `student_batch_name/test_records.json`: two test batches.
+
+`education/education/test_utils.py` was also opened; it is a shared test utility file and contains no locally declared `test_*` methods or assertion statements. Thus all 74 DocType test files, the one shared Python test utility and all five JSON test fixtures in the 80-file test-named inventory have now been opened. This does not mean every fixture consumer or framework-level test has been traced.
