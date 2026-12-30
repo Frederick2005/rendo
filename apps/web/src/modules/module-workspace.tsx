@@ -1371,7 +1371,7 @@ function StudentRecordWorkflow({
   function saveAllocation() {
     const parsedEffectiveDate = new Date(effectiveDate + 'T00:00:00')
     const currentPlacement = currentHistory.find((item) => item.state === 'Current')
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate) || Number.isNaN(parsedEffectiveDate.getTime()) || parsedEffectiveDate.toISOString().slice(0, 10) !== effectiveDate || !allocationReason.trim()) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) || Number.isNaN(parsedEffectiveDate.getTime()) || parsedEffectiveDate.toISOString().slice(0, 10) !== effectiveDate || !allocationReason.trim()) {
       onNotice('Enter a valid effective date and reason before submitting the proposed placement.')
       return
     }
