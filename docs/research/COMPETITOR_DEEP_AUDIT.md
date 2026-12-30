@@ -146,3 +146,13 @@ The current review is still selective. For each remaining source/test batch, rec
 - `course/test_course.py`: verifies topic retrieval ordering/list results.
 - `course_activity/test_course_activity.py`, `course_enrollment/test_course_enrollment.py`, `course_topic/test_course_topic.py`, `education_settings/test_education_settings.py`: opened; no local test methods/assertions in retrieved bodies.
 - Total Frappe DocType test files opened is now **25 of 80**. The remaining 55 have not yet been reviewed. Inherited base tests and fixture-driven behaviour remain to be traced.
+
+## 12. Frappe Education: fee accounting tests and infrastructure test coverage
+
+Additional test files opened:
+
+- `facility/test_facility.py`, `faculty/test_faculty.py`, `fee_plan/test_fee_plan.py`: no locally declared test methods/assertions in the retrieved bodies.
+- `fee_category/test_fee_category.py`: verifies creation of ERPNext Item records, fee component item-group defaults, company income-account/cost-centre defaults and duplicate fee-component validation.
+- `fee_schedule/test_fee_schedule.py`: exercises fee schedule submission and total calculation; verifies Sales Invoice vs Sales Order creation paths, status transitions and custom component accounting defaults.
+
+This raises the number of Frappe DocType test files opened to **30 of 80**. The next tests should cover remaining fee, student, timetable, hostel, admissions and report paths, with attention to whether tests exercise inherited ERPNext functionality or Education-owned code.
