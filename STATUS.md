@@ -31,15 +31,15 @@ The migration is not yet verified against a running database. It does not create
 
 ## Competitor repository audit
 
-- [x] Captured complete recursive Git tree inventories for Gibbon v31.0.00 and Frappe Education develop (both reported non-truncated trees)
-- [x] Enumerated Gibbon functional module directories and Frappe Education DocType/report/workspace areas
+- [x] Captured complete recursive Git tree inventories for Gibbon v31.0.00 and Frappe Education develop (3,860 and 870 tracked files; both trees reported non-truncated)
+- [x] Enumerated Gibbon's 28 functional module directories, 24 SQL-registered core modules and 240 SQL action records; enumerated Frappe Education DocType/report/workspace/API/web-form/patch areas
 - [x] Inspected selected Gibbon attendance, Markbook and Planner source workflows
 - [x] Inspected selected Frappe assessment tool, API and DocType source
 - [ ] Exhaustive first-party file-by-file source/configuration review
-- [ ] Complete feature ledger with source-file evidence and implementation status
+- [x] Added first-pass feature coverage ledger mapping upstream domains, dependency boundaries, Rendo previews, gaps and build priorities (line-by-line source audit remains open)
 - [ ] Licence, dependency and asset provenance review
 
-See `docs/research/COMPETITOR_REPOSITORY_AUDIT.md`. The audit is explicitly incomplete; tree inventory is not equivalent to reading every source file.
+See `docs/research/COMPETITOR_REPOSITORY_AUDIT.md` and `docs/research/COMPETITOR_FEATURE_COVERAGE.md`. The capability inventory is broad, but the audit is explicitly incomplete: tree inventory and feature mapping are not equivalent to reading every source file and test.
 
 ## Frontend preview
 
