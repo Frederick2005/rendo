@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canTransitionEnrolmentStatus, validateAcademicTerm, validateAcademicYear, validateClassDefinition, validateStudentEnrolment } from '~/modules/academics/structure'
 
+// prettier-ignore
 describe('academic year and term rules', () => {
   it('accepts a valid academic year and rejects impossible dates', () => {
     expect(validateAcademicYear({ name: '2027', startDate: '2027-01-01', endDate: '2027-12-31', status: 'draft' })).toEqual([])
@@ -13,6 +14,7 @@ describe('academic year and term rules', () => {
     expect(validateAcademicTerm({ ...base, termNumber: 5 }).map((issue) => issue.code)).toContain('term_number_invalid')
   })
 })
+// prettier-ignore
 describe('class and enrolment rules', () => {
   it('validates class codes and capacities', () => {
     expect(validateClassDefinition({ name: 'Senior 4 North', code: 'S4-N', capacity: 45 })).toEqual([])
