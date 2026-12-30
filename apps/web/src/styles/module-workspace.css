@@ -1120,3 +1120,8 @@
 .student-workflow-footer{padding-top:12px;border-top:1px solid #edf0f5}
 @media(max-width:760px){.student-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.student-profile-grid{gap:7px}.student-profile-grid article{padding:10px}.student-profile-grid article strong{font-size:12px}.student-guardian-heading{flex-direction:column}.student-consent-grid{gap:10px}.student-history-list article{align-items:flex-start;flex-direction:column}}
+
+.student-status-transition{display:grid;gap:12px;padding:15px;border:1px solid #e8edf4;border-radius:10px;background:#fafbfd}
+.student-status-transition h3{margin:0;color:#34415b;font-size:13px}
+.student-status-transition .module-button{justify-self:start}
+@media(max-width:480px){.student-status-transition .module-button{width:100%}}
