@@ -22,3 +22,34 @@ jobs:
       - run: pnpm test
       - run: pnpm smoke
       - run: pnpm audit --prod --audit-level=high
+
+  database-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: rendo_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rendo_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Apply core migration
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/migrations/0001_core_tenant_foundation.sql
+      - name: Verify tenant isolation with a non-owner role
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/tests/0001_tenant_isolation.sql
