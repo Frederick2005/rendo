@@ -266,3 +266,15 @@ The complete filename pattern inventory resolves to 80 test-named files: 75 Pyth
 - `student_batch_name/test_records.json`: two test batches.
 
 `education/education/test_utils.py` was also opened; it is a shared test utility file and contains no locally declared `test_*` methods or assertion statements. Thus all 74 DocType test files, the one shared Python test utility and all five JSON test fixtures in the 80-file test-named inventory have now been opened. This does not mean every fixture consumer or framework-level test has been traced.
+
+## 24. Gibbon: additional attendance, behaviour, calendar, staff and library handlers
+
+| Source path | Confirmed implementation details | Rendo implications |
+|---|---|---|
+| `modules/Attendance/attendance_take_byFormGroupProcess.php` | Checks action permission; checks date is not future and school is open; creates form-group register metadata with taker and timestamp; updates per-person attendance through a gateway and tracks partial failures. | Store register header and learner rows separately; preserve register taker/time; make partial failures explicit and retryable without duplicating attendance. |
+| `modules/Behaviour/behaviour_manage_addProcess.php` | Checks action permission; validates required person/date/type/descriptor fields; recalculates alerts and can notify tutors/educational assistants based on settings; links planner entry where applicable. | Behaviour records should support configurable required fields, alert recalculation and scoped notifications with delivery audit. |
+| `modules/Calendar/calendar_event_addProcess.php` | Checks action permission; accepts event status and start/end dates; validates required name and date fields; records created/modified timestamps. | Calendar events need state, date-range validation, audit timestamps and participant/notification policies. |
+| `modules/Staff/absences_approval_actionProcess.php` | Checks action permission; requires a pending-approval absence; records decision status and approval timestamp; approved status triggers further handling. | Absence approval transitions must be guarded and preserve who approved and when. |
+| `modules/Library/library_lending_item_signoutProcess.php` | Checks action permission and requires item currently Available; writes an item event with borrower/status/responsible person/timestamp/expected return; can notify parents and records sent/failed email outcomes. | Library circulation must use availability state transitions and append-only loan events; notifications need recipient-level outcomes. |
+
+These handlers provide implementation-level evidence for register headers, configurable behaviour notifications, event status, absence approval gates and library item availability/notification flows.
