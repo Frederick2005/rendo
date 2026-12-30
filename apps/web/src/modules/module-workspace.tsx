@@ -1381,8 +1381,8 @@ function StudentRecordWorkflow({
       return
     }
     const placementYear = effectiveDate.slice(0, 4)
-    if (currentHistory.some((item) => item.state === 'Proposed' && item.className === allocation && item.year === placementYear)) {
-      onNotice('This learner already has the proposed 2027 class placement.')
+    if (currentHistory.some((item) => item.state === 'Proposed' && item.year === placementYear)) {
+      onNotice('This learner already has a proposed placement for ' + placementYear + '. Review or resolve it before creating another.')
       return
     }
     const next: DemoEnrolment = {
@@ -1433,7 +1433,7 @@ function StudentRecordWorkflow({
             <label>Sex<input value={learner.sex} readOnly /></label>
             <label>Admission date<input type="date" value={learner.admissionDate} readOnly /></label>
             <label>Admission number<input value={learner.admission} readOnly /></label>
-            <label>Lifecycle status<input value={learner.status} readOnly /></label>
+            <label>Lifecycle status<input value={lifecycleStatuses[selectedLearner]} readOnly /></label>
           </div>
           <div className="student-status-transition">
             <h3>Lifecycle status transition</h3>
