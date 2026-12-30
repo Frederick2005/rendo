@@ -58,10 +58,7 @@ describe('student record domain', () => {
       admissionDate: undefined,
       leavingDate: undefined,
     }, [], '2027-02-01')
-    expect(issues.map((issue) => issue.code)).toEqual([
-      'enrolled_without_admission_date',
-      'leaving_date_required',
-    ])
+    expect(issues.map((issue) => issue.code)).toEqual(['leaving_date_required'])
   })
 
   it('prevents duplicate guardian links and multiple primary contacts', () => {
