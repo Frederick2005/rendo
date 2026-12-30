@@ -1339,7 +1339,10 @@ function StudentRecordWorkflow({
       onNotice('This guardian contact is already linked to the selected learner.')
       return
     }
-    const next = [...currentGuardians, {
+    const existingLinks = newGuardianPrimary
+      ? currentGuardians.map((item) => ({ ...item, primary: false }))
+      : currentGuardians
+    const next = [...existingLinks, {
       id: 'GDN-' + String(Date.now()).slice(-6),
       name,
       relationship: newGuardian.relationship,
@@ -1366,9 +1369,6 @@ function StudentRecordWorkflow({
       onNotice('This learner already has the proposed 2027 class placement.')
       return
     }
-    const closedHistory = currentHistory.map((item) => item.state === 'Current'
-      ? { ...item, endDate: new Date(new Date(effectiveDate + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10), state: 'Completed' as const }
-      : item)
     const next: DemoEnrolment = {
       id: 'ENR-' + learner.id + '-27',
       year: '2027',
@@ -1377,7 +1377,7 @@ function StudentRecordWorkflow({
       endDate: '',
       state: 'Proposed',
     }
-    setHistory((current) => ({ ...current, [selectedLearner]: [...closedHistory, next] }))
+    setHistory((current) => ({ ...current, [selectedLearner]: [...currentHistory, next] }))
     onNotice(learner.name + ' proposed for ' + allocation + '. The previous placement was retained; registrar approval is still required.')
   }
 
