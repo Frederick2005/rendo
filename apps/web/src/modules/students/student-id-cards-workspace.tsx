@@ -90,7 +90,7 @@ export function StudentIdCardsWorkspace() {
         <section className="id-card-panel id-card-preview-panel">
           <div className="id-card-panel-heading"><div><h2>Live card preview</h2><p>Switch sides and select a learner to preview.</p></div><div className="id-card-side-switch"><button className={side === 'front' ? 'active' : ''} onClick={() => setSide('front')}>Front</button><button className={side === 'back' ? 'active' : ''} onClick={() => setSide('back')}>Back</button></div></div>
           <div className="id-card-stage">
-            <article className={'student-id-card ' + orientation + ' ' + side} style={{ '--card-accent': accent } as CSSProperties}>
+            <article className={'student-id-card ' + orientation + ' ' + side} style={{ '--card-accent': accent } as CSSProperties & { '--card-accent': string }}>
               {side === 'front' ? <>
                 <div className="student-id-card-top"><div className="student-id-school-logo">G</div><div><strong>GREENHILL COLLEGE</strong><span>LEARNER IDENTITY CARD</span></div></div>
                 <div className="student-id-card-main">
@@ -127,14 +127,14 @@ export function StudentIdCardsWorkspace() {
       {notice && <div className="id-card-notice" role="status"><span>{notice}</span><button onClick={() => setNotice('')}>Dismiss</button></div>}
 
       <div className={"id-card-print-sheet print-fronts " + orientation} aria-hidden="true">
-        {selectedLearners.map((learner) => <article className={"student-id-card print-card " + orientation} key={learner.id} style={{ '--card-accent': accent } as CSSProperties}>
+        {selectedLearners.map((learner) => <article className={"student-id-card print-card " + orientation} key={learner.id} style={{ '--card-accent': accent } as CSSProperties & { '--card-accent': string }}>
           <div className="student-id-card-top"><div className="student-id-school-logo">{schoolLogoUrl ? <img src={schoolLogoUrl} alt="" /> : 'G'}</div><div><strong>{schoolName}</strong><span>LEARNER IDENTITY CARD</span></div></div>
           <div className="student-id-card-main">{showPhoto && <div className="student-id-photo">{studentPhotoUrls[learner.id] ? <img src={studentPhotoUrls[learner.id]} alt="" /> : learner.initials}</div>}<div className="student-id-card-details"><strong className="student-id-name">{learner.name}</strong><span>STUDENT NUMBER</span><b>{learner.id}</b>{showClass && <small>{learner.className}</small>}{showYear && <small>ACADEMIC YEAR {learner.year}</small>}</div></div>
           <div className="student-id-card-footer"><span>AUTHORISED SCHOOL IDENTIFICATION</span><span>2027</span></div>
         </article>)}
       </div>
       <div className={"id-card-print-sheet print-backs " + orientation} aria-hidden="true">
-        {selectedLearners.map((learner) => <article className={"student-id-card print-card back " + orientation} key={learner.id} style={{ '--card-accent': accent } as CSSProperties}>
+        {selectedLearners.map((learner) => <article className={"student-id-card print-card back " + orientation} key={learner.id} style={{ '--card-accent': accent } as CSSProperties & { '--card-accent': string }}>
           <div className="student-id-card-back-title">{schoolName}</div>
           <div className="student-id-card-back-copy"><strong>IF FOUND, PLEASE RETURN</strong><span>{schoolName}, {schoolAddress}</span><span>Tel: {schoolPhone}</span><span>{schoolEmail}</span></div>
           {showQr && <div className="student-id-qr" />}
