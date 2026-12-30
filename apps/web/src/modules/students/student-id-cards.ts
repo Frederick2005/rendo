@@ -8,7 +8,7 @@ const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/
 export function validateStudentCardTemplate(template: StudentCardTemplate): StudentCardTemplateIssue[] {
   const issues: StudentCardTemplateIssue[] = []
   if (!template.name.trim() || template.name.trim().length > 80) issues.push({ code: 'missing_name', message: 'Give this card template a name of up to 80 characters.' })
-  if (!Number.isFinite(template.widthMm) || !Number.isFinite(template.heightMm) || template.widthMm < 40 || template.widthMm > 120 || template.heightMm < 55 || template.heightMm > 180 || !['landscape', 'portrait'].includes(template.orientation)) issues.push({ code: 'invalid_dimensions', message: 'Use a supported card size between 40–120 mm wide and 55–180 mm high.' })
+  if (!Number.isFinite(template.widthMm) || !Number.isFinite(template.heightMm) || template.widthMm < 30 || template.widthMm > 120 || template.heightMm < 30 || template.heightMm > 180 || !['landscape', 'portrait'].includes(template.orientation)) issues.push({ code: 'invalid_dimensions', message: 'Use a supported card size between 40–120 mm wide and 55–180 mm high.' })
   for (const color of [template.backgroundColor, template.foregroundColor, template.accentColor]) if (!HEX_COLOR.test(color)) { issues.push({ code: 'invalid_color', message: 'Card colours must be six-digit hexadecimal colours.' }); break }
   if (template.elements.length > 40) issues.push({ code: 'too_many_elements', message: 'A template can contain at most 40 elements.' })
   const seen = new Set<string>()
