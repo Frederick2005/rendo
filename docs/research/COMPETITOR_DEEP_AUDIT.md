@@ -278,3 +278,35 @@ The complete filename pattern inventory resolves to 80 test-named files: 75 Pyth
 | `modules/Library/library_lending_item_signoutProcess.php` | Checks action permission and requires item currently Available; writes an item event with borrower/status/responsible person/timestamp/expected return; can notify parents and records sent/failed email outcomes. | Library circulation must use availability state transitions and append-only loan events; notifications need recipient-level outcomes. |
 
 These handlers provide implementation-level evidence for register headers, configurable behaviour notifications, event status, absence approval gates and library item availability/notification flows.
+
+
+## 25. Gibbon: finance invoicing and online payment workflows
+
+Additional pinned-source files reviewed:
+
+- `modules/Finance/invoices_manage_addProcess.php`: supports scheduled and ad-hoc invoice creation; validates a selected invoicee, schedule/due date and fee rows; distinguishes standard fees from custom fees; handles family vs company invoice responsibility and company-paid fee-category subsets; attempts to add fees to an existing pending invoice or create invoices and tracks student, invoice and invoice-fee failures separately. The handler processes multiple invoicees and can encounter partial failure, so Rendo should model a batch run and per-invoice outcomes rather than pretending a bulk operation is atomic when it is not.
+- `modules/Finance/invoices_payOnlineProcess.php`: uses a payment-service abstraction; validates an invoice ID plus secret key and permits payment only for issued or partially-paid invoices; calculates the remaining balance; checks online payment enablement and a configured threshold; requests payment from the provider; on callback confirms provider result and links the payment record to the invoice; then attempts receipt email delivery. The code demonstrates a provider boundary and a separate payment confirmation step, but Rendo must implement stronger idempotent callback handling, explicit partial-payment accounting, provider reconciliation and auditable payment events. This review does not establish that Gibbon itself provides a full modern payment ledger or all required safeguards.
+- `modules/Finance/invoices_manage_add.php`: describes fees being added to existing invoices or used to create new invoices according to billing schedule and related settings; bulk status updates have documented limitations around receipts, transaction IDs and partial payments. Rendo should avoid a one-click “mark paid” pathway that bypasses payment evidence.
+
+Rendo design decisions:
+1. Keep invoice, invoice line, payer responsibility, payment attempt, provider transaction, allocation, refund/reversal and receipt as distinct concepts.
+2. Permit one learner's charges to be split between family and a sponsoring company by fee category, with an explicit effective-dated payer allocation.
+3. Treat provider callbacks as untrusted/replayable input: verify signatures, persist provider event IDs, enforce unique idempotency keys, and reconcile status before allocating funds.
+4. Never hold school funds in a Rendo-controlled wallet; connect licensed payment providers and keep Rendo's role to workflow, records, reconciliation and audit, subject to local legal review.
+5. Model bulk invoice creation as a durable job with per-recipient success/failure, retry controls and a final summary.
+
+## 26. Gibbon: asynchronous report generation and admissions acceptance
+
+Additional pinned-source files reviewed:
+
+- `modules/Reports/src/GenerateReportProcess.php`: report generation is a background process. It loads a report and archive/template, builds reports for each context, renders batch PDFs and individual student PDFs, and upserts archive entries with school-year, year-group, form-group, student, status and file-path metadata. It can notify the initiating user with completion and elapsed-time information. Rendo should make report generation asynchronous, track job state/progress/failure per context, store generated artifacts with tenant-scoped access, and notify users only after durable archive writes.
+- `modules/Reports/src/SendReportsProcess.php`: inspected as the report distribution background-process implementation. The reviewed section builds per-student report email content and download/view links, sends to student recipients, and increments sent/failed counters. Rendo should capture recipient-level delivery outcomes and use expiring, scoped download tokens rather than treating email delivery as proof that a report was accessed.
+- `src/Forms/Builder/Process/ApplicationAccept.php`: records the initial application status, changes it to Accepted, timestamps the status, and emits scoped admissions notifications. If SEN or medical details exist, it emits a separate notification for the relevant support workflow. Its rollback restores the prior status and clears the status timestamp. The notification text explicitly distinguishes successful automatic enrolment from cases that still require manual enrolment. Rendo should separate application acceptance from confirmed student enrolment and make downstream enrolment failure visible and retryable.
+- `src/Forms/Builder/Process/CreateStudent.php`: generates a username/password, applies status/default/custom-field handling, inserts the student user, writes a status log, transfers uploaded personal documents, recalculates alerts and records the created person ID in form state. Its rollback deletes the created user and restores document ownership to the originating application/submission. Rendo should use an explicit transactional workflow or compensating actions for account creation and document transfer, retain a durable lifecycle history, and avoid silently orphaning uploaded documents when a later step fails.
+- `modules/Timetable Admin/tt_addProcess.php`: validates required timetable name/short labels and school year, checks for a duplicate name within that year, then inserts a timetable definition with active state and year-group applicability. Rendo should enforce uniqueness in the database as well as the service layer and scope timetable definitions to the academic year and applicable cohorts.
+
+These findings extend the Gibbon review into finance, provider-mediated payments, background report jobs, admissions side effects and timetable setup. They are source-level observations from the pinned Gibbon v31 tree, not a claim that every related workflow or test has been audited.
+
+## 27. Verification checkpoint
+
+At the time of this update, PR #13 remains open and draft, and the latest known head is `ca75a554ed38fa3e90fd4ab88bfb9d642c0a52c2`. The CI workflow run for that pull-request commit is still queued, not passed. Do not merge or treat the PostgreSQL migration/RLS checks as verified until the run completes successfully and its jobs/logs are inspected.
