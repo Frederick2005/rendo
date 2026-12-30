@@ -216,3 +216,13 @@ Additional test files opened:
 - `school_house/test_school_house.py`, `skill/test_skill.py` and `skill_level/test_skill_level.py`: opened; no local test methods/assertions in retrieved bodies.
 
 Frappe DocType test files opened: **55 of 80**. Room booking tests demonstrate that overlap validation must include all types of room use, not only same-kind bookings, and cancellation must release capacity for later reservations.
+
+## 19. Frappe Education: student identity and admission test findings
+
+Additional test files opened:
+
+- `skill_type/test_skill_type.py`: no locally declared test methods/assertions.
+- `student/test_student.py`: verifies student creation provisions a linked User and an ERPNext Customer, including the expected Student customer group.
+- `student_admission/test_student_admission.py`, `student_applicant/test_student_applicant.py` and `student_attendance/test_student_attendance.py`: opened; no local test methods/assertions in retrieved bodies.
+
+Frappe DocType test files opened: **60 of 80**. The student test highlights a key dependency decision: Frappe Education couples student identity and ERPNext customer creation. Rendo should deliberately separate learner profile, login account and payer/customer record so schools can use student records without being forced into a financial customer model.
