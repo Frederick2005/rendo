@@ -66,7 +66,7 @@ Rendo opportunity: ship a documented, versioned API from the beginning and desig
 
 Frappe Framework is a full-stack Python and JavaScript framework. Its core abstraction is the DocType: metadata describes fields and behaviour, and the framework generates database-backed list and form views, permissions and APIs. The framework includes role and user permissions, report building, file attachments, comments and realtime features. Its documentation identifies MariaDB as the default database and PostgreSQL support as beta.
 
-Frappe Education is an application built on Frappe Framework and designed to work with ERPNext. Its education UI uses Frappe UI (Vue), not React.
+Frappe Education is an application built on Frappe Framework and designed to work with ERPNext. Its Education screens use Frappe Framework's Desk conventions and client scripts; Rendo should keep its existing React/TanStack presentation layer rather than adopting the framework's UI stack.
 
 Rendo translation: adopt the principle of metadata-driven configuration where it genuinely helps (custom fields, grading scales, document templates and report definitions), but keep critical business rules in typed, tested domain code. Do not create an unrestricted no-code scripting system for school data.
 
@@ -188,11 +188,11 @@ Rendo improvement: support resilient draft saving and offline capture, but persi
 
 ### Frappe Assessment Result Tool
 
-The Assessment Result Tool is a single DocType with an HTML results area. Its client script fetches the roster for an Assessment Plan and Student Batch, renders a table, moves keyboard focus between rows with Enter/Shift+Enter, and calls server methods when a mark/comment changes. The API reads the configured maximum score, loads or creates a draft Assessment Result, saves each edited result and submits draft results in a separate batch operation. The tool exposes Faculty and Academics User permissions.
+The Assessment Result Tool is a single DocType with an HTML results area. Its client script fetches the roster for an Assessment Plan and Student Batch, renders a table, moves keyboard focus between rows with Enter/Shift+Enter, and calls server methods when a mark/comment changes. The API reads the configured maximum score, loads or creates a draft Assessment Result, saves each edited result and submits draft results by iterating the student batch. The tool exposes Faculty and Academics User permissions.
 
 The inspected Python controller and its unit-test file are minimal; the workflow logic is largely in the client script and whitelisted API methods. This is an important architecture lesson: a thin DocType controller does not mean the feature has no server-side logic; the API file must also be inspected.
 
-Rendo improvement: keep keyboard-first grid navigation and bulk roster loading, but do not silently clamp a teacher's invalid mark to zero or the maximum. Show the error and require correction. Use server-authoritative roster and maximum score. Save draft edits with concurrency/version checks. Submit the entire class result as one validated, auditable operation, with a versioned snapshot, rather than allowing an incomplete or partially edited class to appear submitted.
+Rendo improvement: keep keyboard-first grid navigation and bulk roster loading, but reject malformed marks explicitly. The inspected Frappe API converts submitted score input with its numeric flt(...) helper before saving; Rendo should not silently coerce malformed input to zero. Show the error and require correction. Use server-authoritative roster and maximum score. Save draft edits with concurrency/version checks. Submit the entire class result as one validated, auditable operation, with a versioned snapshot, rather than allowing an incomplete or partially edited class to appear submitted.
 
 ### Source files inspected
 
