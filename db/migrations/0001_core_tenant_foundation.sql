@@ -142,7 +142,9 @@ CREATE TABLE public.school_settings (
 CREATE TABLE public.audit_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE RESTRICT,
-  actor_user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  -- Stable actor identifier is intentionally not a FK: immutable audit history must not
+  -- be rewritten by user deletion or anonymisation workflows.
+  actor_user_id uuid,
   actor_kind text NOT NULL CHECK (actor_kind IN ('user', 'system', 'support')),
   action text NOT NULL CHECK (length(trim(action)) BETWEEN 2 AND 160),
   resource_type text NOT NULL CHECK (length(trim(resource_type)) BETWEEN 1 AND 100),
