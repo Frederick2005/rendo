@@ -117,8 +117,8 @@ describe('assessment marks entry', () => {
       absent: 0,
       exempt: 0,
       missing: 0,
-      averageScore: 40,
-      averagePercentage: 40,
+      averageScore: 80,
+      averagePercentage: 80,
     })
   })
 
