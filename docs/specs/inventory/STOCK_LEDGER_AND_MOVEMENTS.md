@@ -34,3 +34,12 @@ The pure rules are in `apps/web/src/modules/inventory/stock-ledger.ts`. The vali
 - Unit conversion rounding and fractional display units mapped to integer base units.
 - Reversal, stocktake variance and audit history.
 - Supplier receiving, partial delivery and purchase-order matching.
+
+
+## Purchase orders and goods receipts
+
+A separate pure workflow foundation exists in `apps/web/src/modules/inventory/procurement.ts`. Purchase orders validate school/supplier/store scope, currency, positive quantities, integer minor-unit cost and unique lines. The order lifecycle distinguishes draft, submitted, approved, ordered, partially received, received and cancelled.
+
+Goods receipts are distinct from supplier invoices. Receipts require an ordered/partially received purchase order, same-school scope, a valid timestamp, unique receipt/idempotency identifiers and valid order-line references. Partial deliveries are supported; cumulative received quantity cannot exceed ordered quantity.
+
+Production still needs persistent PO/receipt records, approval limits, supplier catalogue, transactional locking against concurrent receipts, atomic stock-ledger posting and reconciliation to supplier invoices. A purchase invoice is not proof that goods physically arrived.
