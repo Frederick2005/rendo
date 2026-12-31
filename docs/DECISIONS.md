@@ -25,6 +25,9 @@
 - D-021 Platform administrators, school owners and bursars must satisfy Supabase MFA/AAL2 for privileged operations.
 - D-022 First-release scope: school setup, students, admissions, staff, academic structure/classes, attendance, marks/report cards and fees. Timetables, parent portal and parent messaging are not in the first release.
 - D-024 Offline command identity: device-local IDs may identify queued commands, but server-owned school records receive authoritative IDs from the database; each offline command carries an idempotency key and the row/version it observed.
+- D-025 (2027-01-01) Delivery split: Phase 1 is divided into 1a (secure foundation) and 1b (module switches, subscriptions, support-access grants and full-export request/approval). Phase 1b is deferred and must not be pulled into the 1a PR.
+- D-026 (2027-01-01) Temporary test environment: the founder authorised one temporary hosted Supabase project for fake-data Phase 1a integration tests. It is not production; no paid add-ons or real user/school data. Local Supabase and GitHub Actions remain mandatory. See `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md`.
+- D-027 (2027-01-01) Synthetic seed timing: move the guarded seed for five fictional Ugandan schools (500–1,500 learners each) from Phase 2 into Phase 1a for demos and integration tests. This does not move persistent student CRUD or ID-card workflows into Phase 1a.
 
 ## Superseded proposals (do not implement)
 - P-001 Better Auth for sign-in — rejected by D-004; use Supabase Auth.
@@ -35,7 +38,7 @@
 - P-006 Provider-neutral object storage — superseded by D-004; use private Supabase Storage behind a narrow adapter, subject to region, legal and cost review.
 
 ## Open — record before production decision
-- O-001 Supabase hosted region/plan, latency from Uganda, data residency, PITR/backup features, retention, cost and portability. No hosted project may be created or changed during the current phases.
+- O-001 Production Supabase region/plan, latency from Uganda, data residency, PITR/backup features, retention, cost and portability. The temporary Ireland test project is not a production-region decision.
 - O-002 Exact Supabase Auth phone recovery OTP flow and local test-OTP configuration, verified against the pinned CLI/Auth version before implementation.
 - O-003 SMS provider contract, sender ID, OTP route, carrier fees and current pricing. Africa's Talking is the initial Uganda candidate; no paid activation in Phase 0.
 - O-004 Job execution mechanism for later asynchronous tasks; use server-only operations initially and choose a durable runner only when justified.
