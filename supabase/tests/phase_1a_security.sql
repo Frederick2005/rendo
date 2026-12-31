@@ -196,9 +196,6 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct invitation read unexpectedly succeeded'; END IF;
 
-  FOREACH v_failed IN ARRAY ARRAY[false] LOOP
-    NULL;
-  END LOOP;
 
   v_failed := false;
   BEGIN
