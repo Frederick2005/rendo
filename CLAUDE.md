@@ -69,14 +69,14 @@ Phase 1a and 1b are separate review units. Keep module switches, subscription en
 - Design and implement for low bandwidth and intermittent connectivity; keep payloads small, paginate, preserve queued work and make retry/sync idempotent.
 - Every screen's definition of done includes explicit loading, empty and error states (plus retry/recovery where appropriate).
 - MFA required for platform administrators, school owners and bursars.
-- Rate-limit email/phone OTP sign-in and verification; return uniform responses that do not reveal whether an account exists. Auth signup may create only a minimal profile; it grants no school membership or platform role.
+- Rate-limit sign-in, signup, password recovery and verification; return uniform responses that do not reveal whether an account exists. Auth signup may create only a minimal profile; it grants no school membership or platform role.
 - School funds settle directly to the school's provider account. Rendo never holds funds.
 
 ## Phase boundaries
 Follow the founder's phase plan and `docs/design/SUPABASE_DESIGN.md`:
 - Phase 0: design documents only.
 - Phase 1a: Supabase CLI/local stack, migrations 0001–0005 preserved in meaning, Auth-verified identity, restricted server/runtime roles, RLS helpers, email/phone password sign-in, MFA, school request/approval, invitations, audit and security tests. The five-school synthetic seed is included by founder request. Phase 1b (module switches, subscriptions, support grants and full-export approval) is deferred.
-- Phase 2: complete persistent student registration/search/ID-card workflow and guarded synthetic seed for five fictional Ugandan schools.
+- Phase 2: complete persistent student registration/search/ID-card workflow; the five-school synthetic seed is already in Phase 1a.
 - Phase 3: staff and academic setup.
 - Phase 4: attendance including offline capture.
 - Phase 5: marks, approval and report cards.
