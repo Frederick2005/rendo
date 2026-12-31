@@ -285,7 +285,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', current_setting('test.user_b'), true);
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_b'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
   PERFORM set_config('app.requested_school_id', '', true);
-  PERFORM app_private.record_mfa_factor_attestation(2);
+  PERFORM app_private.record_mfa_factor_attestation(2::smallint);
   v_school_created := app_private.approve_school_creation(v_request_id);
 
   IF NOT EXISTS (
