@@ -15,7 +15,7 @@
 - D-011 The five-stage roadmap is superseded by the founder's phase-per-PR delivery instruction dated 2027-01-01; each phase is its own PR and work stops for review.
 - D-012 Fee accounting uses an immutable double-entry ledger from the first finance release (rule R12).
 - D-013 Modules are switched on per school; the server and database enforce this, not only the menu.
-- D-014 Full data export requires platform-owner release after a school-owner request; this is a legal/contract risk requiring Ugandan counsel review before pilot.
+- D-014 Full data export requires platform-owner release after a school-owner request. There is no promised response time. This is a legal/contract risk requiring Ugandan counsel review before pilot; lawful data-subject or statutory access obligations must not be blocked by subscription status.
 - D-015 First release supports nursery/primary and secondary (S1–S6).
 - D-016 Staff sign in with email or phone plus password. SMS is only for phone verification and password reset.
 - D-017 Code is written by the founder and Claude; every change goes through a pull request and automated checks. Claude audits every PR before the founder merges.
