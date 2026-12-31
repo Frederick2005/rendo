@@ -50,6 +50,8 @@ Other significant areas include `cli/` scheduled/background jobs, `tests/`, `src
 
 ## Frappe Education repository map
 
+**Licence verification:** the upstream repository's root `license.txt` identifies the licence as **GNU GPL V3**; `education/hooks.py` also declares `app_license = "GNU GPL V3"`. This is the repository's own licence wording. Do not normalise the quoted declaration to a different SPDX string when reporting what the file says. The repository README describes Education as an app built on Frappe Framework and ERPNext; the app's `required_apps = ["erpnext"]` declaration is a dependency fact, not a different licence for this repository. This is a documentation-level licence identification, not legal advice or permission to reuse code.
+
 See also `docs/research/COMPETITOR_FEATURE_COVERAGE.md` for the feature-by-feature capability inventory, Rendo coverage mapping, priorities and explicit audit completion criteria.
 
 The Frappe Education tree includes:
