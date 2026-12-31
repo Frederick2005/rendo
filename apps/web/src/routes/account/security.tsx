@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 
 interface TotpFactor {
@@ -65,7 +65,7 @@ function AccountSecurityPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  async function loadFactors() {
+  const loadFactors = useCallback(async () => {
     const result = await postAuth('mfa-factors')
     const listed = Array.isArray(result.factors)
       ? result.factors.filter((item): item is TotpFactor =>
@@ -81,7 +81,7 @@ function AccountSecurityPage() {
       : []
     setFactors(listed)
     return listed.filter((factor) => factor.status === 'verified').length
-  }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -118,7 +118,7 @@ function AccountSecurityPage() {
     return () => {
       active = false
     }
-  }, [navigate])
+  }, [navigate, loadFactors])
 
   async function beginEnrollment() {
     setBusy(true)
