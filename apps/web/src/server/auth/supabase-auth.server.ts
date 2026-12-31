@@ -297,10 +297,18 @@ export async function listVerifiedTotpFactorCount(
     { method: 'GET', headers: authHeaders(accessToken) },
   )
   const data = await readResponse(response)
-  if (!response.ok || !Array.isArray(data)) {
+  if (!response.ok) {
     throw new Error('Unable to verify authenticator factors')
   }
-  return data.filter((factor: unknown) => {
+  const body = asRecord(data)
+  const factors = Array.isArray(body.all)
+    ? body.all
+    : Array.isArray(body.totp)
+      ? body.totp
+      : Array.isArray(data)
+        ? data
+        : []
+  return factors.filter((factor: unknown) => {
     if (typeof factor !== 'object' || factor === null) return false
     const item = factor as Record<string, unknown>
     return item.factor_type === 'totp' && item.status === 'verified'
