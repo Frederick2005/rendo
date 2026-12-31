@@ -36,7 +36,7 @@ The founder later authorised moving the five-school synthetic seed into Phase 1a
 - Rendo Demo: Kigezi Valley School — 1,250 fictional learners
 - Rendo Demo: Sunrise Comprehensive — 1,500 fictional learners
 
-**Verified total: 5 schools and 5,000 learners.** No real people or school records were loaded.
+**Verified total: 5 schools and 5,000 learners.** A separate hosted query confirmed unique student numbers and admission numbers for every learner and one enrolment per learner. No real people or school records were loaded.
 
 Migrations through `20261231234007` have been applied. The duplicate idempotent `trusted_auth_claim_context` history entry is mirrored in the local CLI migration set. The Phase 1a security SQL test completed successfully after the final privilege changes. Its test data was rolled back; verification confirmed zero test Auth users, invitations or school-creation requests remained. Supabase security advisor returned zero lints.
 
