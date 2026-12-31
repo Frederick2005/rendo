@@ -438,26 +438,35 @@ Role codes: PA platform administrator; O school owner; H headteacher; R registra
 
 No authenticated browser role receives a table write grant, including Owner and Platform Administrator. The role column identifies who may request a specific command; the server derives the actor from the verified session, and the database command checks that actor's current grants and state. PA may not query school tables unless a valid support grant exists. Every exposed table, including platform/control tables and catalogues, still has RLS and the automated grant audit.
 
+### Column-level privacy and role-safe reads
+
+RLS is row-level only. It does not hide individual columns. Therefore:
+- Keep students limited to operational fields needed by authorised school roles. Store legal identity details in student_identity_details, medical information in student_medical_records, and safeguarding data in student_safeguarding_records. These tables have their own RLS and permissions and are not joined into ordinary list/detail queries.
+- Provide a small set of security_invoker = true views with explicit columns: v_student_directory (safe roster fields), v_student_contact (guardian/student contact fields for registrar and narrowly assigned teacher use), and v_student_billing (student display name/number, class and payer/invoice fields only). Do not create a broad students_with_everything view.
+- Sensitive identity/medical/safeguarding detail is read through named app_private functions that check the exact permission, current school, assigned record scope and MFA requirement, and append an access audit event. Functions return explicit typed fields, never SELECT *.
+- Bursar/accountant views never include DOB, sex, identity-document numbers, medical notes or safeguarding data. Teacher views never include finance, identity-document or medical/safeguarding details. Staff-admin views never include student data. Contact-only access does not imply identity or medical access.
+- Any exception is a named permission grant to a named staff membership, with reason, start/end and audit. Default grants are deny.
+
 ## 7. School creation, invitations and administration operations
 
 ### Create school
 
-A signed-in verified person invokes `create_school` server operation. In one database transaction it:
-1. validates required school fields and normalised unique slug;
-2. creates school and baseline settings;
-3. creates the requester's public user profile if not already linked;
-4. creates active owner membership and assigns the immutable owner role;
-5. enables only default first-release modules;
-6. writes audit and outbox records;
-7. returns the new school ID and safe profile.
+By default, a verified person does not create an active school directly. They submit request_school_creation; this creates a school_creation_requests row only. A platform administrator reviews and approves/rejects it using AAL2. On approval, approve_school_creation runs one transaction that:
+1. revalidates the request and requester's Auth identity;
+2. creates the school and baseline settings;
+3. confirms the requester's existing public.users row (created by the Auth trigger; it does not trust user metadata);
+4. creates the first active owner membership and immutable owner role;
+5. enables only default first-release modules and creates the initial subscription record;
+6. appends request decision, audit and outbox events;
+7. notifies the owner by email and returns the new school ID.
 
-The caller cannot supply the owner user ID, arbitrary role IDs, permission grants or subscription entitlement. A school ID from the browser cannot be used to create an owner membership for someone else.
+Only a platform administrator can approve each new school under the default policy. A later ADR may delegate a verified partner onboarding flow, but not silently. The caller cannot supply an owner user ID, arbitrary role IDs, permission grants, platform status or subscription entitlement. A school ID from the browser cannot create an owner membership for someone else.
 
 ### Invitations and roles
 
-- Owner/authorised administrator invites by verified email or phone and selects only from roles they are allowed to delegate.
-- Store a cryptographic hash of the invitation token, not the raw token. Token expires, is single-use and is bound to intended contact and school.
-- Invite acceptance requires a signed-in account whose verified contact matches the invitation. In one transaction create/reactivate membership, assign allowed role, consume invitation and append audit event.
+- Owner/authorised administrator invites by verified email only and selects only from roles they are allowed to delegate. Invitations are delivered by the Resend transactional email adapter; SMS is reserved for Auth phone verification and password reset.
+- Store a cryptographic hash of the invitation token, not the raw token. Token expires, is single-use and is bound to intended verified email and school.
+- Invite acceptance requires a signed-in account whose verified email matches the invitation. The Auth trigger has already created the minimal public.users profile row. In one transaction create/reactivate membership, assign the allowed role, consume invitation and append audit event.
 - Role changes require owner permission and MFA; prevent removing the last active owner. Owner transfer is a dedicated two-party/reauthenticated workflow.
 - Platform support access uses a separate grant record, explicit school approval, maximum four-hour expiry and read-only default.
 
@@ -501,7 +510,7 @@ All buckets are **private**. Proposed buckets:
 | `school-branding` | Logos, letterheads and school document artwork. | Active school member with school settings read permission; upload/update owner only. |
 | `student-photos` | Learner portraits. | Student photo read/write permission; teacher access only where necessary. |
 | `student-documents` | Birth/transfer/identity and other student documents. | Registrar/owner and explicitly authorised staff; deny teacher/bursar by default. |
-| `admission-documents` | Applicant supporting documents. | Registrar/admissions reviewers only; applicant may upload only to own unsubmitted application through a constrained flow. |
+| `admission-documents` | Supporting documents uploaded by school staff on behalf of applicants. | Registrar/admissions reviewers only; there is no anonymous or applicant upload path in the first release. |
 | `staff-documents` | Contracts, qualifications and staff identity documents. | Staff admin/owner; self-access only to explicitly released documents. |
 | `report-cards` | Generated PDFs and report archives. | Staff with report permission; generated learner artifacts are not public. |
 | `attendance-evidence` | Optional authorised absence/correction evidence. | Attendance approvers only. |
@@ -530,6 +539,18 @@ Implement typed server-only use cases, each with input schema, actor/session res
 | `reverse_financial_entry` | New balanced reversal with reason and approver; never edit original journal. |
 
 Never trust browser-supplied actor, school membership, role, permissions, generated student number, grade, invoice balance, provider payment status, receipt number or ledger account. Server validates every value against database state.
+
+## 9A. First-release fee operations and controls (D15, R8, R10–R14)
+
+- **Opening balances:** import opening balances as a controlled batch with source/as-at date, per-learner evidence, preparer and independent approver. The posting operation creates balanced opening journals against a defined opening-balance control account. Never write a mutable balance directly onto a student or invoice.
+- **Discounts and bursaries:** a permitted bursar prepares a discount/waiver or bursary award with category, reason, funding source, effective date, amount/percentage and evidence. A separate authorised approver approves it. The approved award produces an immutable invoice adjustment or balanced journal entry. Later changes are new adjustment/reversal entries, not edits to posted awards.
+- **Payment plans:** payment_plans and payment_plan_installments schedule payment of an existing invoice. They do not change the invoice amount, due total or posted ledger. Changes create a new schedule version and append an event. D15 reminder defaults are 7 days before due date, on due date, and 7 and 14 days after; schools may configure them.
+- **Manual payment recording:** a bursar may record cash, a bank-slip deposit or a school-approved third-party payment reference (including a SchoolPay-style reference). The submission records payer, learner/invoice allocation proposal, amount, currency, method, received date, reference and creator. Bank-slip and third-party entries require private evidence; cash entries require a receipt/count record under the school's cash-control policy. The payment remains pending and does not credit the ledger until a different authorised verifier checks evidence and approves it. Creator cannot verify their own submission. Cash is reconciled to a named cash-up record.
+- **Provider payments:** hosted checkout and provider callbacks follow R11. The provider settles directly to the school's merchant account. Rendo never receives or holds funds. SchoolPay-style naming describes a manual/reference workflow, not an assumed API partnership or integration.
+- **Reconciliation:** every unmatched, underpaid, overpaid, duplicate or unverified item remains in reconciliation_items with a named owner and status. Only an authorised reconciliation command may resolve it, with evidence and audit. No user can mark an unmatched payment as settled by editing a row.
+- **Refunds and reversals:** a refund request records requester, source payment, reason, amount and method. The approver must be a different person from the requester; self-approval is rejected by the database function. The provider's confirmed refund result is required before the refund journal is posted. Reversal of any posted payment/journal requires a second authorised person, a reason and a linked balanced reversal. Original payment, receipt and journal remain immutable. A bursar cannot approve their own refund or reversal.
+- **Financial periods:** postings require an open financial_periods row. Closing a period is an audited owner/finance-approver operation. Corrections to a closed period use a current-period adjustment referencing the original period; no reopening or rewriting without a separately approved controlled operation.
+- **Receipts:** issued receipts are immutable. Reprints use the same receipt number and record a reprint event; a correction/refund produces a linked credit/reversal receipt/event rather than changing the original.
 
 ## 10. Offline attendance
 
