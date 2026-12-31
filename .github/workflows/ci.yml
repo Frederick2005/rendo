@@ -110,6 +110,8 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/phase_1a_security.sql
+      - name: Verify PostgREST tenant isolation and direct Data API write denial
+        run: bash supabase/tests/phase_1a_data_api.sh
       - name: Stop local Supabase
         if: always()
         run: supabase stop --no-backup
