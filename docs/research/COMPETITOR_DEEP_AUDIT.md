@@ -62,11 +62,11 @@ The above is a targeted additional pass, not all Gibbon source paths. Gibbon has
 - [ ] Trace all external integrations, scheduled jobs, notifications, import/export handlers, permissions and background workers in both projects.
 - [ ] Audit Gibbon extension repositories separately if Rendo is intended to match the wider extension ecosystem.
 - [ ] Complete source-path → capability → Rendo workflow → Rendo test traceability.
-- [ ] Review GPL-3.0 obligations and transitive dependency licences with qualified counsel before any code or asset reuse.
+- [ ] Review Gibbon's GPL-3.0 declaration, Frappe Education's root `license.txt` wording (GNU GPL V3), and transitive dependency licences with qualified counsel before any code or asset reuse.
 
 ## 5. Legal and independence boundary
 
-Gibbon's reviewed repository declares GPL-3.0. Frappe Education's root `license.txt` says **GNU GPL V3** (also repeated as `app_license = "GNU GPL V3"` in `education/hooks.py`). This is the exact wording found in the Frappe Education repository, not a claim that its file contains the SPDX string `GPL-3.0`. Both are GPL version 3 family licences; obtain qualified legal advice before any reuse. This audit records independently implementable product requirements and behavioural observations. It does not authorise copying upstream source, schema, assets, text or distinctive UI. Rendo implementation should be independently authored unless Mathyra deliberately chooses a legally reviewed compatible reuse strategy.
+Gibbon's reviewed repository declares GPL-3.0. Frappe Education's [root `license.txt`](https://github.com/frappe/education/blob/develop/license.txt) says **GNU GPL V3** (also repeated as `app_license = "GNU GPL V3"` in `education/hooks.py`). This is the exact wording found in the Frappe Education repository, not a claim that its file contains the SPDX string `GPL-3.0`. Both are GPL version 3 family licences; obtain qualified legal advice before any reuse. This audit records independently implementable product requirements and behavioural observations. It does not authorise copying upstream source, schema, assets, text or distinctive UI. Rendo implementation should be independently authored unless Mathyra deliberately chooses a legally reviewed compatible reuse strategy.
 
 
 ## 6. Gibbon acceptance scenarios inspected in this pass
