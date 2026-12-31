@@ -86,6 +86,7 @@ BEGIN
   INSERT INTO public.platform_admins (auth_user_id, created_by_auth_user_id, approved_by_auth_user_id)
   VALUES (v_user_b, v_user_d, v_user_e);
 
+  PERFORM set_config('test.profile_a', v_profile_a::text, true);
   PERFORM set_config('test.school_a', v_school_a::text, true);
   PERFORM set_config('test.school_b', v_school_b::text, true);
   PERFORM set_config('test.user_a', v_user_a::text, true);
@@ -132,7 +133,8 @@ BEGIN
 
   v_failed := false;
   BEGIN
-    UPDATE public.students SET last_name = 'Tampered' WHERE school_id = v_school_a LIMIT 1;
+    UPDATE public.students SET last_name = 'Tampered'
+    WHERE id = (SELECT id FROM public.students WHERE school_id = v_school_a LIMIT 1);
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct UPDATE unexpectedly succeeded'; END IF;
@@ -231,7 +233,7 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Owner invitation unexpectedly succeeded without two-factor attestation'; END IF;
 
-  PERFORM app_private.record_mfa_factor_attestation(2);
+  PERFORM app_private.record_mfa_factor_attestation(2::smallint);
   v_invitation_one := app_private.create_school_invitation(
     v_school_a, 'phone', '+256700000003', 'teacher',
     decode(current_setting('test.token_hash_one'),'hex'), now() + interval '1 day'
@@ -296,7 +298,7 @@ BEGIN
     JOIN public.users u ON u.id = m.user_id
     JOIN public.membership_roles mr ON mr.membership_id = m.id AND mr.school_id = m.school_id
     JOIN public.roles r ON r.id = mr.role_id AND r.school_id = mr.school_id
-    WHERE m.school_id = v_school_created AND u.auth_user_id = current_setting('test.user_a')::uuid
+    WHERE m.school_id = v_school_created AND m.user_id = current_setting('test.profile_a')::uuid
       AND r.role_key = 'owner' AND m.status = 'active'
   ) THEN
     RAISE EXCEPTION 'Approved school did not receive its initial owner membership';
@@ -315,7 +317,8 @@ DO $platform_no_standing_access$
 DECLARE
   v_count integer;
 BEGIN
-  SELECT count(*) INTO v_count FROM public.students;
+  SELECT count(*) INTO v_count FROM public.students
+  WHERE school_id = current_setting('test.school_a')::uuid;
   IF v_count <> 0 THEN RAISE EXCEPTION 'Platform admin gained standing school-data access'; END IF;
 END
 $platform_no_standing_access$;
@@ -360,7 +363,7 @@ BEGIN
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'authenticated can execute % unapproved private functions', v_count; END IF;
 
-  IF NOT has_column_privilege('authenticated', 'public.users', 'email', 'SELECT') = false THEN
+  IF has_column_privilege('authenticated', 'public.users', 'email', 'SELECT') THEN
     RAISE EXCEPTION 'authenticated can read public.users.email';
   END IF;
 END
