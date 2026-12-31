@@ -3,6 +3,49 @@
 -- The transaction rolls back all Auth test users, memberships, invitations and requests.
 BEGIN;
 
+DO $demo_seed$
+DECLARE
+  v_school_count integer;
+  v_student_count integer;
+  v_enrolment_count integer;
+  v_out_of_range_count integer;
+BEGIN
+  SELECT count(*) INTO v_school_count
+  FROM public.schools
+  WHERE slug LIKE 'rendo-demo-%';
+  IF v_school_count <> 5 THEN
+    RAISE EXCEPTION 'Expected five synthetic demo schools, found %', v_school_count;
+  END IF;
+
+  SELECT count(*) INTO v_student_count
+  FROM public.students st
+  JOIN public.schools sc ON sc.id = st.school_id
+  WHERE sc.slug LIKE 'rendo-demo-%';
+  IF v_student_count <> 5000 THEN
+    RAISE EXCEPTION 'Expected 5000 synthetic learners, found %', v_student_count;
+  END IF;
+
+  SELECT count(*) INTO v_enrolment_count
+  FROM public.student_enrolments e
+  JOIN public.schools sc ON sc.id = e.school_id
+  WHERE sc.slug LIKE 'rendo-demo-%';
+  IF v_enrolment_count <> 5000 THEN
+    RAISE EXCEPTION 'Expected 5000 synthetic enrolments, found %', v_enrolment_count;
+  END IF;
+
+  SELECT count(*) INTO v_out_of_range_count
+  FROM public.schools sc
+  WHERE sc.slug LIKE 'rendo-demo-%'
+    AND (
+      SELECT count(*) FROM public.students st
+      WHERE st.school_id = sc.id
+    ) NOT BETWEEN 500 AND 1500;
+  IF v_out_of_range_count <> 0 THEN
+    RAISE EXCEPTION 'Every demo school must contain 500–1500 learners';
+  END IF;
+END
+$demo_seed$;
+
 DO $setup$
 DECLARE
   v_school_a uuid;
