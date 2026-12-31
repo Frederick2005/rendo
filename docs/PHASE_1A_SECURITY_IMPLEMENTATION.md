@@ -79,14 +79,15 @@ The CI workflow runs both the SQL security assertions and the real local PostgRE
 Temporary project: `Rendo Test`, reference `ckodywcfxyoubdqtdhmt`, region `eu-west-1`. Creation-time project cost quote was $0/month. It is not production and contains only the five synthetic demo schools.
 
 Verified on the hosted project:
-- All migrations through `20270101001300` applied.
-- `supabase/tests/phase_1a_security.sql` executed successfully after privilege tightening.
-- Tests cover cross-school reads, direct writes, wrong-role reads, signed-out access, restricted helper/command execution, Auth metadata privilege forgery, two-factor/MFA gates, invitation phone matching, replay rejection, school request/approval and owner membership creation.
+- All migrations through `20261231234007` applied; the local CLI migration filenames mirror the hosted history, including the duplicate idempotent claim-context entry.
+- `supabase/tests/phase_1a_security.sql` executed successfully after final privilege tightening.
+- The hosted SQL assertions cover cross-school reads and command attempts, direct table privilege denial, wrong-role and signed-out database-role access, restricted helper/command execution, Auth metadata privilege forgery, two-factor/MFA gates, invitation phone matching, replay rejection, school request/approval and owner membership creation.
+- The separate `supabase/tests/phase_1a_data_api.sh` test exercises actual local PostgREST HTTP requests using disposable local Auth users. It is now part of CI, but has not yet been reported as passed.
 - Post-test counts: 5 schools, 5,000 students; zero test Auth users, invitations or school-creation requests remained because the security test runs in a rollback transaction.
 - Supabase security advisor returned zero lints.
 
 Not yet verified:
-- A fresh local `supabase db reset` and all application build/type/lint tests; CI must report these.
+- The current GitHub Actions run must complete the fresh local `supabase db reset`, SQL security test, actual PostgREST Data API test and application build/type/lint/unit/smoke checks; queued/in-progress jobs are not passing results.
 - Real email/SMS delivery, the phone-password recovery path and the full password/phone-verification/TOTP browser journey. No SMTP/SMS provider has been configured for the temporary project.
 - Runtime database connection from the web app. The `rendo_server_login` password and `SESSION_COOKIE_SECRET` must be provisioned only in the eventual server secret store; neither has been committed or exposed.
 - Production deployment and live user onboarding.
