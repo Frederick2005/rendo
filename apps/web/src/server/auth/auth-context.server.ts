@@ -58,7 +58,9 @@ export async function loadAuthContext(
         cookieHeader: clearAuthSessionCookie(request),
       }
     }
-    session = refreshed
+    session = storedSession.purpose === 'password_recovery'
+      ? { ...refreshed, purpose: 'password_recovery' }
+      : refreshed
     cookieHeader = authSessionCookie(session, request)
   }
 
