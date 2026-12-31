@@ -234,6 +234,20 @@ BEGIN
 
   v_failed := false;
   BEGIN
+    PERFORM permission_key FROM public.permission_catalog LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct permission-catalog read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM module_key FROM public.module_catalog LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct module-catalog read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
     PERFORM app_private.request_school_creation('not-allowed-school','Not Allowed');
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
@@ -504,7 +518,7 @@ BEGIN
   WHERE n.nspname = 'public' AND c.relkind = 'r'
     AND has_table_privilege('authenticated', c.oid, 'SELECT')
     AND c.relname NOT IN (
-      'permission_catalog','module_catalog','schools','school_memberships','roles',
+      'schools','school_memberships','roles',
       'role_permissions','membership_roles','school_modules','students','guardians',
       'student_guardians','student_status_events','student_id_settings',
       'student_card_templates','student_card_issues','student_card_events',
