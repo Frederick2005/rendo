@@ -18,7 +18,7 @@ Phase 0 design PR #14 was approved and merged. Phase 1 is split into 1a and 1b. 
 ## Phase 1a implementation evidence (1 January 2027)
 
 - [x] Supabase CLI configuration and copies of original migrations 0001–0005; original `db/migrations` files remain unchanged.
-- [x] Forward migrations 0006–0013 for Auth profile linkage, private roles, helper allow-list, server-only command functions, invitation/approval workflows, MFA attestation and narrowed function-owner grants.
+- [x] Forward migrations 0006–0014 for Auth profile linkage, private roles, helper allow-list, server-only command functions, invitation/approval workflows, MFA attestation and narrowed function-owner grants.
 - [x] Email/phone password sign-in, signup/verification, password recovery, encrypted HttpOnly session cookie, TOTP enrollment/challenge/verification UI and server command endpoints authored.
 - [x] Five fictional Ugandan schools seeded: 500, 750, 1,000, 1,250 and 1,500 learners (5,000 total).
 - [x] Hosted security SQL test passed after final privilege changes; test transaction rolled back. Verification found zero test Auth users, invitations or school-creation requests remaining.
