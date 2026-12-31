@@ -55,7 +55,7 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
       { label: 'Assignments', icon: 'clipboard' },
       { label: 'Activities', icon: 'award' },
       { label: 'Parents & guardians', icon: 'users' },
-      { label: 'Classrooms & facilities', icon: 'school' },
+      { label: 'Classrooms', icon: 'school' },
       { label: 'Transport', icon: 'school' },
       { label: 'Boarding', icon: 'school' },
       { label: 'Behaviour', icon: 'shield' },

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 30 December 2026
+Last updated: 31 December 2026
 
 **Stage 1: repository foundation and frontend module-preview milestone.**
 
@@ -19,15 +19,26 @@ Last updated: 30 December 2026
 - [x] Tenant RLS policies added to school-owned foundation tables
 - [x] Append-only audit event and transactional outbox/idempotency foundations added
 - [x] Database architecture decision and security prerequisites documented
-- [ ] Migration execution and tenant-isolation test pass in GitHub Actions
+- [x] Migrations 0001-0005 and their tenant-isolation tests pass in GitHub Actions
 - [ ] Drizzle configuration and typed schema integration
-- [x] Disposable-PostgreSQL migration and tenant-isolation test added to GitHub Actions (first run pending)
+- [x] Disposable-PostgreSQL migration and tenant-isolation test added to GitHub Actions 
 - [ ] Trusted server authentication/membership/permission transaction wrapper
 - [ ] School onboarding transaction and initial owner role
 - [ ] Auth and database hosting decisions
 - [ ] Production backup, restore, monitoring and deployment controls
 
-The migration is not yet verified against a running database. It does not create production credentials, select an auth provider or database host, or implement application authentication. Do not use it for real learner records until the Stage 2 security tests pass.
+The migrations are verified against PostgreSQL 16. They do not create a runtime database role, production credentials, select an auth provider or database host, or implement application authentication. Do not use it for real learner records until the Stage 2 security tests pass.
+
+## Review of 31 December 2026
+
+Fixed by migration 0005: any school could read every user account; one school could mark another's queued event as handled; student status history could be edited. Also repaired two database tests that could not pass, and the format, lint and type checks.
+
+Still open before real data:
+
+- No sign-in, server operations or database connection exist. Every screen uses temporary sample data.
+- No migration creates the least-privilege runtime role; only the tests create roles.
+- Creating accounts and finding one at sign-in need a narrow, separately tested path (users are now protected by RLS).
+- The owner menu has overlapping entries (Learning and Assignments; Classrooms and Facilities) to consolidate.
 
 ## Competitor repository audit
 
