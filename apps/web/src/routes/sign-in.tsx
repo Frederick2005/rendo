@@ -134,6 +134,10 @@ function SignInPage() {
     setError('')
     try {
       await postAuth('mfa-verify', { factorId, challengeId, code: mfaCode })
+      if (factors.length < 2) {
+        setMessage('Sign-in is verified. Privileged operations require two verified authenticators; add a backup in Security settings.')
+        return
+      }
       const attestation = await fetch('/api/commands', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
