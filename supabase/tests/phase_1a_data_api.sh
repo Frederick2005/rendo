@@ -31,7 +31,7 @@ cleanup() {
     -v school_b="${SCHOOL_B_ID:-$nil}" <<'SQL' >/dev/null 2>&1 || true
 DELETE FROM public.students
 WHERE school_id IN (:'school_a'::uuid, :'school_b'::uuid)
-  AND admission_number IN ('API-TEST-TARGET', 'API-UNAUTHORISED-INSERT');
+  AND admission_number IN ('API-TEST-TARGET', 'API-UNAUTHORISED-INSERT', 'API-UNAUTHORISED-INSERT-A');
 
 DELETE FROM public.membership_roles mr
 USING public.school_memberships sm, public.users u
@@ -127,16 +127,17 @@ assert_http_denied() {
   local url="$3"
   local token="$4"
   local data="${5:-}"
+  local school_header="${6:-$SCHOOL_B_ID}"
   local status
   if [[ -n "$data" ]]; then
     status="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' -X "$method" "$url" \
       -H "apikey: $ANON_KEY" -H "Authorization: Bearer $token" \
-      -H "x-school-id: $SCHOOL_B_ID" -H 'Content-Type: application/json' \
+      -H "x-school-id: $school_header" -H 'Content-Type: application/json' \
       -H 'Prefer: return=representation' -d "$data")"
   else
     status="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' -X "$method" "$url" \
       -H "apikey: $ANON_KEY" -H "Authorization: Bearer $token" \
-      -H "x-school-id: $SCHOOL_B_ID" -H 'Prefer: return=representation')"
+      -H "x-school-id: $school_header" -H 'Prefer: return=representation')"
   fi
   if [[ "$status" != '401' && "$status" != '403' ]]; then
     printf 'FAIL: %s returned HTTP %s (expected 401 or 403)\n' "$label" "$status" >&2
@@ -199,6 +200,10 @@ STATUS="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' \
   exit 1
 }
 echo 'PASS: authenticated School B member can read School B through PostgREST'
+
+assert_http_denied 'direct Data API insert into own School A' POST \
+  "$API_URL/rest/v1/students" "$TOKEN_A" \
+  "$(jq -cn --arg school "$SCHOOL_A_ID" '{school_id:$school,admission_number:"API-UNAUTHORISED-INSERT-A",first_name:"Test",last_name:"Denied",date_of_birth:"2010-01-01",sex:"female",admission_date:"2027-01-01"}')" "$SCHOOL_A_ID"
 
 assert_http_denied 'direct Data API insert into School B' POST \
   "$API_URL/rest/v1/students" "$TOKEN_A" \
