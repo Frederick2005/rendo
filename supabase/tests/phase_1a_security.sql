@@ -20,6 +20,7 @@ DECLARE
   v_teacher_role_b uuid;
   v_membership_a uuid;
   v_membership_b uuid;
+  v_failed boolean;
 BEGIN
   SELECT id INTO v_school_a FROM public.schools WHERE slug = 'rendo-demo-lakeview';
   SELECT id INTO v_school_b FROM public.schools WHERE slug = 'rendo-demo-greenhill';
