@@ -51,3 +51,8 @@ For each new ADR include ID/date/status, context, options, decision/reasons, sec
 
 ## Implementation note
 Phase 0 is documentation only. `docs/design/SUPABASE_DESIGN.md` defines the first-release data model, auth and tenant model, permission matrix, Storage, server operations, offline attendance, audit, backups and threat controls. Phase 1 must preserve the meaning of existing migrations 0001–0005 and implement Supabase-compatible security through forward migrations; do not edit historical migration files to disguise the migration history. The historical proposals P-002 and P-004 are retained for traceability and are not instructions to implement device-authoritative IDs or to omit independent backups.
+
+
+## Implementation clarifications
+
+D-020 remains the security invariant: only the Supabase Auth identity may determine the user. In the current server adapter, the restricted function-owner role has no `auth` schema access, so `app_private.current_auth_uid()` reads the JWT subject from transaction-local settings populated only after the server verifies the access token with Supabase Auth. This is not a client-supplied identity and does not relax D-020. The server never derives authorisation from `user_metadata`.
