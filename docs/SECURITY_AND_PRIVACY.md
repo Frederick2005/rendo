@@ -11,7 +11,7 @@ Hosted test exception: one temporary project is authorised for fake-data integra
 Security is a product requirement. Protect confidentiality, integrity and availability, especially children's personal and academic data.
 
 ## Authentication
-Use reputable server-side authentication with secure revocable sessions. Evaluate MFA for privileged users and practical recovery for low-tech schools. No custom cryptography or plaintext passwords. Rate-limit login/recovery/invitations. Use secure HttpOnly SameSite cookies and CSRF protection. Support session revocation and account deactivation. Select provider in an ADR before implementation.
+Use reputable server-side authentication with secure revocable sessions. Evaluate MFA for privileged users and practical recovery for low-tech schools. No custom cryptography or plaintext passwords. Rate-limit login/recovery/invitations. Use secure HttpOnly SameSite cookies and CSRF protection. Support session revocation and account deactivation. Supabase Auth is the selected provider under decision D-004.
 
 ## Authorization and database
 Deny by default. Check permissions server-side on every protected operation and enforce RLS on all tenant-owned tables. Separate privileged maintenance credentials. Never expose service keys in browser bundles. Review DB roles, grants, functions, views and storage policies.
