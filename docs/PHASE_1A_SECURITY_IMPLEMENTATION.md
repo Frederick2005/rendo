@@ -12,8 +12,7 @@ Phase 1a remains separate from Phase 1b. Module switches, subscriptions/entitlem
 
 ## Database migrations
 
-- The original `db/migrations/0001`–`0005` files remain unchanged.
-- Their schema is carried into `supabase/migrations` as the first five Supabase CLI migrations.
+- The original `db/migrations/0001`–`0005` files remain unchanged. Their five Supabase CLI copies were compared against the originals and are byte-for-byte identical.
 - Forward migrations `20261231230541`–`20261231234007` add the Auth/security boundary and tighten privileges. The hosted migration history contains two identical, idempotent `trusted_auth_claim_context` entries from the initial test setup; both are mirrored locally so fresh local and hosted migration histories match.
 - Do not edit an applied migration. Make later corrections in a new forward migration.
 - `app_private` is not exposed in PostgREST.
