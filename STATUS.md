@@ -35,7 +35,7 @@ Phase 0 design PR #14 was approved and merged. Phase 1 is split into 1a and 1b. 
 These remain known gaps, not completed work:
 
 1. **Local reproducibility:** run the pinned Supabase CLI from a clean database in GitHub Actions; verify all copied and forward migrations, the guarded seed and the adversarial security test.
-2. **Auth provider integration:** configure/test email confirmation, phone verification and password recovery with the pinned Supabase Auth version. SMS provider, sender ID, rate limits and production SMTP are not configured.
+2. **Auth provider integration:** configure/test email confirmation, phone verification and password recovery with the pinned Supabase Auth version. In particular, the phone-number password-recovery flow is not yet verified. SMS provider, sender ID, rate limits and production SMTP are not configured.
 3. **Runtime credential provisioning:** provision the restricted `rendo_server_login` password and `SESSION_COOKIE_SECRET` only in the eventual server secret store. Never place them in GitHub, source code or browser environment.
 4. **End-to-end Auth/MFA:** exercise email/phone signup, verification, password sign-in, recovery, TOTP enrollment of two authenticators, AAL2 sign-in and privileged commands against a disposable local Auth stack.
 5. **Tenant-aware application reads:** database RLS and command operations are implemented, but persistent student registration/search/detail and other domain read/write services remain Phase 2 or later.
