@@ -24,7 +24,7 @@ Phase 1a remains separate from Phase 1b. Module switches, subscriptions/entitlem
 - `rendo_function_owner` and `rendo_auth_trigger_owner` are NOLOGIN and NOBYPASSRLS. The function owner is not a table owner and its table write grants are limited to the Phase 1a command/trigger tables.
 - Permission and module catalogs are server-only. Authenticated clients cannot directly read them.
 - Profile creation inserts only the Auth user ID. Auth metadata never grants roles, memberships or platform administration.
-- Platform administrators are bootstrapped out-of-band with two distinct Auth user IDs; no signup or client command can self-assign platform admin.
+- Platform administrators are bootstrapped out-of-band with three distinct Auth identities (target, creator and approver); database constraints reject self-approval. Follow [the two-person bootstrap runbook](runbooks/PLATFORM_ADMIN_BOOTSTRAP.md). No signup or client command can self-assign platform admin.
 - Phone invitations use a one-time token shared out-of-band by the inviter. Rendo does not send invitation SMS. Acceptance requires a signed-in account with a freshly verified exact phone match.
 - Invitation secrets are stored only as SHA-256 hashes; acceptance is one-time and replay attempts fail.
 - Identity, medical and safeguarding tables are not introduced in Phase 1a. When introduced, they must have no direct authenticated SELECT grants or policies; access must be through audited server functions. Platform support reads follow the same rule.
