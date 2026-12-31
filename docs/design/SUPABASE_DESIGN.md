@@ -1,0 +1,456 @@
+# Supabase design — first release
+
+**Status:** Phase 0 design proposal for founder and Claude review. No schema or application code is changed by this document.  
+**Backend decision:** Supabase: PostgreSQL, Auth, private Storage, and narrowly scoped server-only operations.  
+**Product scope:** Uganda-first, nursery, primary P1–P7 and secondary S1–S6.  
+**Release boundary:** school setup, students, admissions, staff, academic structure/classes, attendance, marks/report cards and fees. Timetables, parent portal and parent messaging are explicitly excluded.
+
+## 1. Architecture and trust boundaries
+
+Rendo remains a TypeScript strict modular monolith using React, TanStack Start/Router, Vite, Tailwind, shadcn/ui and pnpm workspaces. Supabase is the backend platform, not a reason to split the application into services.
+
+- **Postgres** is the source of truth for school, identity linkage, membership, permission, academic, learner, attendance, assessment and finance records.
+- **Supabase Auth** owns credentials, password verification, email/phone verification, sessions and MFA factors. Rendo does not store password hashes.
+- **Supabase Storage** holds private school files. The database stores object metadata and ownership, never public file URLs.
+- **TanStack Start server functions / server routes** are the application command boundary. They validate input, authenticate the session, resolve school membership, check permission, enforce MFA where required, call database operations and return minimal DTOs.
+- **Postgres functions** are used only for atomic operations or narrow privileged transitions that cannot safely be implemented as ordinary RLS-protected statements. They live in an unexposed schema, use `SECURITY DEFINER` only when necessary, set `search_path = ''`, fully qualify every object, and have execute revoked from `PUBLIC` before narrow grants.
+- **Domain code** stays provider-neutral. Supabase SDK calls live in infrastructure adapters and server-only modules, not throughout domain logic.
+- **No Drizzle dependency or schema ownership.** SQL migrations are authoritative. Generated Supabase TypeScript database types may be committed after migrations; they do not replace SQL review.
+
+The browser receives only the Supabase publishable/anon key and the user's session. It never receives a service-role key, database password, secret key, provider credential or unrestricted server credential. Normal school operations must use the user's authenticated context and RLS. A service-role client, if an exceptional server-only task requires it, is isolated in a server-only module and must not be a shortcut around application authorization; prefer narrow RPCs.
+
+### Request sequence
+
+1. Browser signs in with Supabase Auth and receives a short-lived session.
+2. User chooses one of the schools returned by a membership query. The selected school ID is a selector, not proof of access.
+3. Each server operation obtains the authenticated user ID from the verified Supabase session; it does not accept an actor ID from the browser.
+4. The operation validates the requested school against an active membership in the database and checks the required permission and module entitlement.
+5. The operation executes with the user's JWT so Postgres sees `auth.uid()`. RLS independently repeats membership and permission checks.
+6. Audit metadata is written in the same transaction as the business mutation. Outbox events are committed atomically where a cross-module hand-off is required.
+7. Responses contain only the fields needed by the UI. Errors do not disclose whether another school's records or a particular account exist.
+
+## 2. Identity, school selection and sign-in
+
+### Identity linkage
+
+- Supabase owns `auth.users`.
+- `public.users` is the Rendo person profile, with a unique, non-null `auth_user_id` referencing `auth.users(id)` (one-to-one, `ON DELETE RESTRICT`). It contains only profile fields such as display name and contact preferences; no password or auth secret.
+- `public.user_auth_identities` may be retained as a constrained mapping/audit aid for verified email/phone identifiers if needed, but it must not become a parallel credential store. Its identity values must be unique after normalisation and readable only by the account owner and narrowly authorised server operations.
+- A person may have many `school_memberships`; membership and role assignments are school-scoped. A person who belongs to several schools signs in once, then selects the active school for the current workspace.
+- Deactivating a membership removes access to that school without deleting the person's global account or other school memberships.
+
+### Sign-in flow
+
+1. Sign-in accepts either a normalised email address or E.164 phone number plus password. Supabase Auth verifies credentials. The UI returns the same generic response for unknown account, wrong password, disabled account and other credential failures.
+2. Phone numbers are verified before they are accepted as a sign-in identifier. Email verification policy is configured for account recovery and contact assurance.
+3. SMS is used only for phone verification and phone-based password recovery. SMS is not used for routine sign-in or notifications in this first-release scope.
+4. Password reset begins with a generic response and a rate-limited recovery request. A valid recovery OTP creates a short-lived recovery session; the user sets a new password. The phone recovery flow must use Supabase Auth's supported recovery OTP type and be verified against the pinned local Supabase CLI/Auth version before implementation. Do not build a custom password store or send arbitrary OTPs from application code.
+5. After sign-in, query the current user's active memberships. If none, show a safe no-school-access screen. If one, the user may be taken directly to it. If several, require explicit school selection.
+6. School selection is sent as a request selector (for example a validated request header). Database helper functions read that selector only as a candidate and require a matching active membership for `auth.uid()`. Never trust a school ID, role, permission or active school in `user_metadata`.
+7. Role, permission and school-module changes take effect on the next request. Sensitive role changes should revoke sessions or require reauthentication as appropriate.
+
+### Multi-factor authentication
+
+Require an enrolled and verified second factor (Supabase Auth TOTP MFA; recovery codes stored securely by the Auth system) for:
+- platform administrators;
+- school owners;
+- bursars and any role granted sensitive finance approval or payment/refund authority.
+
+Enforce the required assurance level in server operations and database policy/RPC checks using the verified Auth assurance claim (for example AAL2), not by hiding controls in the UI. Enrollment, challenge, recovery and factor reset events are audited. A recovery process must not let a single school user silently remove an owner's or bursar's factor.
+
+### SMS provider cost and local testing
+
+Use **Africa's Talking** as the initial Uganda SMS provider candidate, subject to account onboarding, sender-ID approval and an end-to-end delivery test. Its published Uganda bulk SMS pricing currently lists local traffic at **UGX 27/SMS for MTN** and **UGX 25/SMS for Airtel** in the lowest listed spend band; higher spend bands reduce those rates. The published sender-ID table lists **MTN maintenance at UGX 250,000/month** and **Airtel setup at UGX 250,000** (no monthly maintenance shown for Airtel). These are provider-published prices, may change, and do not establish that an OTP sender ID is already approved. Confirm the OTP route, tax, minimum top-up, sender-ID approval and any carrier charges before launch. Do not activate a paid account in Phase 0.
+
+Alternative: Twilio's Uganda page lists outbound SMS at **US$0.3289 per segment** as of November 2026, with possible additional carrier fees; this is materially more expensive on the published list price. Recheck both providers before contracting. Local development uses Supabase's local Auth test OTP configuration / test numbers and a fake SMS adapter; no real SMS is sent and no paid provider is required for local tests.
+
+## 3. Tenant and permission model
+
+### Tenant boundary
+
+Every tenant-owned row carries `school_id`. Cross-tenant foreign keys include `school_id` in the referenced key (for example `FOREIGN KEY (student_id, school_id)`). A plain UUID foreign key to another tenant's row is not sufficient.
+
+Replace the current `app.current_school_id` and `app.current_user_id` trust model with database-derived identity:
+- actor identity comes only from `auth.uid()`;
+- map `auth.uid()` to `public.users.auth_user_id`;
+- obtain the requested school from the request context only as a candidate selector;
+- verify an active `school_memberships` row for that user and school inside the database;
+- verify an active role assignment and the required permission for the requested action;
+- verify the module is enabled for that school where the operation belongs to an optional module.
+
+Use small functions in a non-exposed schema such as `app_private`: `current_rendo_user_id()`, `requested_school_id()`, `is_active_member(school_id)`, `has_school_permission(school_id, permission_key)`, `has_module(school_id, module_key)`, and `requires_aal2()`. They must fail closed on missing/invalid identity, selector, membership, permission, module or assurance. Membership lookups inside RLS must avoid recursive policy evaluation, using a narrowly scoped `SECURITY DEFINER` helper only where necessary. Set an empty search path and schema-qualify all references.
+
+The browser cannot set a trusted Postgres session variable to become another user or school. Supabase/PostgREST request headers are untrusted input. A school selector from a header or parameter is safe only because the database validates it against `auth.uid()` and active membership on every operation.
+
+### Privilege baseline and exposed schemas
+
+For every migration:
+1. Revoke default table, sequence and function privileges from `anon`, `authenticated` and `PUBLIC` in exposed schemas (including future-object default privileges).
+2. Enable RLS on every table and view in every exposed schema. This includes catalog/reference tables such as `permission_catalog` and `module_catalog`; if they are not intended for direct browser access, leave them with RLS enabled and no client policies/grants.
+3. Grant only the minimum table/sequence/function privileges required by a documented operation.
+4. Define separate `SELECT`, `INSERT`, `UPDATE` and `DELETE` policies, each explicitly `TO authenticated`, where that operation is permitted. No `anon` policy grants access to school data.
+5. Views use `security_invoker = true`; avoid views that bypass tenant RLS.
+6. Add an automated schema test that fails on any exposed table/view without RLS or any grant outside an explicit allow-list.
+
+Server functions check permission again before writes. RLS is an independent boundary, not a replacement for application validation. Never use `user_metadata` to make access decisions. Append-only history and audit tables deny update/delete even to ordinary authenticated users.
+
+## 4. First-release data model
+
+Names below are logical design names. Phase 0 does not create them. Existing migrations 0001–0005 remain the historical SQL baseline; Phase 1 must preserve their meaning and add Supabase-compatible changes only in new migrations. Where a current table is superseded, use a forward migration and a reviewed compatibility path rather than editing an applied migration.
+
+### 4.1 Identity, tenant, permissions and operations
+
+| Table | Purpose and key relationships | Tenant / integrity notes |
+|---|---|---|
+| `auth.users` | Supabase-managed login identity. | Never duplicate password credentials in public tables. |
+| `public.users` | One profile per `auth.users` row via unique `auth_user_id`. | Self profile is visible to its owner; school member directory is visible only to permitted members in that school. |
+| `user_auth_identities` | Optional verified email/phone lookup metadata linked to `users`. | No credential material; strict uniqueness and narrow access. |
+| `schools` | School identity, slug, name, type, country and lifecycle. | School row access requires active membership; creation via onboarding operation. |
+| `school_memberships` | Links user to school, status, invitation/activation timestamps. | Composite unique keys; membership can be revoked independently per school. |
+| `roles` | School-scoped role definitions, including built-in roles. | Built-in role capabilities cannot be escalated past platform guardrails. |
+| `permission_catalog` | Stable permission key, module, description and risk level. | RLS enabled; no direct client grants; catalog delivered through server DTOs. |
+| `role_permissions` | Permission grants to a role. | Composite FK to role and school; only owner-authorised role administration. |
+| `membership_roles` | Assigns one or more roles to a membership. | Composite FK includes school; owner-only changes with MFA and audit. |
+| `module_catalog` | Platform-maintained module keys and dependency metadata. | RLS enabled; no direct client grants. |
+| `school_modules` | Per-school module enablement, plan state and effective dates. | School owner may request changes; platform policy controls hard entitlements; server/RLS enforce. |
+| `school_settings` | School profile, locale, timezone, branding and configuration. | School-scoped; sensitive changes audited. |
+| `audit_events` | Append-only actor, school, action, resource, outcome, request ID, timestamp and safe metadata. | No update/delete; no secrets or unnecessary student PII in metadata. |
+| `outbox_events` | Versioned domain events written with the source mutation. | Append-only; consumer access is server-only and school-scoped. |
+| `processed_events` | Idempotent consumer receipt keyed to event and school. | Composite FK to outbox; server-only. |
+| `idempotency_records` | Deduplicates retried commands and sync requests. | Unique by school, actor/operation and idempotency key; server-managed. |
+| `school_invitations` | Hashed invitation token, intended contact, allowed role, expiry, inviter and status. | Token never stored in plaintext; acceptance binds the authenticated identity to the intended verified contact. |
+
+### 4.2 School setup and academics
+
+| Table | Purpose and key relationships | Tenant / integrity notes |
+|---|---|---|
+| `academic_years` | School year with start/end dates and lifecycle. | One active year per school; dates valid. |
+| `academic_terms` | Terms within an academic year. | Composite FK to year/school; dates fall inside year; term number unique per year. |
+| `class_levels` | Nursery, P1–P7, S1–S6 or configured levels. | School-scoped code/name uniqueness; not hard-coded to one country's future curriculum. |
+| `classes` | Teaching cohort/class level. | Composite FK to class level and school. |
+| `streams` | Parallel stream and optional capacity within a class. | Composite FK includes class and school; capacity enforced transactionally. |
+| `subjects` | School subject catalogue. | School-scoped codes; optional curriculum metadata. |
+| `class_subjects` | Subject offering for a class and academic year. | Composite FKs to class, subject and year; teacher assignment deferred to staff/academic setup phase. |
+
+### 4.3 Students, guardians, admissions and enrolment
+
+| Table | Purpose and key relationships | Tenant / integrity notes |
+|---|---|---|
+| `student_id_settings`, `student_id_counters` | Per-school student number policy and atomic sequence. | Database generates immutable student number; browser-supplied number is ignored/rejected. |
+| `students` | Canonical learner identity and current lifecycle state. | Unique school/student number; composite key; restricted demographic and medical data separated/column-limited. |
+| `guardians` | Guardian/contact person. | School-scoped; avoid treating guardian as a login account. |
+| `student_guardians` | Many-to-many learner/guardian relation, relationship, primary flag and contact preferences. | Composite FK includes school; enforce one primary contact where required. |
+| `student_status_events` | Append-only admission, active, withdrawn, graduated and transfer history. | Append-only and actor-attributed. |
+| `student_enrolments` | Annual class/stream placement for a learner. | Composite FKs to student, year, class and stream; prevent duplicate active enrolment. |
+| `student_enrolment_events`, `student_enrolment_placement_events` | Append-only lifecycle and placement history. | Corrections are new events with reason, not destructive edits. |
+| `admission_cycles` | School-year intake window, capacity policy and application dates. | Owner/registrar-managed. |
+| `admission_applications` | Applicant and intended intake; may be linked to a student only after approved conversion. | Applicant contact is not automatically a user account. |
+| `admission_application_guardians` | Guardian relationships on an application. | School-scoped composite FKs. |
+| `admission_documents` | Private uploaded document metadata and Storage object path. | File bytes in private bucket; type/size checked server-side; malware scan before trusted use. |
+| `admission_reviews`, `admission_offers`, `admission_waitlist_entries` | Review decisions, offer expiry/response and ordered waitlist. | Append-only decision history; offers do not themselves create confirmed enrolment. |
+| `admission_events` | Append-only status, reviewer and conversion history. | Idempotent conversion to student + enrolment. |
+| `student_card_templates`, `student_card_issues`, `student_card_events` | Existing card template, immutable issue snapshot, verification-token hash and issue/revoke history. | Preserve composite tenant FKs; raw QR verification token never stored or exposed in logs. |
+
+### 4.4 Staff
+
+| Table | Purpose and key relationships | Tenant / integrity notes |
+|---|---|---|
+| `staff_profiles` | School-specific staff identity and employment-facing profile, optionally linked to a global user. | A staff profile is not automatically a login or permission grant. |
+| `staff_employment_records` | Effective-dated job, department, employment type, dates and status. | History retained; overlapping active employment records constrained. |
+| `staff_documents` | Private contract, qualification and identity document metadata. | Private Storage, least-privilege access, retention schedule. |
+| `staff_events` | Append-only hire, role/job change, leave/exit history. | Does not itself grant application roles. |
+| `staff_class_subject_assignments` | Teacher/class/subject assignment, effective-dated. | Composite FKs to school/class/subject/staff and year; used to constrain marks entry. |
+
+Payroll is not in the first release unless later explicitly approved; staff records do not imply payroll execution.
+
+### 4.5 Attendance
+
+| Table | Purpose and key relationships | Tenant / integrity notes |
+|---|---|---|
+| `attendance_registers` | Register header for school/date/class/session and register owner. | Unique school/class/date/session; teacher must be assigned or hold override permission. |
+| `attendance_records` | One learner attendance state per register. | Composite FK to learner/enrolment/register; unique register/student; statuses present, absent, late, authorised absence. |
+| `attendance_adjustment_requests` | Proposed correction, reason, requester and approver. | Posted records corrected by approved amendment, never silent overwrite. |
+| `attendance_events` | Append-only register close, correction and approval history. | Audit actor, source device and timestamps. |
+| `attendance_sync_batches` | Offline upload envelope, idempotency key, device ID, client capture range and server receipt. | Server revalidates each row and returns per-row accepted/conflict/rejected result. |
+| `offline_device_sessions` | Last successful sync, expiry, device binding and revocation state. | Maximum 30 days offline; warning from day 25; server-issued expiry; device clock is untrusted. |
+
+### 4.6 Marks and report cards
+
+| Table | Purpose and key relationships | Tenant / integrity notes |
+|---|---|---|
+| `grading_scales`, `grade_bands` | Effective-dated school grading rules and ranges. | No overlapping bands; scale version captured by assessments/results. |
+| `assessment_periods` | Term/year and assessment window. | Composite FK to academic year/term. |
+| `assessments` | Assessment/exam definition, class/subject/period, maximum score and status. | Only assigned teachers/authorised exam staff can enter marks. |
+| `assessment_components` | Optional papers/components/weights. | Weight totals and maximums validated. |
+| `marks` | Learner/component score and state (scored, absent, exempt, missing). | Unique learner/assessment/component; no arbitrary grade values; versioned writes. |
+| `mark_batches`, `mark_approvals` | Draft submission batch and separate moderation/approval decision. | Author cannot approve own batch where separation is required by school policy. |
+| `published_results` | Immutable publication snapshot and publication metadata. | Results visible only to authorised staff in first release; parent/student access deferred. |
+| `report_card_templates`, `report_card_runs`, `report_card_snapshots` | Template version, generated batch and immutable learner report snapshot. | Private Storage PDF artifacts; regenerate as a new version; log print/export. |
+
+### 4.7 Fees and ledger
+
+| Table | Purpose and key relationships | Tenant / integrity notes |
+|---|---|---|
+| `fee_categories` | School fee types. | School-scoped; active/inactive history. |
+| `fee_structures`, `fee_structure_versions`, `fee_structure_lines` | Class/year/term fee schedules with versioned line items. | Existing invoices snapshot the applied charge; later structure edits do not rewrite them. |
+| `payer_assignments` | Guardian/family/sponsor responsibility by learner and category. | Explicit effective-dated allocation; payer is distinct from learner. |
+| `invoices`, `invoice_lines` | Issued charges and line snapshots. | Posted invoices are immutable; correction via credit/reversal/adjustment. |
+| `payment_attempts` | Hosted checkout request and status lifecycle. | Rendo never receives or stores card/mobile-money PINs. |
+| `provider_events` | Raw/minimised callback envelope, provider event ID and verification result. | Signature verification, replay protection and unique provider event ID. |
+| `payments`, `payment_allocations` | Verified incoming payment and allocation to invoices. | Payment posts only after provider verification/reconciliation; duplicate references blocked. |
+| `receipts`, `receipt_events` | Immutable receipt number/snapshot and reissue/reversal history. | No silent edit or deletion. |
+| `refund_requests`, `refunds` | Requested/approved/refused provider refund and confirmed provider result. | Refunds require approver and provider evidence. |
+| `ledger_accounts`, `journal_entries`, `journal_lines` | Immutable double-entry ledger. | Every posted journal balances; lines are immutable; reversal journal references original. |
+| `financial_periods` | School-controlled posting periods and close status. | Closed period changes require controlled adjustment workflow. |
+| `reconciliation_items` | Unmatched/under/over payment queue with named owner. | No unverified amount is treated as settled or allocated. |
+
+**Non-custody:** Rendo does not receive, pool, hold, route or settle school money. The licensed provider's hosted checkout and settlement send funds directly to the school's merchant account. Rendo stores the payment evidence, verification result, allocations and accounting entries only. Obtain written Ugandan legal advice on the boundary before enabling live payment integrations.
+
+## 5. Roles and permission matrix
+
+Permissions are stable keys, not UI labels. The database checks permission per action and row. The following are first-release defaults; school owners can delegate only within guardrails. A user may hold multiple roles. If a user has several roles, effective permission is the union of explicitly granted capabilities, minus hard-deny platform/security rules. No role implies access to another school.
+
+### Role intent
+
+| Role | Scope |
+|---|---|
+| Platform administrator | Platform configuration and support workflow only. No standing school-data access. |
+| School owner | Full school administration, membership/roles, modules, data and finance oversight; MFA mandatory. |
+| Headteacher | School operations, staff/student oversight, academic and attendance approvals; no platform-level settings or unrestricted finance administration. |
+| Registrar | Admissions, student records, guardians, enrolment, class allocation and student documents. |
+| Teacher | Assigned classes/subjects only; attendance for assigned registers; marks entry for assigned assessments; limited staff profile. |
+| Bursar | Fee setup, invoices, verified payments, receipts, reconciliation and finance approvals; MFA mandatory. |
+| Accountant | Read financial reports and ledger; prepare permitted journals/reconciliation; approval limits configurable; MFA if granted sensitive finance authority. |
+| Staff administrator | Staff profiles, employment documents and assignments; no access to student medical/finance records by default. |
+
+### Action-by-action baseline
+
+Legend: **A** allow; **L** limited to assigned classes/records or preparation; **R** read only; **—** deny. Every action remains constrained by school membership, active module, record relationship, MFA requirement and RLS.
+
+| Resource / action | Owner | Headteacher | Registrar | Teacher | Bursar | Accountant | Staff admin |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| School profile: select | A | R | R | R | R | R | R |
+| School profile: insert/update/delete | A | — | — | — | — | — | — |
+| Memberships/invitations: select | A | R | L | — | — | — | L |
+| Memberships/invitations: invite/revoke | A | L | — | — | — | — | — |
+| Roles/permissions: select | A | R | — | — | — | — | — |
+| Roles/permissions: insert/update/delete | A | — | — | — | — | — | — |
+| Module switches: select | A | R | — | — | — | — | — |
+| Module switches: change | A (within plan) | — | — | — | — | — | — |
+| Academic years/terms: select | A | A | A | L | R | R | — |
+| Academic years/terms: create/update/close | A | A | L | — | — | — | — |
+| Classes/streams/subjects: select | A | A | A | L | R | R | — |
+| Classes/streams/subjects: create/update/archive | A | A | L | — | — | — | — |
+| Student profiles: select | A | A | A | L (assigned learners) | L (billing fields only) | L (billing fields only) | — |
+| Student profiles: create/update | A | L | A | — | — | — | — |
+| Student status/transfer: decide | A | A | L (prepare) | — | — | — | — |
+| Guardians: select/update | A | A | A | L (contact only if assigned) | L (payer contact only) | L (payer contact only) | — |
+| Student documents: select/upload | A | A | A | L (only assigned educational docs) | — | — | — |
+| Admissions applications: select | A | A | A | — | — | — | — |
+| Admissions applications: create/review/offer | A | A | A | — | — | — | — |
+| Admissions conversion/enrolment | A | A | A | — | — | — | — |
+| Staff profiles: select | A | A | L | R (self/assigned team) | — | — | A |
+| Staff profiles: create/update/employment docs | A | A | — | — | — | — | A |
+| Staff role assignment: change | A | A (limited) | — | — | — | — | — |
+| Attendance registers: select | A | A | A | L (assigned) | — | — | — |
+| Attendance registers: create/mark | A | A | L | L (assigned) | — | — | — |
+| Attendance correction: request | A | A | A | L | — | — | — |
+| Attendance correction: approve | A | A | — | — | — | — | — |
+| Assessments/marks: select | A | A | L | L (assigned) | — | — | — |
+| Assessments: create/configure | A | A | L | — | — | — | — |
+| Marks: enter/submit | A | A | — | L (assigned) | — | — | — |
+| Marks: moderate/approve/publish | A | A | — | — | — | — | — |
+| Report cards: generate/print | A | A | L | L (assigned, if allowed) | — | — | — |
+| Fee structures: select | A | R | — | — | A | R | — |
+| Fee structures: create/update | A | — | — | — | A | L (prepare) | — |
+| Invoices: select | A | R (summary) | — | — | A | A | — |
+| Invoices: create/issue/adjust | A | — | — | — | A | L (prepare) | — |
+| Payments: select/reconcile | A | R (summary) | — | — | A | A | — |
+| Payments: verify/allocate/receipt | A | — | — | — | A | L (prepare) | — |
+| Refunds/journals: prepare | A | — | — | — | A | L | — |
+| Refunds/journals: approve/post | A | — | — | — | A (within limits) | — (unless separately authorised) | — |
+| Ledger: select/export | A | R (summary) | — | — | A | A | — |
+| Audit events: select | A | R (school operations) | L (own actions) | L (own actions) | R (finance) | R (finance) | L (staff) |
+| Audit events: insert/update/delete | server-only append | server-only append | server-only append | server-only append | server-only append | server-only append | server-only append |
+
+**Platform administrator:** may manage global catalogues, subscription state and platform configuration through platform operations. Any exceptional support access to school data is time-limited (maximum four hours), approved by a school administrator, read-only by default, notified to the school, and audited (R3/D18). Platform administrator has no standing school-data select/insert/update/delete permission.
+
+**Sensitive columns:** medical, safeguarding and identity-document fields require separate narrow permissions; access to ordinary student profile does not imply access to those columns. Bursar access to student finance is limited to payer/invoice-related fields. A generic `students.*` response must not leak restricted columns.
+
+## 6. Table-by-table enforcement approach
+
+- **Identity/global:** `users` select self or school directory only with a school-scoped directory permission; update self for safe profile fields. `user_auth_identities` self-only or server-only. No public account enumeration.
+- **School and membership:** school select requires active membership; update only owner permission. Membership select requires membership-management permission (or own membership); insert/update/delete only through invitation/membership server operations. Role and role-permission writes are owner-only and cannot grant platform-only keys.
+- **Catalogs:** `permission_catalog` and `module_catalog` have RLS enabled and no direct anon/authenticated grants/policies; read via a safe server-produced catalogue or narrowly granted read-only RPC if needed.
+- **Academic structure:** select requires active membership and relevant academic read permission; insert/update require the corresponding manage permission; delete is generally denied after referenced records exist (archive/close instead).
+- **Students/admissions:** separate select/insert/update/delete policies; delete is denied for official learner, application and history rows. Use status transitions, withdrawal, anonymisation/retention workflow and append-only events. Application withdrawal is a controlled state transition.
+- **Staff:** access is restricted to staff permissions and self-service fields. Staff exit/status history is append-only. A staff record does not automatically grant membership.
+- **Attendance:** select requires attendance read permission and class scope; insert requires assigned teacher/attendance mark permission; update is limited to an open register or approved correction path; delete denied for posted attendance. Close and correction use server operations.
+- **Marks/report cards:** marks select requires class/assessment assignment; insert/update only while assessment is open and before submission; after submission, corrections require moderation. Published results/report snapshots are immutable; delete denied.
+- **Fees/ledger:** draft invoices may be edited by permitted finance roles before issue; issued invoices and receipts are immutable. Payment rows and ledger lines are append-only. Reversals/credit notes are new entries. No client-side direct ledger posting; posting is one transactional server operation.
+- **Audit/outbox/idempotency:** audit and event history are append-only; no direct client update/delete. Outbox processing and idempotency maintenance are server-only. Client reads are limited to safe operation status.
+- **Storage:** bucket object access is separately checked against school, row permission and object metadata; Storage policies are not a substitute for server checks.
+
+## 7. School creation, invitations and administration operations
+
+### Create school
+
+A signed-in verified person invokes `create_school` server operation. In one database transaction it:
+1. validates required school fields and normalised unique slug;
+2. creates school and baseline settings;
+3. creates the requester's public user profile if not already linked;
+4. creates active owner membership and assigns the immutable owner role;
+5. enables only default first-release modules;
+6. writes audit and outbox records;
+7. returns the new school ID and safe profile.
+
+The caller cannot supply the owner user ID, arbitrary role IDs, permission grants or subscription entitlement. A school ID from the browser cannot be used to create an owner membership for someone else.
+
+### Invitations and roles
+
+- Owner/authorised administrator invites by verified email or phone and selects only from roles they are allowed to delegate.
+- Store a cryptographic hash of the invitation token, not the raw token. Token expires, is single-use and is bound to intended contact and school.
+- Invite acceptance requires a signed-in account whose verified contact matches the invitation. In one transaction create/reactivate membership, assign allowed role, consume invitation and append audit event.
+- Role changes require owner permission and MFA; prevent removing the last active owner. Owner transfer is a dedicated two-party/reauthenticated workflow.
+- Platform support access uses a separate grant record, explicit school approval, maximum four-hour expiry and read-only default.
+
+### Module switches
+
+School module changes are server operations. Validate dependencies, subscription entitlement, effective dates and owner permission. A disabled module is blocked by the server and database operation, not just hidden from navigation. Never delete module data when disabling a module.
+
+## 8. Storage design
+
+All buckets are **private**. Proposed buckets:
+
+| Bucket | Contents | Access rule |
+|---|---|---|
+| `school-branding` | Logos, letterheads and school document artwork. | Active school member with school settings read permission; upload/update owner only. |
+| `student-photos` | Learner portraits. | Student photo read/write permission; teacher access only where necessary. |
+| `student-documents` | Birth/transfer/identity and other student documents. | Registrar/owner and explicitly authorised staff; deny teacher/bursar by default. |
+| `admission-documents` | Applicant supporting documents. | Registrar/admissions reviewers only; applicant may upload only to own unsubmitted application through a constrained flow. |
+| `staff-documents` | Contracts, qualifications and staff identity documents. | Staff admin/owner; self-access only to explicitly released documents. |
+| `report-cards` | Generated PDFs and report archives. | Staff with report permission; generated learner artifacts are not public. |
+| `attendance-evidence` | Optional authorised absence/correction evidence. | Attendance approvers only. |
+
+Object paths begin with opaque school and record IDs, for example `<school-id>/<record-id>/<random-object-id>`; never put names, phone numbers or admission numbers in object keys. Storage policies validate that the path's school is an active membership and that the actor has the relevant permission. Server upload operation validates MIME type using file signatures (not only filename), maximum size, expected record association and quota; scans uploaded files before they become trusted. Use short-lived signed download URLs only after a fresh permission check. Never make a bucket public or persist signed URLs in the database.
+
+## 9. Server operations and transactional boundaries
+
+Implement typed server-only use cases, each with input schema, actor/session resolution, membership, permission, module and MFA checks, transaction, idempotency, audit and tests.
+
+| Operation | Atomic work / safeguards |
+|---|---|
+| `create_school` | School, settings, owner membership/role, defaults, audit and outbox in one transaction. |
+| `create_invitation` / `accept_invitation` | Token hash, expiry, verified contact binding, role guardrails and single-use consumption. |
+| `change_membership_roles` | MFA, delegation ceiling, last-owner protection, audit and session refresh/revocation. |
+| `set_school_module` | Plan/dependency validation and server/database enforcement. |
+| `register_student` | Validate required identity, allocate immutable database student number, create guardians/links/enrolment as requested, append history and audit. |
+| `transition_student_status` | Valid state transition, reason and effective date, append status event. |
+| `submit_admission_application` / `decide_admission` | State machine, review, offer expiry, waitlist order and audit. |
+| `convert_admission_to_student` | Idempotent transaction; create learner and enrolment once; preserve application history. |
+| `save_attendance_register` | Validate assigned class, roster, date, statuses and one row per learner; idempotent register save. |
+| `approve_attendance_correction` | Separate requester/approver, reason and append-only correction event. |
+| `submit_marks_batch` / `approve_marks_batch` | Validate scale, assessment, teacher assignment and completeness; author/approver separation; immutable publication. |
+| `generate_report_cards` | Snapshot approved marks and school template version; private PDF artifacts; per-learner outcome and job status. |
+| `issue_invoice` / `record_verified_payment` | Immutable invoice snapshot; provider evidence; duplicate event/reference rejection; balanced ledger posting and receipt. |
+| `reverse_financial_entry` | New balanced reversal with reason and approver; never edit original journal. |
+
+Never trust browser-supplied actor, school membership, role, permissions, generated student number, grade, invoice balance, provider payment status, receipt number or ledger account. Server validates every value against database state.
+
+## 10. Offline attendance
+
+Offline capture is limited to the approved actions and the R16 limit:
+- A device must first sign in online and complete a successful sync. The server issues a device-bound offline session with last-sync timestamp, expiry and allowed school/classes.
+- Device can queue attendance for no more than 30 days from last successful sync. Warn locally from day 25; at day 30 stop new offline work until reconnection. Already queued work remains available for sync.
+- Store only the minimum roster fields and the queued attendance payload in local IndexedDB. Do not cache medical notes, guardian contact details, finance or full student profiles.
+- Every queued command has a UUID idempotency key, user ID, device ID, school ID, register ID, client capture timestamp, schema version and version of the roster/register it observed.
+- Client-provided user, school, device time and record version are claims, not authority. On sync, server verifies the current session, active membership, role/permission, module, device grant, offline expiry, enrolment and register state.
+- The server validates each row and returns accepted, duplicate, conflict or rejected outcomes. A conflict preserves both versions for an authorised person to resolve. Never silently overwrite. Work queued by a revoked user is held for review, not automatically posted.
+- The device clock can be changed. Server records authoritative received time and treats client capture time as evidence only. Expiry validation uses a server-issued signed token/monotonic elapsed-time strategy where feasible; reconnect checks server time. Device clock rollback must not extend offline permission.
+- Local data is cleared only after acknowledged sync or an explicit audited discard. Sign-out/revocation protects the next user of a shared device.
+
+Offline marks are a later approved rule area; this first-release design details attendance only.
+
+## 11. Audit, history and privacy
+
+Audit events record actor (from `auth.uid()`), school, permission, action, resource type/ID, outcome, timestamp, request/correlation ID, source device and minimal before/after hashes or safe diffs. Do not record passwords, OTPs, session tokens, signed URLs, payment secrets or full sensitive payloads.
+
+Audit and domain-history tables are append-only. Corrections are additional events. Audit reads are permission-scoped and paginated; export is a separate audited operation. Protect audit integrity with database privileges and, before production, independent immutable backups. Define retention, lawful access, correction, deletion/anonymisation and data-subject request procedures with Ugandan counsel and the school as controller. Prepare a data protection impact assessment and processor agreement before real pupil data.
+
+## 12. Backups and recovery
+
+Phase 0 does not create or configure a hosted Supabase project. Local development and CI use disposable local Supabase stacks only.
+
+Before production:
+- Select a Supabase hosting/region plan only after Uganda latency, cross-border processing, cost and legal review. Supabase's available regions and backup/PITR features depend on plan; do not assume an Africa region or a particular recovery-point objective.
+- Enable database backups/PITR at a plan that supports the required RPO/RTO; document the actual retention window and cost.
+- Create encrypted independent logical backups in a separately controlled storage account/region, including database data and Storage object inventory/objects. Do not keep the only backup in the same project/account.
+- Back up Auth-relevant configuration and recovery procedures without exporting credential secrets in plaintext.
+- Restore to an isolated environment at least monthly before pilot, verify row counts, constraints, RLS, storage objects and application login; record restore time and failures.
+- Define RPO/RTO by pilot contract and test them. A backup that has never been restored is not a proven recovery plan.
+- Protect backups with least privilege, encryption in transit/at rest, access logging, retention and secure deletion.
+
+## 13. Threat model and controls
+
+| Threat | Example / impact | Required control |
+|---|---|---|
+| Cross-school IDOR | Browser changes school/student UUID and reads another tenant. | RLS on every exposed table/view; membership + permission predicate; composite tenant FKs; automated A/B isolation tests. |
+| Forged school selector | Client supplies a school ID it does not belong to. | Selector is untrusted; database confirms active membership for `auth.uid()` on every request. |
+| Role/permission escalation | Client posts `owner` or changes role metadata. | Never use user_metadata; role grants are DB rows; owner-only server operation; delegation ceiling; audit and MFA. |
+| Service-role leakage | Privileged key bundled into Vite client. | Server-only secret module, environment allow-list, build scan for secret-key names and bundle inspection; no secret in public env prefix. |
+| Auth account enumeration | Login/reset reveals whether phone/email exists. | Uniform responses and timing-aware handling; rate limits; no direct identity lookup endpoint. |
+| Credential stuffing / SMS pumping | Repeated password/OTP attempts incur takeover or spend. | Supabase Auth rate limits, CAPTCHA/abuse controls where appropriate, per-IP/account/device throttles, resend cooldown, spend alerts and OTP quotas. |
+| SIM swap / phone takeover | Attacker takes over a phone number. | MFA for privileged roles, verified recovery, notify existing channels, delay/risk review for contact changes, revoke sessions. |
+| MFA bypass | AAL1 session calls owner/bursar operation. | Check AAL2 in server and DB operation; test missing/expired factor; recovery separately audited. |
+| Invitation theft/replay | Leaked invite grants school membership. | Store token hash, short expiry, intended verified contact, single-use transaction, rate limits and audit. |
+| Malicious upload | Executable/polyglot file or oversized document. | Private buckets, signature-based MIME validation, size limits, malware scan, random object keys, no public ACL, signed links. |
+| Signed URL leakage | Forwarded link exposes student document. | Very short expiry, fresh authorization before minting, no logs/analytics/referrer leakage, revoke object where possible. |
+| SQL/RPC injection | User input changes query or function path. | Parameterised SQL, runtime schemas, no dynamic identifiers from user input, least-privilege RPC grants and security review. |
+| RLS bypass / definer bug | SECURITY DEFINER executes with broad privileges. | Minimal definer functions in unexposed schema, empty search_path, fully qualified names, owner-controlled grants, adversarial tests. |
+| Catalog exposure | Permission/module catalogue bypasses tenant policy. | RLS enabled; no direct client grants/policies unless explicitly safe; schema audit test. |
+| Cross-tenant foreign key | School A record points to School B student/class. | Composite unique keys and composite FKs carrying school_id; negative constraint tests. |
+| Audit tampering | Admin edits or deletes event history. | Append-only triggers, no update/delete grants, immutable independent backup and privileged-access alerts. |
+| Offline replay | Repeated/forged queued attendance rows. | Per-command idempotency, device/session expiry, server revalidation, version checks and per-row conflict handling. |
+| Clock rollback | Device extends 30-day offline period. | Server-issued expiry and signed session, server time on sync, monotonic elapsed-time checks, test clock changes. |
+| Data loss / ransomware | Accidental deletion or project compromise. | PITR where available, encrypted independent backups, least privilege, restore drills and incident runbook. |
+| Payment spoof/replay | Forged or repeated provider callback creates false credit. | Verify provider signature and transaction with provider; unique event/reference; idempotent posting; reconciliation queue. |
+| Ledger imbalance | Client changes amount or posts one-sided entry. | Server-calculated amounts; single transactional posting operation; deferred balance constraint/test; immutable balanced journals. |
+| Insider misuse | Staff browses records outside duties. | Least privilege, field-level permissions, access audit, scoped exports, staff offboarding and anomaly review. |
+| Platform support abuse | Operator inspects pupil records without school consent. | No standing access; school-approved time-bound grant (max 4 hours), read-only default, notification and immutable audit. |
+| Dependency/supply-chain attack | Compromised package or CI action. | Lockfile, dependency audit, pinned action revisions where practical, least-privilege CI token, review dependency changes. |
+| Backup compromise | Backup exposes all schools. | Separate credentials/account, encryption, access logging, rotation and restore-only access workflow. |
+| Legal/data residency failure | Children's data processed outside permitted safeguards. | DPIA, controller/processor contract, PDPO registration/legal advice, subprocessor inventory, region decision and consent/legal basis review. |
+
+## 14. Later modules — attachment points only
+
+Later modules must reference canonical first-release records and must not create duplicate owners of facts:
+- Timetable references academic years, terms, classes, streams, subjects, staff assignments and enrolments.
+- Parent portal references guardian/student relationships and explicitly released attendance, marks, report-card and invoice views; not in first release.
+- Parent messaging references guardian contact preferences/consent and the central notification queue; not in first release.
+- Library, transport, boarding, inventory, behaviour, individual needs, facilities, learning, communications and analytics attach through school membership, module entitlements, audit and versioned outbox events.
+- Payroll, supplier accounts and wider accounting require separate approval; the first-release fee ledger must not be mistaken for a complete general ledger/payroll product.
+
+## 15. Phase 1 and later implementation gates
+
+Phase 1 must:
+- add the Supabase CLI project structure and local config;
+- carry forward migrations 0001–0005 without changing their meaning, then use new forward migrations;
+- replace session-setting tenant trust with `auth.uid()` + validated active membership + permission;
+- link `public.users` to `auth.users`;
+- implement password sign-in and verified phone recovery with local test OTPs;
+- implement school onboarding, invitations, role changes, module switches and audit through server operations;
+- include an automated exposed-schema RLS/grant audit and A/B CRUD isolation tests;
+- require MFA for platform admins, owners and bursars;
+- run only local Supabase and GitHub Actions. Never create, modify or deploy a hosted project.
+
+Phase 2 must prove a real persistent student workflow using only synthetic fixtures, including the seed guard that refuses any database already containing a school. Phases 3–6 remain separate PRs as instructed. Each phase ends with tests and a reviewable PR; stop and wait for Claude/founder review. Never merge.
+
+## 16. Open decisions and implementation cautions
+
+- Pin the Supabase CLI and local Auth version; verify phone recovery OTP behaviour and test OTP configuration before coding the UI.
+- Decide exact MFA recovery and owner-transfer support procedure.
+- Confirm whether Supabase hosted region/plan, backup/PITR and Storage egress fit Uganda latency, residency and budget; no hosted project is to be created in these phases.
+- Confirm Africa's Talking sender-ID eligibility and exact OTP route/prices before any paid onboarding.
+- Complete Ugandan legal review for PDPO registration, child data, foreign processing, retention, support access and non-custody payment integration.
+- Define the exact field-level restricted-data policy, assessment approval separation and finance approval thresholds before Phase 2/5.
+- Existing migrations 0001–0005 use custom `app.current_school_id` / `app.current_user_id` settings and are not directly safe for Supabase client sessions. Preserve them as the migration history, then replace the trust model with forward migrations before application access is enabled.
