@@ -58,7 +58,7 @@ export const Route = createFileRoute('/api/commands')({
           return json({ error: 'Request origin was not accepted' }, 403)
         }
 
-        let loaded
+        let loaded: Awaited<ReturnType<typeof loadAuthContext>>
         try {
           loaded = await loadAuthContext(request)
         } catch {
