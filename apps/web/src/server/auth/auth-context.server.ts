@@ -69,7 +69,7 @@ export async function loadAuthContext(request: Request): Promise<LoadedAuthConte
     }
   }
 
-  return { context: verified, cookieHeader }
+  return { context: verified, ...(cookieHeader ? { cookieHeader } : {}) }
 }
 
 export async function requireAuthContext(request: Request): Promise<AuthContext> {
