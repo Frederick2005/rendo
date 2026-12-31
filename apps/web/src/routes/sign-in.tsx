@@ -141,7 +141,6 @@ function SignInPage() {
       })
       if (attestation.status === 400 || attestation.status === 403) {
         setMessage('Your sign-in is verified. Add a second authenticator to unlock privileged school operations.')
-        await navigate({ to: '/account/security' })
         return
       }
       if (!attestation.ok) {
