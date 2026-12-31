@@ -162,8 +162,8 @@ export async function sendSignInOtp(
   const { url } = config()
   const body: Record<string, unknown> =
     identifier.type === 'email'
-      ? { email: identifier.value, create_user: false }
-      : { phone: identifier.value, create_user: false }
+      ? { email: identifier.value, create_user: true }
+      : { phone: identifier.value, create_user: true }
   if (captchaToken) {
     body.gotrue_meta_security = { captcha_token: captchaToken }
   }
@@ -186,8 +186,8 @@ export async function sendSignInOtp(
     throw new Error('Sign-in service is temporarily unavailable')
   }
 
-  // Auth errors for unknown accounts are deliberately indistinguishable from
-  // successful delivery. create_user=false prevents public self-registration.
+  // Unknown and existing accounts receive the same response. New Auth users get
+  // only the minimal profile trigger; no membership or platform role is created.
   await readResponse(response)
 }
 
