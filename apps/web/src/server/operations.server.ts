@@ -3,30 +3,6 @@ import type { AuthContext } from './auth/auth-context.server'
 import { withRendoRuntime, type RuntimeTransaction } from './db.server'
 import { listVerifiedTotpFactorCount } from './auth/supabase-auth.server'
 
-async function maybeRefreshMfaAttestation(
-  transaction: RuntimeTransaction,
-  context: AuthContext,
-  requireTwoFactors = false,
-) {
-  if (context.claims.aal !== 'aal2') {
-    if (requireTwoFactors) throw new Error('Complete two-factor sign-in before continuing')
-    return
-  }
-
-  const count = await listVerifiedTotpFactorCount(context.session.accessToken)
-  if (count < 2) {
-    if (requireTwoFactors) {
-      throw new Error('Register and verify two authenticator apps before continuing')
-    }
-    return
-  }
-
-  await transaction.unsafe(
-    'SELECT app_private.record_mfa_factor_attestation($1::smallint)',
-    [count],
-  )
-}
-
 function firstString(
   rows: Record<string, unknown>[],
   field: string,
