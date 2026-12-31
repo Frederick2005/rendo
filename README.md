@@ -21,7 +21,7 @@ A multi-tenant school management system (School ERP) by **Mathyra Technologies L
 | Current progress and next step | [STATUS.md](STATUS.md) |
 | Stages and completion tests | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Phase 1a implementation and test evidence | [docs/PHASE_1A_SECURITY_IMPLEMENTATION.md](docs/PHASE_1A_SECURITY_IMPLEMENTATION.md) |
-| Temporary hosted test authorization | [docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md](docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md) |
+| Temporary hosted test authorization | [docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md](docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md) |\n| Platform administrator bootstrap | [docs/runbooks/PLATFORM_ADMIN_BOOTSTRAP.md](docs/runbooks/PLATFORM_ADMIN_BOOTSTRAP.md) |
 | Full product requirements | [docs/requirements/PRODUCT_REQUIREMENTS.md](docs/requirements/PRODUCT_REQUIREMENTS.md) |
 | Rules R1–R18 and decisions | [docs/APPROVED_RULES.md](docs/APPROVED_RULES.md), [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Architecture and security | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) |
