@@ -216,9 +216,20 @@ assert_http_denied 'direct Data API update of School B student' PATCH \
 assert_http_denied 'direct Data API delete of School B student' DELETE \
   "$API_URL/rest/v1/students?id=eq.$STUDENT_B_ID" "$TOKEN_A"
 
-# A teacher with only students.read cannot directly inspect membership or permission catalogs.
-assert_http_denied 'wrong-role direct Data API read of memberships' GET \
-  "$API_URL/rest/v1/school_memberships?select=id&limit=1" "$TOKEN_A"
+# A teacher with only students.read cannot inspect role permissions, which require memberships.read.
+STATUS="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' \
+  "$API_URL/rest/v1/role_permissions?select=permission_key&school_id=eq.$SCHOOL_A_ID&limit=1" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $TOKEN_A" -H "x-school-id: $SCHOOL_A_ID")"
+[[ "$STATUS" == '200' ]] && jq -e 'length == 0' "$TMP_DIR/response" >/dev/null || {
+  echo 'FAIL: teacher with students.read could inspect role permissions' >&2
+  cat "$TMP_DIR/response" >&2
+  exit 1
+}
+echo 'PASS: wrong-role teacher cannot inspect role permissions'
+
+# The permission catalogue is server-only and has no authenticated table grant.
+assert_http_denied 'direct Data API read of server-only permission catalog' GET \
+  "$API_URL/rest/v1/permission_catalog?select=permission_key&limit=1" "$TOKEN_A"
 
 # Signed-out anon requests cannot read learner rows.
 STATUS="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' \
