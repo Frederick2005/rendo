@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as ApiAuthRouteImport } from './routes/api/auth'
 import { Route as ApiCommandsRouteImport } from './routes/api/commands'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AccountSecurityRouteImport } from './routes/account/security'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +36,32 @@ const ApiCommandsRoute = ApiCommandsRouteImport.update({
   path: '/api/commands',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountSecurityRoute = AccountSecurityRouteImport.update({
+  id: '/account/security',
+  path: '/account/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/api/auth': typeof ApiAuthRoute
   '/api/commands': typeof ApiCommandsRoute
+  '/sign-in': typeof SignInRoute
+  '/account/security': typeof AccountSecurityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/api/auth': typeof ApiAuthRoute
   '/api/commands': typeof ApiCommandsRoute
+  '/sign-in': typeof SignInRoute
+  '/account/security': typeof AccountSecurityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +69,15 @@ export interface FileRoutesById {
   '/health': typeof HealthRoute
   '/api/auth': typeof ApiAuthRoute
   '/api/commands': typeof ApiCommandsRoute
+  '/sign-in': typeof SignInRoute
+  '/account/security': typeof AccountSecurityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/health' | '/api/auth' | '/api/commands'
+  fullPaths: '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health' | '/api/auth' | '/api/commands'
-  id: '__root__' | '/' | '/health' | '/api/auth' | '/api/commands'
+  to: '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
+  id: '__root__' | '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +85,8 @@ export interface RootRouteChildren {
   HealthRoute: typeof HealthRoute
   ApiAuthRoute: typeof ApiAuthRoute
   ApiCommandsRoute: typeof ApiCommandsRoute
+  SignInRoute: typeof SignInRoute
+  AccountSecurityRoute: typeof AccountSecurityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +119,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCommandsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/security': {
+      id: '/account/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AccountSecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +141,8 @@ const rootRouteChildren: RootRouteChildren = {
   HealthRoute: HealthRoute,
   ApiAuthRoute: ApiAuthRoute,
   ApiCommandsRoute: ApiCommandsRoute,
+  SignInRoute: SignInRoute,
+  AccountSecurityRoute: AccountSecurityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
