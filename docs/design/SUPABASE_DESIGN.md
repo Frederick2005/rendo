@@ -536,7 +536,18 @@ Implement typed server-only use cases, each with input schema, actor/session res
 | `submit_marks_batch` / `approve_marks_batch` | Validate scale, assessment, teacher assignment and completeness; author/approver separation; immutable publication. |
 | `generate_report_cards` | Snapshot approved marks and school template version; private PDF artifacts; per-learner outcome and job status. |
 | `issue_invoice` / `record_verified_payment` | Immutable invoice snapshot; provider evidence; duplicate event/reference rejection; balanced ledger posting and receipt. |
-| `reverse_financial_entry` | New balanced reversal with reason and approver; never edit original journal. |
+| `reverse_financial_entry` | New balanced reversal with reason and independent approver; never edit original journal. |
+| `request_school_creation` / `approve_school_creation` | Verified requester submits; platform administrator approves; school/settings/owner membership/modules/subscription/audit created atomically. |
+| `create_manual_payment_submission` / `verify_manual_payment` | Bursar records cash/bank-slip/third-party reference with evidence; independent verifier approves and posts. |
+| `request_refund` / `approve_refund` | Enforce requester/approver separation and provider-confirmed result. |
+| `request_financial_reversal` / `approve_financial_reversal` | Second-person approval, reason and balanced linked reversal. |
+| `import_opening_balances` | Prepare and independently approve opening balances; post balanced opening journals. |
+| `award_discount` / `award_bursary` | Separate preparation/approval; immutable ledger-backed adjustment. |
+| `create_payment_plan` / `reschedule_payment_plan` | Schedule invoice instalments without changing posted invoice. |
+| `reconcile_payment` | Resolve named reconciliation item with evidence and audit. |
+| `transition_subscription_state` / `apply_verified_subscription_payment` | Automatic R3/R3a state enforcement; verified payment reinstates access. |
+| `request_full_school_export` / `decide_full_school_export` / `release_full_school_export` | R3b school-owner request; platform-owner decision; private artifact and audited short-lived release. |
+| `approve_support_access` / `revoke_support_access` | School-approved read-only grant, maximum four hours, audit and notification. |
 
 Never trust browser-supplied actor, school membership, role, permissions, generated student number, grade, invoice balance, provider payment status, receipt number or ledger account. Server validates every value against database state.
 
@@ -576,12 +587,14 @@ Audit and domain-history tables are append-only. Corrections are additional even
 
 Phase 0 does not create or configure a hosted Supabase project. Local development and CI use disposable local Supabase stacks only.
 
-Before production:
-- Select a Supabase hosting/region plan only after Uganda latency, cross-border processing, cost and legal review. Supabase's available regions and backup/PITR features depend on plan; do not assume an Africa region or a particular recovery-point objective.
-- Enable database backups/PITR at a plan that supports the required RPO/RTO; document the actual retention window and cost.
-- Create encrypted independent logical backups in a separately controlled storage account/region, including database data and Storage object inventory/objects. Do not keep the only backup in the same project/account.
+Before production, the availability target is HA plus cross-region recovery, PITR and immutable independent backups (D-006):
+- Select a Supabase hosting/region/HA plan only after Uganda latency, cross-border processing, cost and legal review. Supabase's available regions, HA topology and backup/PITR features depend on plan; do not assume an Africa region, automatic cross-region failover or a particular recovery-point objective.
+- Define and test explicit RPO/RTO for database, Auth configuration and Storage. HA protects availability within its supported failure domain; it is not a substitute for cross-region recovery or backups.
+- Enable database backups/PITR at a plan that supports the required RPO/RTO; document actual retention, restore granularity and cost.
+- Create daily encrypted independent backups with a second provider/account and a separately controlled region, including database data and Storage object inventory/objects. Backups must be immutable/WORM where supported, independently credentialed, access-logged and protected against deletion by project administrators. Do not keep the only backup in the same project/account.
 - Back up Auth-relevant configuration and recovery procedures without exporting credential secrets in plaintext.
-- Restore to an isolated environment at least monthly before pilot, verify row counts, constraints, RLS, storage objects and application login; record restore time and failures.
+- Restore to an isolated environment at least monthly before pilot, verify row counts, constraints, RLS, storage objects and application login; record restore time and failures. This monthly restore test and daily encrypted second-provider copy are minimum pilot requirements (P-004), not optional future hardening.
+- Document cross-region recovery runbooks and perform a failover/restore exercise before production and at a defined recurring interval. A cross-region replica/failover target must not be mistaken for an immutable backup.
 - Define RPO/RTO by pilot contract and test them. A backup that has never been restored is not a proven recovery plan.
 - Protect backups with least privilege, encryption in transit/at rest, access logging, retention and secure deletion.
 
@@ -590,6 +603,7 @@ Before production:
 | Threat | Example / impact | Required control |
 |---|---|---|
 | Cross-school IDOR | Browser changes school/student UUID and reads another tenant. | RLS on every exposed table/view; membership + permission predicate; composite tenant FKs; automated A/B isolation tests. |
+| Direct Data API write bypass | Signed-in user calls Supabase REST directly instead of the TanStack server. | Authenticated has no table INSERT/UPDATE/DELETE grants; explicit deny policies; private schema is not exposed; named command functions callable only by server runtime; AAL/permission/subscription checks and audit inside transaction. |
 | Forged school selector | Client supplies a school ID it does not belong to. | Selector is untrusted; database confirms active membership for `auth.uid()` on every request. |
 | Role/permission escalation | Client posts `owner` or changes role metadata. | Never use user_metadata; role grants are DB rows; owner-only server operation; delegation ceiling; audit and MFA. |
 | Service-role leakage | Privileged key bundled into Vite client. | Server-only secret module, environment allow-list, build scan for secret-key names and bundle inspection; no secret in public env prefix. |
@@ -611,7 +625,11 @@ Before production:
 | Payment spoof/replay | Forged or repeated provider callback creates false credit. | Verify provider signature and transaction with provider; unique event/reference; idempotent posting; reconciliation queue. |
 | Ledger imbalance | Client changes amount or posts one-sided entry. | Server-calculated amounts; single transactional posting operation; deferred balance constraint/test; immutable balanced journals. |
 | Insider misuse | Staff browses records outside duties. | Least privilege, field-level permissions, access audit, scoped exports, staff offboarding and anomaly review. |
-| Platform support abuse | Operator inspects pupil records without school consent. | No standing access; school-approved time-bound grant (max 4 hours), read-only default, notification and immutable audit. |
+| Platform support abuse | Operator inspects pupil records without school consent. | Platform administrator table is separate from school roles; no standing school-data access; school-approved grant (max 4 hours), read-only, narrow scope, notification, per-read audit and expiry enforcement in RLS. |
+| Column-level data leakage | Bursar or teacher reads identity, medical or safeguarding columns from a permitted student row. | Separate identity/medical/safeguarding tables; minimal base student row; column-limited safe views and permission-checking private read functions; no generic students.* DTO. |
+| Subscription bypass | School continues writes after read-only/suspension by calling API directly. | Every command function and relevant RLS read policy checks subscription state; no direct DML; read-only and suspended states enforced in database. |
+| Export bypass | School or AI tool downloads whole tenant data without approval. | Separate export request/decision/artifact workflow; platform-owner release only; bounded reports/tools; audit every stage; lawful-rights override process. |
+| Manual payment fraud | Bursar records fictitious cash/bank payment or self-approves refund. | Pending state with evidence; independent verifier; no self-verification; refund/reversal requires second person and provider-confirmed outcome; balanced immutable journal. |
 | Dependency/supply-chain attack | Compromised package or CI action. | Lockfile, dependency audit, pinned action revisions where practical, least-privilege CI token, review dependency changes. |
 | Backup compromise | Backup exposes all schools. | Separate credentials/account, encryption, access logging, rotation and restore-only access workflow. |
 | Legal/data residency failure | Children's data processed outside permitted safeguards. | DPIA, controller/processor contract, PDPO registration/legal advice, subprocessor inventory, region decision and consent/legal basis review. |
@@ -632,20 +650,27 @@ Phase 1 must:
 - carry forward migrations 0001–0005 without changing their meaning, then use new forward migrations;
 - replace session-setting tenant trust with `auth.uid()` + validated active membership + permission;
 - link `public.users` to `auth.users`;
-- implement password sign-in and verified phone recovery with local test OTPs;
-- implement school onboarding, invitations, role changes, module switches and audit through server operations;
-- include an automated exposed-schema RLS/grant audit and A/B CRUD isolation tests;
-- require MFA for platform admins, owners and bursars;
+- implement email/phone + password sign-in with no account enumeration; Auth trigger creates the minimal public.users row; Resend email for invitations and the Supabase Send SMS Hook to Africa's Talking for phone verification/reset, with local fake adapters;
+- provision the restricted runtime login/role outside committed secrets; prove direct Authenticated Data API INSERT/UPDATE/DELETE fails and only named server-invoked private command functions can write;
+- implement platform-admin bootstrap, school-creation request/approval, email invitations, role changes, module switches, support grants, subscription state enforcement, export request/approval and audit through server operations;
+- include an automated exposed-schema RLS/grant audit, authenticated direct-write denial tests, private-function grant tests and A/B CRUD isolation tests;
+- require two TOTP authenticator factors and AAL2 checks for platform admins, owners and bursars (no end-user recovery-code dependency);
 - run only local Supabase and GitHub Actions. Never create, modify or deploy a hosted project.
 
 Phase 2 must prove a real persistent student workflow using only synthetic fixtures, including the seed guard that refuses any database already containing a school. Phases 3–6 remain separate PRs as instructed. Each phase ends with tests and a reviewable PR; stop and wait for Claude/founder review. Never merge.
 
 ## 16. Open decisions and implementation cautions
 
-- Pin the Supabase CLI and local Auth version; verify phone recovery OTP behaviour and test OTP configuration before coding the UI.
-- Decide exact MFA recovery and owner-transfer support procedure.
+- Pin the Supabase CLI and local Auth version; verify the Send SMS Hook, Send Email Hook, phone recovery OTP behaviour, MFA factor APIs and local test OTP configuration before coding the UI.
+- Supabase's published JavaScript Auth MFA reference says recovery codes are not supported for application users; require two TOTP factors and recheck against the exact pinned version before implementation.
+- Decide exact two-person platform recovery and owner-transfer support procedure.
+- Provision the dedicated runtime login credential out-of-band; no committed migration may contain its password. Verify the login cannot bypass RLS or access tables directly.
 - Confirm whether Supabase hosted region/plan, backup/PITR and Storage egress fit Uganda latency, residency and budget; no hosted project is to be created in these phases.
 - Confirm Africa's Talking sender-ID eligibility and exact OTP route/prices before any paid onboarding.
 - Complete Ugandan legal review for PDPO registration, child data, foreign processing, retention, support access and non-custody payment integration.
 - Define the exact field-level restricted-data policy, assessment approval separation and finance approval thresholds before Phase 2/5.
+- Confirm R3/R3a subscription timing and exact read-only/suspended allow-list before Phase 1 implementation.
+- Confirm the legally compliant full-export operating procedure. D-014 promises no response time; commercial subscription gates must never defeat statutory/data-subject access rights.
+- Confirm Resend sender-domain configuration and pricing, and Africa's Talking SMS pricing/sender-ID/OTP route before paid activation.
+- Confirm that each school-creation approval, invitation delivery and public.users trigger is tested against duplicate, unverified and replay cases.
 - Existing migrations 0001–0005 use custom `app.current_school_id` / `app.current_user_id` settings and are not directly safe for Supabase client sessions. Preserve them as the migration history, then replace the trust model with forward migrations before application access is enabled.
