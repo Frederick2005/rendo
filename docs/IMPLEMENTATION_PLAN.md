@@ -1,3 +1,5 @@
+> **Historical plan — superseded.** This file predates decision D-004 (Supabase backend; SQL migrations authoritative), the founder's Phase 1a/1b split in D-025, the temporary test exception in D-026 and the Phase 1a seed timing in D-027. Follow `docs/ROADMAP.md`, `CLAUDE.md`, `AGENTS.md` and `docs/PHASE_1A_SECURITY_IMPLEMENTATION.md` for current implementation instructions. Do not add Drizzle or the old unsplit Phase 1 scope.
+
 > Superseded numbering: stages are now defined in `ROADMAP.md`. The phase notes below remain useful detail.
 
 # Implementation plan — clean GitHub repository
