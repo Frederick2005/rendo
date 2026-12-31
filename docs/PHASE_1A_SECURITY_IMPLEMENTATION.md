@@ -68,10 +68,11 @@ supabase db reset
 psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
   --set ON_ERROR_STOP=1 \
   --file supabase/tests/phase_1a_security.sql
+bash supabase/tests/phase_1a_data_api.sh
 supabase stop --no-backup
 ```
 
-The CI workflow runs this against a fresh local Supabase stack. The existing PostgreSQL 16 job for original migrations/tests remains in place.
+The CI workflow runs both the SQL security assertions and the real local PostgREST Data API test against a fresh local Supabase stack. The existing PostgreSQL 16 job for original migrations/tests remains in place.
 
 ## Hosted test evidence captured
 
