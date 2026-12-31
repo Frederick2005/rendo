@@ -2,7 +2,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import {
   loadAuthContext,
   sessionSummary,
-  UnauthorizedError,
 } from '../../server/auth/auth-context.server'
 import {
   authSessionCookie,
@@ -12,6 +11,8 @@ import {
 import {
   challengeTotpFactor,
   enrollTotpFactor,
+  refreshAuthSession,
+  sendSignInOtp,
   listVerifiedTotpFactorCount,
   signOutAuthSession,
   unenrollTotpFactor,
@@ -77,7 +78,6 @@ export const Route = createFileRoute('/api/auth')({
           const action = body.action
 
           if (action === 'send-otp') {
-            const { sendSignInOtp } = await import('../../server/auth/supabase-auth.server')
             await sendSignInOtp(body.identifier, typeof body.captchaToken === 'string' ? body.captchaToken : undefined)
             return json(
               { accepted: true, message: 'If the account exists, a sign-in code has been sent.' },
@@ -86,7 +86,6 @@ export const Route = createFileRoute('/api/auth')({
           }
 
           if (action === 'verify-otp') {
-            const { verifySignInOtp } = await import('../../server/auth/supabase-auth.server')
             const verified = await verifySignInOtp(body.identifier, body.token)
             return json(
               { authenticated: true, user: sessionSummary(verified) },
@@ -160,7 +159,22 @@ export const Route = createFileRoute('/api/auth')({
           if (action === 'mfa-unenroll') {
             if (!isUuid(body.factorId)) throw new Error('Invalid authenticator identifier')
             await unenrollTotpFactor(context.session.accessToken, body.factorId)
-            return json({ success: true }, 200, refreshHeaders)
+            const refreshed = await refreshAuthSession(context.session.refreshToken)
+            if (refreshed) {
+              const verified = await verifyAccessToken(refreshed)
+              if (verified) {
+                return json(
+                  { success: true, user: sessionSummary(verified) },
+                  200,
+                  { 'Set-Cookie': authSessionCookie(refreshed, request) },
+                )
+              }
+            }
+            return json(
+              { success: true },
+              200,
+              { 'Set-Cookie': clearAuthSessionCookie(request) },
+            )
           }
 
           if (action === 'mfa-factors') {
@@ -171,17 +185,10 @@ export const Route = createFileRoute('/api/auth')({
           return json({ error: 'Unknown authentication action' }, 400, refreshHeaders)
         } catch (error) {
           const message =
-            error instanceof UnauthorizedError
-              ? 'Authentication is required'
-              : error instanceof Error
-                ? error.message
-                : 'Authentication request failed'
-          const status =
-            error instanceof UnauthorizedError
-              ? 401
-              : message.includes('temporarily unavailable')
-                ? 503
-                : 400
+            error instanceof Error
+              ? error.message
+              : 'Authentication request failed'
+          const status = message.includes('temporarily unavailable') ? 503 : 400
           return json({ error: message }, status)
         }
       },
