@@ -1,3 +1,24 @@
+# Supabase design
+
+## Phase 1a implementation addendum (1 January 2027)
+
+This implementation addendum supersedes conflicting proposal wording later in this document.
+
+- Phase 1 is split into **1a secure foundation** and **1b platform operations**. Phase 1b items (module switches, subscription/entitlement enforcement, support-access grants and full-export request/approval workflows) are deferred and must not enter the 1a PR.
+- The founder explicitly moved the guarded five-school synthetic Ugandan seed (500–1,500 fictional learners per school; 5,000 total) from Phase 2 into 1a. Persistent student CRUD, document workflows and ID-card issuance remain Phase 2.
+- The founder explicitly authorised one temporary hosted Supabase project for fake-data integration tests. Local Supabase and GitHub Actions remain mandatory. The temporary project is not production; no paid add-ons or real school/user data are allowed. See `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md`.
+- Sign-in follows D-016: email or E.164 phone plus password. Email confirmation, phone verification and password recovery use Supabase Auth one-time codes. New Auth users receive only a minimal profile; signup cannot create a school membership or platform administrator.
+- The web server verifies the Supabase access token with Auth before database operations. It stores access/refresh tokens in an AES-256-GCM encrypted HttpOnly, SameSite cookie. Browser JavaScript receives no bearer token or database credentials.
+- The server connects with `rendo_server_login`, starts an explicit transaction, uses `SET LOCAL ROLE rendo_runtime`, and sets transaction-local subject/AAL/verified-contact/school settings from the Auth-verified user. It calls only parameterized `app_private` command functions. The runtime has no direct table privileges.
+- The restricted function-owner role has no `auth` schema access. Accordingly, `app_private.current_auth_uid()` reads only the transaction-local JWT subject populated by the trusted server. This preserves D-020; it is not a client-controlled identity source and never uses `user_metadata`.
+- `authenticated` may execute only the six documented RLS helpers. Permission and module catalogues are server-only. Sensitive identity, medical and safeguarding tables (not created in 1a) and platform support-read surfaces must have no direct authenticated SELECT grants or policies; reads must use audited server functions.
+- The function-owner role is NOLOGIN/NOBYPASSRLS, does not own tenant tables, and receives only the minimum Phase 1a table grants. The server-login role is LOGIN/NOINHERIT/NOBYPASSRLS and has no direct table grants.
+- Two verified TOTP factors and AAL2 are required for privileged platform/school operations. Supabase recovery codes are not supported by this implementation; users must keep both authenticators available.
+
+See `docs/PHASE_1A_SECURITY_IMPLEMENTATION.md` for migration inventory, local commands, seed details and the exact hosted test evidence/unverified items.
+
+---
+
 # Supabase design — first release
 
 **Status:** Phase 0 design proposal for founder and Claude review. No schema or application code is changed by this document.  
