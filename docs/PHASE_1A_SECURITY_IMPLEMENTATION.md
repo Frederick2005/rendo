@@ -87,7 +87,7 @@ Verified on the hosted project:
 
 Not yet verified:
 - A fresh local `supabase db reset` and all application build/type/lint tests; CI must report these.
-- Real email/SMS delivery and the full password/phone-verification/TOTP browser journey. No SMTP/SMS provider has been configured for the temporary project.
+- Real email/SMS delivery, the phone-password recovery path and the full password/phone-verification/TOTP browser journey. No SMTP/SMS provider has been configured for the temporary project.
 - Runtime database connection from the web app. The `rendo_server_login` password and `SESSION_COOKIE_SECRET` must be provisioned only in the eventual server secret store; neither has been committed or exposed.
 - Production deployment and live user onboarding.
 
