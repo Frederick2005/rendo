@@ -12,6 +12,7 @@ DECLARE
   v_user_c uuid := '33333333-3333-4333-8333-333333333333';
   v_user_d uuid := '44444444-4444-4444-8444-444444444444';
   v_user_e uuid := '55555555-5555-4555-8555-555555555555';
+  v_user_f uuid := '66666666-6666-4666-8666-666666666666';
   v_profile_a uuid;
   v_profile_b uuid;
   v_owner_role uuid;
@@ -39,6 +40,8 @@ BEGIN
     (v_user_d, 'authenticated', 'authenticated', 'security-d@rendo.invalid', now(), NULL, NULL,
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
     (v_user_e, 'authenticated', 'authenticated', 'security-e@rendo.invalid', now(), NULL, NULL,
+     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+    (v_user_f, 'authenticated', 'authenticated', 'security-f@rendo.invalid', now(), NULL, NULL,
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
 
   SELECT id INTO v_profile_a FROM public.users WHERE auth_user_id = v_user_a;
@@ -58,7 +61,8 @@ BEGIN
   VALUES
     (v_school_a, 'owner', 'Security Test Owner', true),
     (v_school_a, 'teacher', 'Security Test Teacher', true),
-    (v_school_b, 'teacher', 'Security Test Teacher', true);
+    (v_school_b, 'teacher', 'Security Test Teacher', true),
+    (v_school_a, 'limited', 'Security Test Limited', true);
 
   SELECT id INTO v_owner_role FROM public.roles WHERE school_id = v_school_a AND role_key = 'owner';
   SELECT id INTO v_teacher_role_a FROM public.roles WHERE school_id = v_school_a AND role_key = 'teacher';
@@ -76,10 +80,18 @@ BEGIN
   VALUES (v_school_a, v_profile_a, 'active', now()) RETURNING id INTO v_membership_a;
   INSERT INTO public.school_memberships (school_id, user_id, status, joined_at)
   VALUES (v_school_b, v_profile_b, 'active', now()) RETURNING id INTO v_membership_b;
+  INSERT INTO public.school_memberships (school_id, user_id, status, joined_at)
+  SELECT v_school_a, id, 'active', now() FROM public.users WHERE auth_user_id = v_user_f;
 
   INSERT INTO public.membership_roles (school_id, membership_id, role_id)
   VALUES (v_school_a, v_membership_a, v_owner_role),
          (v_school_b, v_membership_b, v_teacher_role_b);
+  INSERT INTO public.membership_roles (school_id, membership_id, role_id)
+  SELECT v_school_a, m.id, r.id
+  FROM public.school_memberships m
+  JOIN public.users u ON u.id = m.user_id
+  JOIN public.roles r ON r.school_id = m.school_id AND r.role_key = 'limited'
+  WHERE m.school_id = v_school_a AND u.auth_user_id = v_user_f;
 
   -- The test platform admin is provisioned directly by the database owner,
   -- using two distinct operator identities. Application users cannot do this.
@@ -92,6 +104,7 @@ BEGIN
   PERFORM set_config('test.user_a', v_user_a::text, true);
   PERFORM set_config('test.user_b', v_user_b::text, true);
   PERFORM set_config('test.user_c', v_user_c::text, true);
+  PERFORM set_config('test.user_f', v_user_f::text, true);
   PERFORM set_config('test.token_one', 'RendoFakeInvitationToken-20270101-001', true);
   PERFORM set_config('test.token_two', 'RendoFakeInvitationToken-20270101-002', true);
   PERFORM set_config('test.token_hash_one', encode(extensions.digest(convert_to('RendoFakeInvitationToken-20270101-001','UTF8'),'sha256'),'hex'), true);
@@ -148,6 +161,29 @@ BEGIN
 
   v_failed := false;
   BEGIN
+    INSERT INTO public.students (school_id, first_name, last_name, status, admission_date)
+    VALUES (v_school_b, 'Unauthorised', 'Cross Tenant', 'enrolled', DATE '2027-01-01');
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated cross-tenant INSERT unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    UPDATE public.students SET last_name = 'Tampered'
+    WHERE id = (SELECT id FROM public.students WHERE school_id = v_school_b LIMIT 1);
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated cross-tenant UPDATE unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    DELETE FROM public.students WHERE school_id = v_school_b;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated cross-tenant DELETE unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
     PERFORM email FROM public.users LIMIT 1;
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
@@ -159,6 +195,45 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct invitation read unexpectedly succeeded'; END IF;
+
+  FOREACH v_failed IN ARRAY ARRAY[false] LOOP
+    NULL;
+  END LOOP;
+
+  v_failed := false;
+  BEGIN
+    PERFORM id FROM public.platform_admins LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct platform-admin read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM user_id FROM public.user_mfa_security_state LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct MFA-state read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM id FROM public.platform_audit_events LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct platform-audit read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM id FROM public.audit_events LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct school-audit read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM id FROM public.user_auth_identities LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct identity read unexpectedly succeeded'; END IF;
 
   v_failed := false;
   BEGIN
@@ -175,6 +250,34 @@ BEGIN
   END IF;
 END
 $authenticated_tests$;
+
+-- A second tenant member can read only their own school; a member with no
+-- students.read permission cannot read the same records.
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_b'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_b'), 'role', 'authenticated', 'aal', 'aal1')::text, true);
+SELECT set_config('app.requested_school_id', current_setting('test.school_b'), true);
+SELECT set_config('request.headers', jsonb_build_object('x-school-id', current_setting('test.school_b'))::text, true);
+DO $second_tenant_tests$
+DECLARE
+  v_school_a uuid := current_setting('test.school_a')::uuid;
+  v_school_b uuid := current_setting('test.school_b')::uuid;
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.students WHERE school_id = v_school_b;
+  IF v_count <> 750 THEN RAISE EXCEPTION 'School B expected 750 visible students, got %', v_count; END IF;
+  PERFORM set_config('app.requested_school_id', v_school_a::text, true);
+  PERFORM set_config('request.headers', jsonb_build_object('x-school-id', v_school_a)::text, true);
+  SELECT count(*) INTO v_count FROM public.students WHERE school_id = v_school_a;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'School B user read % School A students', v_count; END IF;
+
+  PERFORM set_config('request.jwt.claim.sub', current_setting('test.user_f'), true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_f'), 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  PERFORM set_config('app.requested_school_id', v_school_a::text, true);
+  PERFORM set_config('request.headers', jsonb_build_object('x-school-id', v_school_a)::text, true);
+  SELECT count(*) INTO v_count FROM public.students WHERE school_id = v_school_a;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Wrong-role user read % School A students', v_count; END IF;
+END
+$second_tenant_tests$;
 RESET ROLE;
 
 -- Anonymous clients cannot read school data.
@@ -224,6 +327,21 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Owner invitation unexpectedly succeeded at AAL1'; END IF;
 
+  -- A valid owner cannot act on another school's tenant boundary.
+  PERFORM set_config('app.requested_school_id', current_setting('test.school_b'), true);
+  PERFORM set_config('request.headers', jsonb_build_object('x-school-id', current_setting('test.school_b'))::text, true);
+  v_failed := false;
+  BEGIN
+    PERFORM app_private.create_school_invitation(
+      current_setting('test.school_b')::uuid, 'phone', '+256700000009', 'teacher',
+      decode(current_setting('test.token_hash_one'),'hex'), now() + interval '1 day'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Server command crossed tenant boundary'; END IF;
+
+  PERFORM set_config('app.requested_school_id', v_school_a::text, true);
+  PERFORM set_config('request.headers', jsonb_build_object('x-school-id', v_school_a)::text, true);
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_a'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
   v_failed := false;
   BEGIN
@@ -383,6 +501,68 @@ BEGIN
       'has_school_permission','has_module','requires_aal2'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'authenticated can execute % unapproved private functions', v_count; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relkind = 'r'
+    AND has_table_privilege('authenticated', c.oid, 'SELECT')
+    AND c.relname NOT IN (
+      'permission_catalog','module_catalog','schools','school_memberships','roles',
+      'role_permissions','membership_roles','school_modules','students','guardians',
+      'student_guardians','student_status_events','student_id_settings',
+      'student_card_templates','student_card_issues','student_card_events',
+      'academic_years','academic_terms','class_levels','classes','streams','subjects',
+      'class_subjects','student_enrolments','student_enrolment_events',
+      'student_enrolment_placement_events'
+    );
+  IF v_count <> 0 THEN RAISE EXCEPTION 'authenticated has SELECT grants outside the approved table list'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'app_private'
+    AND has_function_privilege('rendo_runtime', p.oid, 'EXECUTE')
+    AND p.proname NOT IN (
+      'request_school_creation','approve_school_creation','create_school_invitation',
+      'accept_school_invitation','change_member_role','record_mfa_factor_attestation'
+    );
+  IF v_count <> 0 THEN RAISE EXCEPTION 'rendo_runtime can execute % unapproved private functions', v_count; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relkind = 'r'
+    AND (has_table_privilege('rendo_function_owner', c.oid, 'INSERT')
+      OR has_table_privilege('rendo_function_owner', c.oid, 'UPDATE')
+      OR has_table_privilege('rendo_function_owner', c.oid, 'DELETE'))
+    AND c.relname NOT IN (
+      'school_creation_requests','school_invitations','schools','school_settings',
+      'roles','role_permissions','school_modules','school_memberships','membership_roles',
+      'audit_events','platform_audit_events','outbox_events','student_id_settings',
+      'user_mfa_security_state'
+    );
+  IF v_count <> 0 THEN RAISE EXCEPTION 'function owner has write access to % unapproved tables', v_count; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'app_private' AND p.prosecdef
+    AND NOT EXISTS (
+      SELECT 1 FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS setting
+      WHERE setting LIKE 'search_path=%'
+    );
+  IF v_count <> 0 THEN RAISE EXCEPTION '% SECURITY DEFINER functions lack a pinned search_path', v_count; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname IN ('rendo_function_owner','rendo_runtime','rendo_auth_trigger_owner')
+      AND (rolcanlogin OR rolbypassrls)
+  ) THEN
+    RAISE EXCEPTION 'a private owner/runtime role can login or bypass RLS';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = 'rendo_server_login' AND rolcanlogin AND NOT rolbypassrls AND NOT rolinherit
+  ) THEN
+    RAISE EXCEPTION 'restricted server login role flags are incorrect';
+  END IF;
 
   IF has_column_privilege('authenticated', 'public.users', 'email', 'SELECT') THEN
     RAISE EXCEPTION 'authenticated can read public.users.email';
