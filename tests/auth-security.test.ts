@@ -49,6 +49,17 @@ describe('server Auth session security', () => {
     expect(cookie).toContain('Path=/')
   })
 
+  it('preserves a short-lived password-recovery purpose', () => {
+    const recoverySession = { ...session, purpose: 'password_recovery' as const }
+    const sealed = sealAuthSession(recoverySession)
+    expect(unsealAuthSession(sealed)).toEqual(recoverySession)
+    const cookie = authSessionCookie(
+      recoverySession,
+      new Request('https://rendo.example/api/auth'),
+    )
+    expect(cookie).toContain('Max-Age=900')
+  })
+
   it('accepts only same-origin state-changing requests', () => {
     expect(isSameOriginRequest(new Request('https://rendo.example/api/auth', {
       method: 'POST',
