@@ -20,22 +20,6 @@ export interface VerifiedAuthSession {
   claims: VerifiedJwtClaims
 }
 
-interface SupabaseTokenResponse {
-  access_token: string
-  refresh_token: string
-  expires_in: number
-  expires_at?: number
-  token_type?: string
-}
-
-interface SupabaseUserResponse {
-  id: string
-  email?: string | null
-  phone?: string | null
-  email_confirmed_at?: string | null
-  phone_confirmed_at?: string | null
-}
-
 function config() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, '')
   const key = process.env.SUPABASE_PUBLISHABLE_KEY
@@ -77,7 +61,7 @@ function parseTokenResponse(value: unknown): StoredAuthSession {
     typeof body.access_token !== 'string' ||
     typeof body.refresh_token !== 'string' ||
     typeof body.expires_in !== 'number' ||
-    body.token_type !== undefined && body.token_type !== 'bearer'
+    (body.token_type !== undefined && body.token_type !== 'bearer')
   ) {
     throw new Error('Supabase Auth did not return a valid session')
   }
@@ -154,46 +138,110 @@ export function normalizeSignInIdentifier(value: unknown):
   throw new Error('Enter a valid email address or phone number')
 }
 
-export async function sendSignInOtp(
-  identifierValue: unknown,
-  captchaToken?: string,
-): Promise<void> {
-  const identifier = normalizeSignInIdentifier(identifierValue)
-  const { url } = config()
-  const body: Record<string, unknown> =
-    identifier.type === 'email'
-      ? { email: identifier.value, create_user: true }
-      : { phone: identifier.value, create_user: true }
-  if (captchaToken) {
-    body.gotrue_meta_security = { captcha_token: captchaToken }
+function identifierPayload(
+  identifier: ReturnType<typeof normalizeSignInIdentifier>,
+) {
+  return identifier.type === 'email'
+    ? { email: identifier.value }
+    : { phone: identifier.value }
+}
+
+function validatePassword(value: unknown, minimumLength: number) {
+  if (
+    typeof value !== 'string' ||
+    value.length < minimumLength ||
+    value.length > 128
+  ) {
+    throw new Error(
+      minimumLength > 1
+        ? `Password must be between ${minimumLength} and 128 characters`
+        : 'Enter your password',
+    )
   }
+  return value
+}
+
+export async function signInWithPassword(
+  identifierValue: unknown,
+  passwordValue: unknown,
+): Promise<VerifiedAuthSession> {
+  const identifier = normalizeSignInIdentifier(identifierValue)
+  const password = validatePassword(passwordValue, 1)
+  const { url } = config()
 
   let response: Response
   try {
-    response = await fetch(`${url}/auth/v1/otp`, {
+    response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...identifierPayload(identifier), password }),
     })
   } catch {
     throw new Error('Sign-in service is temporarily unavailable')
   }
 
   if (response.status === 429) {
-    throw new Error('Too many sign-in attempts. Wait before requesting another code.')
+    throw new Error('Too many sign-in attempts. Wait before trying again.')
   }
   if (response.status >= 500) {
     throw new Error('Sign-in service is temporarily unavailable')
   }
+  const data = await readResponse(response)
+  if (!response.ok) {
+    throw new Error('Email/phone or password was not accepted')
+  }
 
-  // Unknown and existing accounts receive the same response. New Auth users get
-  // only the minimal profile trigger; no membership or platform role is created.
+  const session = parseTokenResponse(data)
+  const user = await getAuthUser(session.accessToken)
+  if (!user) throw new Error('The verified session could not be confirmed')
+  return {
+    session,
+    user,
+    claims: parseClaims(session.accessToken, user.id),
+  }
+}
+
+export async function signUpWithPassword(
+  identifierValue: unknown,
+  passwordValue: unknown,
+  captchaToken?: string,
+): Promise<void> {
+  const identifier = normalizeSignInIdentifier(identifierValue)
+  const password = validatePassword(passwordValue, 12)
+  const { url } = config()
+  const body: Record<string, unknown> = {
+    ...identifierPayload(identifier),
+    password,
+  }
+  if (captchaToken) body.gotrue_meta_security = { captcha_token: captchaToken }
+
+  let response: Response
+  try {
+    response = await fetch(`${url}/auth/v1/signup`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('Registration service is temporarily unavailable')
+  }
+
+  if (response.status === 429) {
+    throw new Error('Too many registration attempts. Wait before trying again.')
+  }
+  if (response.status >= 500) {
+    throw new Error('Registration service is temporarily unavailable')
+  }
+
+  // Duplicate and new-account responses are intentionally indistinguishable.
+  // The Auth trigger creates only a minimal profile, never a membership or role.
   await readResponse(response)
 }
 
-export async function verifySignInOtp(
+export async function verifyAuthOtp(
   identifierValue: unknown,
   tokenValue: unknown,
+  type: 'signup' | 'sms' | 'recovery',
 ): Promise<VerifiedAuthSession> {
   const identifier = normalizeSignInIdentifier(identifierValue)
   const token = typeof tokenValue === 'string' ? tokenValue.trim() : ''
@@ -202,10 +250,11 @@ export async function verifySignInOtp(
   }
 
   const { url } = config()
-  const body =
-    identifier.type === 'email'
-      ? { email: identifier.value, token, type: 'email' }
-      : { phone: identifier.value, token, type: 'sms' }
+  const body = {
+    ...identifierPayload(identifier),
+    token,
+    type: identifier.type === 'phone' && type === 'signup' ? 'sms' : type,
+  }
 
   const response = await fetch(`${url}/auth/v1/verify`, {
     method: 'POST',
@@ -225,6 +274,52 @@ export async function verifySignInOtp(
     user,
     claims: parseClaims(session.accessToken, user.id),
   }
+}
+
+export async function requestPasswordReset(
+  identifierValue: unknown,
+  captchaToken?: string,
+): Promise<void> {
+  const identifier = normalizeSignInIdentifier(identifierValue)
+  const { url } = config()
+  const body: Record<string, unknown> = identifierPayload(identifier)
+  if (captchaToken) body.gotrue_meta_security = { captcha_token: captchaToken }
+
+  let response: Response
+  try {
+    response = await fetch(`${url}/auth/v1/recover`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('Password recovery is temporarily unavailable')
+  }
+
+  if (response.status === 429) {
+    throw new Error('Too many recovery attempts. Wait before trying again.')
+  }
+  if (response.status >= 500) {
+    throw new Error('Password recovery is temporarily unavailable')
+  }
+
+  // Do not reveal whether an email address or phone number has an account.
+  await readResponse(response)
+}
+
+export async function updatePassword(
+  accessToken: string,
+  newPasswordValue: unknown,
+): Promise<void> {
+  const password = validatePassword(newPasswordValue, 12)
+  const { url } = config()
+  const response = await fetch(`${url}/auth/v1/user`, {
+    method: 'PUT',
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ password }),
+  })
+  await readResponse(response)
+  if (!response.ok) throw new Error('Password could not be updated')
 }
 
 export async function refreshAuthSession(
@@ -292,10 +387,10 @@ export async function listVerifiedTotpFactorCount(
   accessToken: string,
 ): Promise<number> {
   const { url } = config()
-  const response = await fetch(
-    `${url}/rest/v1/auth/factors?select=factor_type,status`,
-    { method: 'GET', headers: authHeaders(accessToken) },
-  )
+  const response = await fetch(`${url}/auth/v1/factors`, {
+    method: 'GET',
+    headers: authHeaders(accessToken),
+  })
   const data = await readResponse(response)
   if (!response.ok) {
     throw new Error('Unable to verify authenticator factors')
