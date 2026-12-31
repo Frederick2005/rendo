@@ -20,6 +20,9 @@ END
 $roles$;
 
 GRANT rendo_runtime TO rendo_server_login;
+-- Supabase's migration connection is the postgres role, which must be able to
+-- transfer function ownership to these non-login owner roles.
+GRANT rendo_function_owner, rendo_auth_trigger_owner TO postgres;
 GRANT USAGE, CREATE ON SCHEMA app_private TO rendo_function_owner;
 GRANT USAGE ON SCHEMA public, app_private, auth TO rendo_runtime, rendo_function_owner;
 GRANT USAGE ON SCHEMA public, app_private TO rendo_auth_trigger_owner;
