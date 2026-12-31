@@ -11,13 +11,16 @@ import {
 import {
   challengeTotpFactor,
   enrollTotpFactor,
+  listTotpFactors,
   refreshAuthSession,
-  sendSignInOtp,
-  listVerifiedTotpFactorCount,
+  requestPasswordReset,
+  signInWithPassword,
   signOutAuthSession,
+  signUpWithPassword,
   unenrollTotpFactor,
+  updatePassword,
   verifyAccessToken,
-  verifySignInOtp,
+  verifyAuthOtp,
   verifyTotpFactor,
 } from '../../server/auth/supabase-auth.server'
 
@@ -77,18 +80,51 @@ export const Route = createFileRoute('/api/auth')({
           const body = await readBody(request)
           const action = body.action
 
-          if (action === 'send-otp') {
-            await sendSignInOtp(body.identifier, typeof body.captchaToken === 'string' ? body.captchaToken : undefined)
+          if (action === 'sign-in') {
+            const verified = await signInWithPassword(body.identifier, body.password)
             return json(
-              { accepted: true, message: 'If the account exists, a sign-in code has been sent.' },
+              { authenticated: true, user: sessionSummary(verified) },
+              200,
+              { 'Set-Cookie': authSessionCookie(verified.session, request) },
+            )
+          }
+
+          if (action === 'sign-up') {
+            await signUpWithPassword(
+              body.identifier,
+              body.password,
+              typeof body.captchaToken === 'string' ? body.captchaToken : undefined,
+            )
+            return json(
+              { accepted: true, message: 'If registration is permitted, a verification message has been sent.' },
               202,
             )
           }
 
-          if (action === 'verify-otp') {
-            const verified = await verifySignInOtp(body.identifier, body.token)
+          if (action === 'verify-signup') {
+            const verified = await verifyAuthOtp(body.identifier, body.token, 'signup')
             return json(
               { authenticated: true, user: sessionSummary(verified) },
+              200,
+              { 'Set-Cookie': authSessionCookie(verified.session, request) },
+            )
+          }
+
+          if (action === 'request-password-reset') {
+            await requestPasswordReset(
+              body.identifier,
+              typeof body.captchaToken === 'string' ? body.captchaToken : undefined,
+            )
+            return json(
+              { accepted: true, message: 'If the account exists, password recovery instructions have been sent.' },
+              202,
+            )
+          }
+
+          if (action === 'verify-password-reset') {
+            const verified = await verifyAuthOtp(body.identifier, body.token, 'recovery')
+            return json(
+              { authenticated: true, recovery: true, user: sessionSummary(verified) },
               200,
               { 'Set-Cookie': authSessionCookie(verified.session, request) },
             )
@@ -118,6 +154,14 @@ export const Route = createFileRoute('/api/auth')({
           const refreshHeaders = loaded.cookieHeader
             ? { 'Set-Cookie': loaded.cookieHeader }
             : undefined
+
+          if (action === 'update-password') {
+            await updatePassword(
+              context.session.accessToken,
+              body.newPassword,
+            )
+            return json({ success: true }, 200, refreshHeaders)
+          }
 
           if (action === 'mfa-enroll') {
             const friendlyName =
@@ -178,8 +222,8 @@ export const Route = createFileRoute('/api/auth')({
           }
 
           if (action === 'mfa-factors') {
-            const count = await listVerifiedTotpFactorCount(context.session.accessToken)
-            return json({ verifiedTotpFactors: count }, 200, refreshHeaders)
+            const factors = await listTotpFactors(context.session.accessToken)
+            return json({ factors }, 200, refreshHeaders)
           }
 
           return json({ error: 'Unknown authentication action' }, 400, refreshHeaders)
