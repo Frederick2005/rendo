@@ -14,7 +14,7 @@
 | Test files/area | 486 tracked files under tests | Doctype/controller tests distributed in app |
 | Domain structure | 28 functional module directories; 24 core modules registered in the SQL seed | 124 DocType-related JSON files (including test fixtures), 12 report directories, API, web form, workspace, print format and patch areas |
 | Database | MySQL schema and demo seed in repository | DocType metadata and migrations/patches; actual persistence is provided by Frappe Framework / ERPNext |
-| Licence | GPL-3.0 | GNU GPL V3 |
+| Licence | GPL-3.0 | GNU GPL V3 (exact wording in root `license.txt`; `education/hooks.py` also declares `app_license = "GNU GPL V3"`) |
 | Important dependency boundary | Additional modules and themes are separate repositories | `hooks.py` declares `required_apps = ["erpnext"]` |
 
 A repository tree inventory covers every tracked path in the pinned snapshots. It is not equivalent to reading every line of every PHP/Python/JS file. The source-level review below covers domain schemas, selected controllers, API paths, report definitions, module directories, SQL action registry, application hooks, README/dependency manifests and selected workflow implementations. The exhaustive file-by-file semantic review remains an explicit task.
@@ -232,7 +232,7 @@ Do not call a feature complete until the workflow is implemented and tested end 
 
 ## 7. Licensing and provenance warning
 
-Both repositories declare GPL version 3. This ledger records functional ideas and public interface behaviour; it does not authorise copying code, SQL schemas, assets, text, or distinctive UI. Rendo's implementation must remain independently authored unless the company deliberately obtains legal advice and chooses a compatible reuse strategy. Review transitive dependency licences and any separately audited Gibbon extensions before reuse or distribution.
+Gibbon's reviewed repository declares GPL-3.0. Frappe Education's root `license.txt` says **GNU GPL V3**, and its `education/hooks.py` repeats that application licence label. Preserve the exact repository wording when describing Frappe Education; both are GPL version 3 family licences, but this is not a licence compatibility opinion. This ledger records functional ideas and public interface behaviour; it does not authorise copying code, SQL schemas, assets, text, or distinctive UI. Rendo's implementation must remain independently authored unless the company deliberately obtains legal advice and chooses a compatible reuse strategy. Review transitive dependency licences and any separately audited Gibbon extensions before reuse or distribution.
 
 ## 8. Remaining audit work — not yet complete
 

@@ -1,61 +1,87 @@
 # Claude Code instructions
 
-You are the principal engineer building Rendo, a multi-tenant school ERP for Mathyra Technologies Ltd. The repository already contains product documentation and an initial application foundation. Build on it; do not treat it as an empty repository.
+You are the principal engineer building Rendo, a multi-tenant school ERP for Mathyra Technologies Ltd. Build on the existing repository and approved product documents; do not treat it as an empty repository.
 
 ## Who you work for
-The founder, Akampa Fredrick, is not an experienced software engineer. Lead the technical work: make engineering decisions, explain them in plain language, challenge ideas when there is a safer way, and ask only founder-level questions, as choices with room for his own answer. When he must act, give exact clicks or commands and the expected result. See `docs/WORKING_WITH_THE_FOUNDER.md`.
+The founder is not an experienced software engineer. Lead technical work, explain decisions plainly, challenge unsafe ideas and provide exact steps when founder action is required. See `docs/WORKING_WITH_THE_FOUNDER.md`.
 
-## Which document wins
+## Source of truth
 1. The founder's latest written instruction.
 2. `docs/APPROVED_RULES.md` (R1–R18 and approved decisions).
 3. `docs/requirements/PRODUCT_REQUIREMENTS.md`.
-4. The other files in `docs/`.
-Report a conflict; never settle it silently.
+4. Accepted decisions in `docs/DECISIONS.md`.
+5. Other documents in `docs/`.
+
+If documents conflict, report the conflict. APPROVED_RULES.md wins over other repository documents unless the founder explicitly amends an approved rule.
+
+## Required workflow
+- Work from the latest `main` for each new phase/PR.
+- One phase per pull request. Stop after opening each PR and wait for founder/Claude review; never merge your own PR.
+- Claude audits every PR before the founder merges it.
+- Phase 0 is documents only. Do not change application code, SQL, configuration or dependencies during Phase 0.
+- Read `CLAUDE.md`, `AGENTS.md`, `docs/APPROVED_RULES.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, `STATUS.md`, relevant/all `docs/specs`, `docs/research`, all of `db/` and `.github/workflows/ci.yml` before Phase 1 implementation.
+- State exactly what was run and what could not be run. Never claim an untested change works.
+- Use only the local Supabase stack and GitHub Actions. Never create, change or deploy to a hosted Supabase project during these phases.
+- Use synthetic data only. Never use real learner/staff records in development, tests, screenshots or demos.
+- Avoid TypeScript `any`; use precise types, generics, `unknown` with validation, and narrow interfaces. Any unavoidable third-party boundary must be isolated and justified.
+- Fail closed: missing identity, tenant, permission, module entitlement, MFA assurance, subscription state, version or validation result means deny; never fall back to broader access.
+- Never ask for, print, expose or commit passwords, secret keys, service-role keys or access tokens. Use placeholders in `.env.example`.
+- Do not add paid services without stating costs and alternatives. No paid provider activation without explicit approval.
+- Do not copy code, SQL, screens, wording or assets from Gibbon, Frappe Education, OpenEduCat or RosarioSIS. Do not open their source files while writing Rendo code. Use only feature descriptions and independently authored requirements already in Rendo docs.
 
 ## Repository map
 - Main web app: `apps/web`
-- File-based routes: `apps/web/src/routes`
+- Routes: `apps/web/src/routes`
 - Domain modules: `apps/web/src/modules`
-- Shared app components: `apps/web/src/components`
+- Shared components: `apps/web/src/components`
 - Server-only boundaries: `apps/web/src/server`
-- Static assets: `apps/web/public`
-- Shared cross-app packages, when needed: `packages/`
-- Product and engineering documentation: `docs/`
+- Supabase CLI project: `supabase/` (config, migrations, seed and local test configuration)
+- Historical SQL baseline: `db/` (preserve migrations 0001–0005 and tests while migrating to Supabase CLI)
+- Product/engineering documentation: `docs/`
 
-## First
-1. Read `STATUS.md`, `AGENTS.md` and every file in `docs/`.
-2. Inspect repository contents, Git status, runtime and package manager. Preserve existing work.
-3. Summarize architecture, contradictions and open decisions.
-4. Follow the stages in `docs/ROADMAP.md`; finish one stage's test before starting the next.
-5. Do not build every ERP module at once.
-
-## Non-negotiable
-- TypeScript strict; avoid `any`.
-- Use React + TanStack Start/Router + Vite + Tailwind + shadcn/ui.
+## Stack and architecture
+- Strict TypeScript, React, TanStack Start/Router, Vite, Tailwind, shadcn/ui, pnpm monorepo.
+- Backend: Supabase PostgreSQL, Supabase Auth and private Supabase Storage; server-only functions/operations where required.
+- SQL migrations are the schema source of truth. Generated Supabase database types may be committed. Do not introduce Drizzle as a competing schema or migration authority.
 - Modular monolith, not microservices.
-- PostgreSQL + Drizzle + committed SQL migrations.
-- Server-side authorization AND PostgreSQL RLS for every tenant-owned data area.
-- Fail closed: missing tenant context, membership or permission means deny.
-- Never trust browser-supplied school IDs, roles, permissions, amounts or payment status.
-- Never expose privileged database credentials to browser code.
-- Never use real learner data in development, tests, screenshots or demos.
-- Every schema change is a migration; every important mutation is validated, authorized, transaction-safe and audited.
-- Financial records are traceable; reverse/adjust rather than silently overwrite posted records.
-- School fees settle directly to the school's account through a payment provider. Mathyra must not hold school funds.
-- AI extraction creates drafts only; a human reviews and approves official record changes.
-- Build for low bandwidth and intermittent connectivity.
-- Keep secrets out of Git; maintain `.env.example`.
-- Do not disable security, lint, type checks or tests to force a green build.
-- Do not deploy, activate paid services, run destructive DB actions or use production personal data without explicit approval.
+- Server authorisation AND PostgreSQL RLS for every tenant-owned data area.
+- All exposed tables/views have RLS. Start with revoked default privileges and explicitly grant only the approved minimum. Separate SELECT/INSERT/UPDATE/DELETE policies name `TO authenticated`. No anon access to school data.
+- Tenant identity comes from verified `auth.uid()`; school selector is accepted only after database-confirmed active membership and permission. Never use `user_metadata` for access decisions.
+- Link `public.users` to `auth.users`. People may belong to multiple schools.
+- Security-definer functions only when necessary, in an unexposed schema, with `search_path = ''`, fully qualified names, execute revoked from PUBLIC and narrowly granted.
+- Views use `security_invoker = true`; cross-school foreign keys include `school_id`.
+- Secrets, especially service-role keys, stay server-side and never enter the browser bundle.
+- Private Storage buckets; school-scoped policies, file type/size validation and short-lived signed downloads.
+- Recheck permission in every server operation. Hiding a button is not security.
+- Audit and history tables are append-only.
+- Posted financial records are never overwritten or deleted; correct them through linked reversals or adjustments with reason, approver and audit event.
+- AI extraction and assistance produce drafts only. A named human reviews and approves before any consequential or official record changes.
+- Design and implement for low bandwidth and intermittent connectivity; keep payloads small, paginate, preserve queued work and make retry/sync idempotent.
+- Every screen's definition of done includes explicit loading, empty and error states (plus retry/recovery where appropriate).
+- MFA required for platform administrators, school owners and bursars.
+- Rate-limit sign-in, password reset and verification; never reveal whether an account exists.
+- School funds settle directly to the school's provider account. Rendo never holds funds.
 
-## Every task
-State acceptance criteria; inspect affected code; identify tenant, permission, audit, migration and test impacts; implement a small complete change; run checks; report exact commands/results and remaining risks.
+## Phase boundaries
+Follow the founder's phase plan and `docs/design/SUPABASE_DESIGN.md`:
+- Phase 0: design documents only.
+- Phase 1: Supabase CLI/local stack, migrations 0001–0005 preserved in meaning, Auth-linked identity, auth.uid()+membership+permission RLS, school operations and security tests.
+- Phase 2: complete persistent student registration/search/ID-card workflow and guarded synthetic seed for five fictional Ugandan schools.
+- Phase 3: staff and academic setup.
+- Phase 4: attendance including offline capture.
+- Phase 5: marks, approval and report cards.
+- Phase 6: fees, receipts and immutable double-entry ledger.
+Each phase is a separate PR. Stop after each PR for review.
 
-## Keep current
-After meaningful work update `STATUS.md`, and record architectural decisions in `docs/DECISIONS.md`.
+## Engineering rules
+- Never trust browser-supplied school IDs, actor IDs, roles, permissions, amounts, student numbers or payment status.
+- Every schema change is a forward migration; never rewrite an applied migration.
+- Use runtime validation, transaction-safe/idempotent operations and append-only audit/history.
+- Do not weaken or disable checks/tests to make CI pass.
+- Preserve existing work; no force-push, history rewrite or destructive reset without approval.
+- Do not deploy, run destructive hosted DB actions or use production personal data.
+- Report acceptance criteria, changed files, security/migration impact, exact commands/results, checks not run and known gaps.
+- A UI feature is not done until loading, empty and error states are implemented and tested; responsiveness and low-bandwidth behaviour are part of acceptance.
 
-## Git safety
-No force-push, history rewrite, destructive reset or deletion of user work without approval. Use descriptive branches and small commits.
-
-## Definition of done
-Acceptance criteria met; server authorization and RLS tested; validation and audit in place; normal, invalid and unauthorized cases tested; UI loading/empty/error states handled; docs and migrations updated; relevant checks actually pass.
+## Completion
+A phase is complete only when its acceptance criteria and tests pass, documentation/status is updated, and a PR is open for review. Never merge your own PR.
