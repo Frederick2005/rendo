@@ -31,6 +31,10 @@ type Domain =
   | 'settings'
   | 'family'
   | 'learning'
+  | 'assignments'
+  | 'activities'
+  | 'classrooms'
+  | 'guardians'
 
 type RecordRow = {
   id: string
@@ -1176,6 +1180,250 @@ const domains: Record<Domain, DomainConfig> = {
     ],
     formFields: ['Activity title', 'Subject', 'Due date', 'Instructions'],
   },
+
+  assignments: {
+    title: 'Assignments & submissions',
+    description:
+      'Create classwork, distribute assignments, track learner submissions and review teacher feedback.',
+    singular: 'assignment',
+    tabs: ['Assignments', 'Submission tracking', 'Review queue', 'Assignment types'],
+    stats: [
+      ['38', 'Active assignments', 'Across 12 subjects'],
+      ['1,046', 'Expected submissions', 'Current term'],
+      ['912', 'Submitted', '87.2% completion'],
+      ['24', 'Awaiting review', 'Across 6 teachers'],
+    ],
+    columns: [
+      ['Assignment', 'title'],
+      ['Class / subject', 'subtitle'],
+      ['Reference', 'id'],
+      ['Workflow', 'status'],
+    ],
+    rows: [
+      row(
+        'ASN-104',
+        'Ecology field report',
+        'S.4 North · Biology · Due 5 Jan',
+        'Agnes Nanyonga · 29 Dec',
+        'Pending',
+        'Learners submit a field report with observations, labelled diagrams and a short conclusion. 31 of 38 learners have submitted.',
+      ),
+      row(
+        'ASN-101',
+        'Linear equations practice',
+        'S.2 West · Mathematics · Due 3 Jan',
+        'James Okello · 28 Dec',
+        'Needs review',
+        'Twenty-nine submissions received. Six are awaiting teacher feedback and four are not yet submitted.',
+      ),
+      row(
+        'ASN-098',
+        'Source analysis exercise',
+        'S.3 East · History · Due 2 Jan',
+        'Mary Achieng · 27 Dec',
+        'Completed',
+        'All 42 learners submitted. Teacher review is complete and feedback has been released.',
+      ),
+      row(
+        'ATY-006',
+        'Practical worksheet',
+        'Reusable assignment type · Science',
+        'Academic office · 20 Dec',
+        'Active',
+        'Template for practical work, evidence upload, teacher comments and rubric-based review.',
+      ),
+    ],
+    formFields: [
+      'Assignment title',
+      'Class / stream',
+      'Subject',
+      'Issue date',
+      'Due date',
+      'Instructions',
+    ],
+  },
+  activities: {
+    title: 'Student activities',
+    description:
+      'Coordinate co-curricular activities, clubs, events and learner participation records.',
+    singular: 'activity',
+    tabs: ['Activities', 'Activity types', 'Participation', 'Calendar'],
+    stats: [
+      ['16', 'Active activities', 'Across 8 categories'],
+      ['428', 'Learner memberships', 'Current academic year'],
+      ['32', 'Upcoming events', 'Next 30 days'],
+      ['11', 'Participation reviews', 'Awaiting staff confirmation'],
+    ],
+    columns: [
+      ['Activity / event', 'title'],
+      ['Category / coordinator', 'subtitle'],
+      ['Reference', 'id'],
+      ['Status', 'status'],
+    ],
+    rows: [
+      row(
+        'ACT-021',
+        'Debate and public speaking',
+        'Clubs · Robert Kizito',
+        'Every Wednesday · Main hall',
+        'Active',
+        'Weekly debate club for registered learners. Participation is recorded by session and coordinator.',
+      ),
+      row(
+        'ACT-018',
+        'Inter-house athletics',
+        'Sports · Peter Ssemanda',
+        '24 Jan 2027 · School grounds',
+        'Pending',
+        'Event plan is awaiting approval. House lists and medical notes are being checked.',
+      ),
+      row(
+        'ACT-015',
+        'Science innovation fair',
+        'Academic enrichment · Agnes Nanyonga',
+        '12 Feb 2027 · Science block',
+        'Draft',
+        'Learners will register projects, supervisors and equipment requirements.',
+      ),
+      row(
+        'ATY-003',
+        'Club membership',
+        'Activity type · Co-curricular',
+        'Configured by school',
+        'Active',
+        'Reusable activity type for clubs, societies and recurring learner participation.',
+      ),
+    ],
+    formFields: [
+      'Activity name',
+      'Activity type',
+      'Coordinator',
+      'Start date',
+      'Venue',
+      'Description',
+    ],
+  },
+  classrooms: {
+    title: 'Classrooms & facilities',
+    description: 'Manage teaching rooms, facilities, capacity, room allocation and school assets.',
+    singular: 'facility record',
+    tabs: ['Rooms', 'Facilities', 'Assets', 'Utilisation'],
+    stats: [
+      ['42', 'Teaching rooms', 'Across 4 blocks'],
+      ['3,180', 'Total room capacity', 'Configured seating'],
+      ['8', 'Facilities', 'Labs, hall and library'],
+      ['2', 'Allocation conflicts', 'Require review'],
+    ],
+    columns: [
+      ['Room / facility', 'title'],
+      ['Block / capacity', 'subtitle'],
+      ['Reference', 'id'],
+      ['Availability', 'status'],
+    ],
+    rows: [
+      row(
+        'ROOM-014',
+        'Science laboratory 1',
+        'Science block · Capacity 40',
+        'Updated 22 Dec',
+        'Active',
+        'Equipped for chemistry and biology practicals. Safety inspection recorded for Term III.',
+      ),
+      row(
+        'ROOM-009',
+        'Main hall',
+        'Administration block · Capacity 420',
+        'Updated 18 Dec',
+        'Active',
+        'Shared facility used for assemblies, examinations and approved school events.',
+      ),
+      row(
+        'FAC-004',
+        'Computer laboratory',
+        'ICT block · 32 workstations',
+        'Facility register',
+        'Needs review',
+        'Four workstations are awaiting maintenance before the next practical session.',
+      ),
+      row(
+        'AST-112',
+        'Projector · Main hall',
+        'Audio visual asset · Asset register',
+        'Asset tag GHC-AV-112',
+        'Pending',
+        'Asset is awaiting a condition check after the end-of-term event.',
+      ),
+    ],
+    formFields: [
+      'Room / facility name',
+      'Facility type',
+      'Block / location',
+      'Capacity',
+      'Availability',
+      'Notes',
+    ],
+  },
+  guardians: {
+    title: 'Parents & guardians',
+    description:
+      'Maintain guardian identities, verified contacts and explicit relationships to enrolled learners.',
+    singular: 'guardian record',
+    tabs: ['Guardian directory', 'Relationships', 'Contact preferences'],
+    stats: [
+      ['1,102', 'Guardian profiles', 'Linked to active learners'],
+      ['1,284', 'Learner relationships', 'Primary and secondary contacts'],
+      ['18', 'Contacts to verify', 'Phone or email updates'],
+      ['6', 'Relationship reviews', 'Require registrar attention'],
+    ],
+    columns: [
+      ['Parent / guardian', 'title'],
+      ['Learner relationship', 'subtitle'],
+      ['Reference', 'id'],
+      ['Contact status', 'status'],
+    ],
+    rows: [
+      row(
+        'GUA-0182',
+        'Sarah Nambasa',
+        'Mother · Amina Nambasa (REN-2401)',
+        'Primary contact · +256 772 410 820',
+        'Active',
+        'Primary guardian contact for Amina. Receives approved academic, attendance and fee notifications.',
+      ),
+      row(
+        'GUA-0174',
+        'Peter Ochieng',
+        'Father · Brian Ochieng (REN-2388)',
+        'Primary contact · +256 701 228 440',
+        'Active',
+        'Identity and contact details verified by the registrar on 12 December.',
+      ),
+      row(
+        'GUA-0168',
+        'Grace Ayaa',
+        'Mother · Cynthia Ayaa (REN-2374)',
+        'Contact verification pending',
+        'Needs review',
+        'Relationship is recorded. Updated phone number requires verification before notifications resume.',
+      ),
+      row(
+        'REL-0091',
+        'Mutesi family relationship',
+        'Two learners · Shared household',
+        'Relationship review · Registrar',
+        'Pending',
+        'One guardian is linked to two learners. Access is scoped to the authorised relationship.',
+      ),
+    ],
+    formFields: [
+      'Guardian full name',
+      'Relationship to learner',
+      'Learner ID',
+      'Phone number',
+      'Email address',
+      'Preferred contact channel',
+    ],
+  },
 }
 
 function resolveDomain(role: RoleId, view: string): Domain {
@@ -1185,6 +1433,16 @@ function resolveDomain(role: RoleId, view: string): Domain {
   if (role === 'parent') return 'family'
   if (role === 'student') return 'learning'
   if (role === 'registrar' && label.includes('class allocation')) return 'students'
+  if (label.includes('guardian') || label.includes('parent record')) return 'guardians'
+  if (label.includes('assignment') || label.includes('submission')) return 'assignments'
+  if (label.includes('activity') || label.includes('club') || label.includes('participation'))
+    return 'activities'
+  if (
+    label.includes('classroom') ||
+    label.includes('facility') ||
+    label.includes('room allocation')
+  )
+    return 'classrooms'
   if (label.includes('admission') || label.includes('application') || label.includes('enrol'))
     return 'admissions'
   if (role === 'bursar' && label.includes('student balance')) return 'finance'
@@ -3261,7 +3519,35 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
       (tab.toLowerCase().includes('report') && item.id.startsWith('RPT-')) ||
       (tab.toLowerCase().includes('directory') && item.id.startsWith('STF-')) ||
       (tab.toLowerCase().includes('children') && item.id.startsWith('REN-')) ||
-      (tab.toLowerCase().includes('assignment') && item.id.startsWith('ASN-'))
+      (tab.toLowerCase().includes('assignment') &&
+        (item.id.startsWith('ASN-') || item.id.startsWith('ATY-'))) ||
+      (domain === 'assignments' &&
+        tab.toLowerCase().includes('submission') &&
+        item.id.startsWith('ASN-')) ||
+      (domain === 'activities' &&
+        tab.toLowerCase().includes('participation') &&
+        item.id.startsWith('ACT-')) ||
+      (domain === 'activities' &&
+        tab.toLowerCase().includes('type') &&
+        item.id.startsWith('ATY-')) ||
+      (domain === 'activities' &&
+        tab.toLowerCase().includes('calendar') &&
+        item.id.startsWith('ACT-')) ||
+      (domain === 'classrooms' &&
+        tab.toLowerCase().includes('facilit') &&
+        item.id.startsWith('FAC-')) ||
+      (domain === 'classrooms' &&
+        tab.toLowerCase().includes('asset') &&
+        item.id.startsWith('AST-')) ||
+      (domain === 'classrooms' &&
+        tab.toLowerCase().includes('utilisation') &&
+        item.id.startsWith('ROOM-')) ||
+      (domain === 'guardians' &&
+        tab.toLowerCase().includes('relationship') &&
+        item.id.startsWith('REL-')) ||
+      (domain === 'guardians' &&
+        tab.toLowerCase().includes('contact') &&
+        item.id.startsWith('GUA-'))
     return matchesQuery && matchesStatus && matchesTab
   })
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
