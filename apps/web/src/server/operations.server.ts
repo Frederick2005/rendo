@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { AuthContext } from './auth/auth-context.server'
-import { withRendoRuntime, type RuntimeTransaction } from './db.server'
+import { withRendoRuntime } from './db.server'
 import { listVerifiedTotpFactorCount } from './auth/supabase-auth.server'
 
 function firstString(rows: Record<string, unknown>[], field: string): string {
