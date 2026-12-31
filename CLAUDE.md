@@ -21,13 +21,23 @@ If documents conflict, report the conflict. APPROVED_RULES.md wins over other re
 - Phase 0 is documents only. Do not change application code, SQL, configuration or dependencies during Phase 0.
 - Read `CLAUDE.md`, `AGENTS.md`, `docs/APPROVED_RULES.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, `STATUS.md`, relevant/all `docs/specs`, `docs/research`, all of `db/` and `.github/workflows/ci.yml` before Phase 1 implementation.
 - State exactly what was run and what could not be run. Never claim an untested change works.
-- Use only the local Supabase stack and GitHub Actions. Never create, change or deploy to a hosted Supabase project during these phases.
+- Use the local Supabase stack and GitHub Actions as the reproducible baseline. Founder-authorized exception (1 January 2027): the single temporary hosted project documented in `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md` may be used for Phase 1a integration tests only. Do not create another hosted project, enable paid services, connect real schools/users, or treat it as production. Preserve evidence and obtain founder confirmation before deleting it.
 - Use synthetic data only. Never use real learner/staff records in development, tests, screenshots or demos.
 - Avoid TypeScript `any`; use precise types, generics, `unknown` with validation, and narrow interfaces. Any unavoidable third-party boundary must be isolated and justified.
 - Fail closed: missing identity, tenant, permission, module entitlement, MFA assurance, subscription state, version or validation result means deny; never fall back to broader access.
 - Never ask for, print, expose or commit passwords, secret keys, service-role keys or access tokens. Use placeholders in `.env.example`.
 - Do not add paid services without stating costs and alternatives. No paid provider activation without explicit approval.
 - Do not copy code, SQL, screens, wording or assets from Gibbon, Frappe Education, OpenEduCat or RosarioSIS. Do not open their source files while writing Rendo code. Use only feature descriptions and independently authored requirements already in Rendo docs.
+
+
+
+## Founder-authorized Phase 1a override (1 January 2027)
+
+The founder explicitly authorised two scope changes for the current Phase 1a branch:
+- Create and use only the temporary hosted Supabase project recorded in `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md` for fake-data integration tests. This overrides older local-only wording for this one project; local Supabase and CI remain mandatory.
+- Move the guarded seed for five fictional Ugandan schools (500–1,500 learners each) forward from Phase 2 into Phase 1a. Do not load real school or learner data.
+
+Phase 1a and 1b are separate review units. Keep module switches, subscription enforcement, support-access grants and full-export approval workflows out of 1a. Claude must audit the PR; never merge it. The hosted project is not production, has no paid add-ons, and must not be used for real users. Preserve test evidence and ask the founder before irreversible deletion.
 
 ## Repository map
 - Main web app: `apps/web`
@@ -46,7 +56,7 @@ If documents conflict, report the conflict. APPROVED_RULES.md wins over other re
 - Modular monolith, not microservices.
 - Server authorisation AND PostgreSQL RLS for every tenant-owned data area.
 - All exposed tables/views have RLS. Start with revoked default privileges and explicitly grant only the approved minimum. Separate SELECT/INSERT/UPDATE/DELETE policies name `TO authenticated`. No anon access to school data.
-- Tenant identity comes from verified `auth.uid()`; school selector is accepted only after database-confirmed active membership and permission. Never use `user_metadata` for access decisions.
+- Tenant identity comes only from the Supabase Auth-verified JWT subject and assurance claim copied transaction-locally by the trusted server. `app_private.current_auth_uid()` reads those verified claim settings because the restricted function-owner role has no `auth` schema access. The browser cannot set them. The school selector remains untrusted until database-confirmed active membership and permission. Never use `user_metadata` for access decisions.
 - Link `public.users` to `auth.users`. People may belong to multiple schools.
 - Security-definer functions only when necessary, in an unexposed schema, with `search_path = ''`, fully qualified names, execute revoked from PUBLIC and narrowly granted.
 - Views use `security_invoker = true`; cross-school foreign keys include `school_id`.
@@ -59,7 +69,7 @@ If documents conflict, report the conflict. APPROVED_RULES.md wins over other re
 - Design and implement for low bandwidth and intermittent connectivity; keep payloads small, paginate, preserve queued work and make retry/sync idempotent.
 - Every screen's definition of done includes explicit loading, empty and error states (plus retry/recovery where appropriate).
 - MFA required for platform administrators, school owners and bursars.
-- Rate-limit sign-in, password reset and verification; never reveal whether an account exists.
+- Rate-limit email/phone OTP sign-in and verification; return uniform responses that do not reveal whether an account exists. Auth signup may create only a minimal profile; it grants no school membership or platform role.
 - School funds settle directly to the school's provider account. Rendo never holds funds.
 
 ## Phase boundaries
@@ -71,7 +81,7 @@ Follow the founder's phase plan and `docs/design/SUPABASE_DESIGN.md`:
 - Phase 4: attendance including offline capture.
 - Phase 5: marks, approval and report cards.
 - Phase 6: fees, receipts and immutable double-entry ledger.
-Each phase is a separate PR. Stop after each PR for review.
+Each phase is a separate PR. Stop after each PR for Claude audit and founder review.
 
 ## Engineering rules
 - Never trust browser-supplied school IDs, actor IDs, roles, permissions, amounts, student numbers or payment status.
