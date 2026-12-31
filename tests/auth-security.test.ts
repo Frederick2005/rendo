@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  authSessionCookie,
+  isSameOriginRequest,
+  sealAuthSession,
+  unsealAuthSession,
+} from '../apps/web/src/server/auth/session.server'
+import { normalizeSignInIdentifier } from '../apps/web/src/server/auth/supabase-auth.server'
+
+const session = {
+  accessToken: 'access-token-that-must-not-be-readable',
+  refreshToken: 'refresh-token-that-must-not-be-readable',
+  expiresAt: 1_900_000_000,
+  tokenType: 'bearer' as const,
+}
+
+describe('server Auth session security', () => {
+  beforeEach(() => {
+    vi.stubEnv('SESSION_COOKIE_SECRET', 'rendo-test-only-cookie-secret-32-characters-minimum')
+    vi.stubEnv('NODE_ENV', 'test')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('encrypts and authenticates the session payload', () => {
+    const sealed = sealAuthSession(session)
+    expect(sealed).not.toContain(session.accessToken)
+    expect(sealed).not.toContain(session.refreshToken)
+    expect(unsealAuthSession(sealed)).toEqual(session)
+  })
+
+  it('rejects a tampered session cookie', () => {
+    const sealed = sealAuthSession(session)
+    const last = sealed.at(-1)
+    const tampered = sealed.slice(0, -1) + (last === 'A' ? 'B' : 'A')
+    expect(unsealAuthSession(tampered)).toBeNull()
+  })
+
+  it('sets HttpOnly, SameSite and Secure cookie flags for HTTPS', () => {
+    const cookie = authSessionCookie(
+      session,
+      new Request('https://rendo.example/api/auth'),
+    )
+    expect(cookie).toContain('HttpOnly')
+    expect(cookie).toContain('SameSite=Lax')
+    expect(cookie).toContain('Secure')
+    expect(cookie).toContain('Path=/')
+  })
+
+  it('accepts only same-origin state-changing requests', () => {
+    expect(isSameOriginRequest(new Request('https://rendo.example/api/auth', {
+      method: 'POST',
+      headers: { origin: 'https://rendo.example', 'sec-fetch-site': 'same-origin' },
+    }))).toBe(true)
+    expect(isSameOriginRequest(new Request('https://rendo.example/api/auth', {
+      method: 'POST',
+      headers: { origin: 'https://attacker.example', 'sec-fetch-site': 'cross-site' },
+    }))).toBe(false)
+    expect(isSameOriginRequest(new Request('https://rendo.example/api/auth', {
+      method: 'POST',
+    }))).toBe(false)
+  })
+})
+
+describe('Auth identifier validation', () => {
+  it('normalizes email addresses', () => {
+    expect(normalizeSignInIdentifier('  Staff@School.UG ')).toEqual({
+      type: 'email',
+      value: 'staff@school.ug',
+    })
+  })
+
+  it('accepts E.164 phone numbers', () => {
+    expect(normalizeSignInIdentifier('+256700123456')).toEqual({
+      type: 'phone',
+      value: '+256700123456',
+    })
+  })
+
+  it('rejects local-format phone numbers and malformed identifiers', () => {
+    expect(() => normalizeSignInIdentifier('0700123456')).toThrow()
+    expect(() => normalizeSignInIdentifier('not-an-identifier')).toThrow()
+  })
+})
