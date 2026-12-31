@@ -24,12 +24,13 @@
 - D-020 School selection is only a requested tenant selector. Database policies validate the authenticated `auth.uid()` against active school membership and action permission on every request. Never use `user_metadata` for authorisation.
 - D-021 Platform administrators, school owners and bursars must satisfy Supabase MFA/AAL2 for privileged operations.
 - D-022 First-release scope: school setup, students, admissions, staff, academic structure/classes, attendance, marks/report cards and fees. Timetables, parent portal and parent messaging are not in the first release.
+- D-024 Offline command identity: device-local IDs may identify queued commands, but server-owned school records receive authoritative IDs from the database; each offline command carries an idempotency key and the row/version it observed.
 
 ## Superseded proposals (do not implement)
 - P-001 Better Auth for sign-in — rejected by D-004; use Supabase Auth.
-- P-002 (historical, superseded by D-004/D-020/D-023): offline screens use local storage and a sync interface; IDs are created on the device; rows carry a version. The offline-screen/local-storage/sync concept remains relevant to R16, but device-generated authoritative IDs are not used for server-owned school records; server/database-generated IDs remain authoritative. Offline commands use client UUID idempotency keys and observed row versions.
+- P-002 (historical; superseded by D-004/D-020/D-023): offline screens with local storage and a sync interface, IDs created on the device, rows carry a version.
 - P-003 Neon or another undecided database host — replaced by Supabase backend decision.
-- P-004 (historical, superseded by D-006's recovery design): pilot backups use point-in-time restore, a daily encrypted copy with a second provider, and a monthly restore test. This remains the minimum pilot recovery baseline and is expanded by D-006; it is not a proposal for a provider-neutral object store.
+- P-004 (historical; superseded/expanded by D-006): pilot backups: point-in-time restore, daily encrypted copy with a second provider, monthly restore test.
 - P-005 Drizzle ORM/schema ownership — superseded by D-004; SQL migrations are authoritative and generated Supabase types are derived.
 - P-006 Provider-neutral object storage — superseded by D-004; use private Supabase Storage behind a narrow adapter, subject to region, legal and cost review.
 
