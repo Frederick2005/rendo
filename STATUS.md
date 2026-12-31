@@ -24,7 +24,7 @@ Phase 0 design PR #14 was approved and merged. Phase 1 is split into 1a and 1b. 
 - [x] Hosted security SQL test passed after final privilege changes; test transaction rolled back. Verification found zero test Auth users, invitations or school-creation requests remaining.
 - [x] Supabase security advisor returned zero lints.
 - [x] Authenticated direct table writes denied; direct permission/module catalog reads denied; platform admin/MFA/audit/identity tables have no direct authenticated SELECT.
-- [ ] Fresh local `supabase db reset` and local security test must pass in CI.
+- [ ] Fresh local `supabase db reset`, SQL security assertions and real PostgREST Data API tenant-isolation test must pass in CI.
 - [ ] Application format/lint/build/typecheck/unit/smoke checks and browser bundle secret scan must pass in CI.
 - [ ] Real email/SMS delivery, real TOTP enrollment and full browser Auth flow remain unverified; no SMTP/SMS provider is configured.
 - [ ] Server DB login password and `SESSION_COOKIE_SECRET` have not been provisioned. No web-app database connection has been attempted.
