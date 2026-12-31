@@ -56,7 +56,7 @@ The guarded `supabase/seed.sql` refuses to run if any school already exists. It 
 | Rendo Demo: Sunrise Comprehensive | Gulu | 1,500 |
 | **Total** | | **5,000** |
 
-These are synthetic records only. No real student, guardian, staff, medical, safeguarding or financial data is included. The seed creates no real Auth users or school staff accounts.
+These are synthetic records only. A hosted query verified unique student numbers and admission numbers within every school, and exactly one enrolment for each of the 5,000 learners. No real student, guardian, staff, medical, safeguarding or financial data is included. The seed creates no real Auth users or school staff accounts.
 
 ## Reproducible local test
 
