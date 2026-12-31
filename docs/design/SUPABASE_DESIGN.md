@@ -121,12 +121,22 @@ Names below are logical design names. Phase 0 does not create them. Existing mig
 | `membership_roles` | Assigns one or more roles to a membership. | Composite FK includes school; owner-only changes with MFA and audit. |
 | `module_catalog` | Platform-maintained module keys and dependency metadata. | RLS enabled; no direct client grants. |
 | `school_modules` | Per-school module enablement, plan state and effective dates. | School owner may request changes; platform policy controls hard entitlements; server/RLS enforce. |
-| `school_settings` | School profile, locale, timezone, branding and configuration. | School-scoped; sensitive changes audited. |
+| `school_settings` | School profile, locale, timezone, branding and configuration. | School-scoped; sensitive changes audited; values returned through role-safe views/functions. |
 | `audit_events` | Append-only actor, school, action, resource, outcome, request ID, timestamp and safe metadata. | No update/delete; no secrets or unnecessary student PII in metadata. |
 | `outbox_events` | Versioned domain events written with the source mutation. | Append-only; consumer access is server-only and school-scoped. |
 | `processed_events` | Idempotent consumer receipt keyed to event and school. | Composite FK to outbox; server-only. |
 | `idempotency_records` | Deduplicates retried commands and sync requests. | Unique by school, actor/operation and idempotency key; server-managed. |
-| `school_invitations` | Hashed invitation token, intended contact, allowed role, expiry, inviter and status. | Token never stored in plaintext; acceptance binds the authenticated identity to the intended verified contact. |
+| `school_invitations` | Hashed invitation token, intended email, allowed role, expiry, inviter and status. | Token never stored in plaintext; acceptance binds the authenticated identity to the intended verified email. Invitation delivery is email only. |
+| `school_creation_requests` | Verified requester, proposed school details, status and review assignment. | New schools require platform-administrator approval by default; request does not create school access. |
+| `platform_administrators` | Link from public user profile to platform-level capabilities, status, MFA enforcement and grant/revoke history. | Created only by controlled bootstrap/dual-control operation; never from signup metadata or school roles. No standing school-data access. |
+| `support_access_grants` | School-approved support grant, named platform administrator, approver, scope, read-only flag, start/end and revocation. | Maximum four hours, explicit school-owner/authorised-admin approval, read-only and audited; extension requires a new grant. |
+| `support_access_events` | Append-only requested/approved/started/expired/revoked/used events. | No update/delete; records school notification and each support session. |
+| `subscription_plans` | Platform plan definitions, prices, entitlements and policy defaults. | Platform-admin managed; schools cannot alter platform plan policy. |
+| `school_subscriptions` | School plan, billing dates, overdue age, current access state and verified settlement reference. | State is derived/transitioned by server command; database gates all writes and module use. |
+| `subscription_events` | Append-only reminder, grace, read-only, suspended, payment-verified and reinstatement history. | Platform/system operation only; no school-side editing. |
+| `school_export_requests` | School owner request, requested scope/reason, requester and status. | A request cannot itself generate/download an export. |
+| `school_export_decisions` | Platform-owner approval/refusal, reason, timestamp and decision evidence. | Separate append-only decision; only platform owner may approve/release. |
+| `school_export_artifacts` | Export manifest, private Storage path, checksum, expiry and release event. | Created only after approval; short-lived signed download; all access audited. |
 
 ### 4.2 School setup and academics
 
@@ -145,7 +155,10 @@ Names below are logical design names. Phase 0 does not create them. Existing mig
 | Table | Purpose and key relationships | Tenant / integrity notes |
 |---|---|---|
 | `student_id_settings`, `student_id_counters` | Per-school student number policy and atomic sequence. | Database generates immutable student number; browser-supplied number is ignored/rejected. |
-| `students` | Canonical learner identity and current lifecycle state. | Unique school/student number; composite key; restricted demographic and medical data separated/column-limited. |
+| `students` | Minimal canonical learner record: school-generated student number, display name, lifecycle state and non-sensitive operational fields. | Unique school/student number; composite key; no medical, safeguarding or government identity-document fields in this table. |
+| `student_identity_details` | Restricted legal identity fields and identity-document references (for example legal names and government/birth-document identifiers). | Separate table; only explicit identity permission through private read function; no generic student view includes it. |
+| `student_medical_records` | Minimal medically necessary information, access notes and emergency flags. | Separate restricted table; default no role grant; only named staff with explicit medical permission; every read audited. |
+| `student_safeguarding_records` | Highly restricted safeguarding/welfare case references and notes. | Separate restricted table; designated safeguarding permission only; never available to teachers/bursars through ordinary student reads. |
 | `guardians` | Guardian/contact person. | School-scoped; avoid treating guardian as a login account. |
 | `student_guardians` | Many-to-many learner/guardian relation, relationship, primary flag and contact preferences. | Composite FK includes school; enforce one primary contact where required. |
 | `student_status_events` | Append-only admission, active, withdrawn, graduated and transfer history. | Append-only and actor-attributed. |
@@ -154,7 +167,7 @@ Names below are logical design names. Phase 0 does not create them. Existing mig
 | `admission_cycles` | School-year intake window, capacity policy and application dates. | Owner/registrar-managed. |
 | `admission_applications` | Applicant and intended intake; may be linked to a student only after approved conversion. | Applicant contact is not automatically a user account. |
 | `admission_application_guardians` | Guardian relationships on an application. | School-scoped composite FKs. |
-| `admission_documents` | Private uploaded document metadata and Storage object path. | File bytes in private bucket; type/size checked server-side; malware scan before trusted use. |
+| `admission_documents` | Private metadata for supporting documents uploaded by authorised school staff on behalf of an applicant. | Applicants have no account and anonymous access is denied; no applicant upload path in first release. Staff upload only after verifying the applicant through admissions workflow. File type/size checked server-side; malware scan before trusted use. |
 | `admission_reviews`, `admission_offers`, `admission_waitlist_entries` | Review decisions, offer expiry/response and ordered waitlist. | Append-only decision history; offers do not themselves create confirmed enrolment. |
 | `admission_events` | Append-only status, reviewer and conversion history. | Idempotent conversion to student + enrolment. |
 | `student_card_templates`, `student_card_issues`, `student_card_events` | Existing card template, immutable issue snapshot, verification-token hash and issue/revoke history. | Preserve composite tenant FKs; raw QR verification token never stored or exposed in logs. |
@@ -207,10 +220,18 @@ Payroll is not in the first release unless later explicitly approved; staff reco
 | `provider_events` | Raw/minimised callback envelope, provider event ID and verification result. | Signature verification, replay protection and unique provider event ID. |
 | `payments`, `payment_allocations` | Verified incoming payment and allocation to invoices. | Payment posts only after provider verification/reconciliation; duplicate references blocked. |
 | `receipts`, `receipt_events` | Immutable receipt number/snapshot and reissue/reversal history. | No silent edit or deletion. |
-| `refund_requests`, `refunds` | Requested/approved/refused provider refund and confirmed provider result. | Refunds require approver and provider evidence. |
+| `manual_payment_submissions` | Bursar-entered cash, bank-slip or school-approved third-party payment reference (including SchoolPay-style evidence). | Starts pending; creator cannot verify their own entry; no ledger credit until independently verified. |
+| `payment_evidence` | Private evidence metadata and object path linked to a manual/provider payment. | Bank-slip and third-party references require evidence; cash requires receipt/count evidence under school policy. |
+| `payment_verifications` | Independent approval/rejection of manual payment evidence. | Verifier must differ from creator; verified payment is posted atomically. |
+| `opening_balance_imports` | Controlled opening learner balances with source, as-at date and approval. | Imported as balanced opening journal entries; never inserted as arbitrary mutable balances. |
+| `discount_awards` | Approved discounts/waivers applied to a learner/invoice/fee line. | Reason, authoriser, effective period and immutable application snapshot; posted adjustments use ledger entries. |
+| `bursary_awards` | Full/partial bursary or sponsor award and funding source. | Approval and effective dates; creates a traceable credit/contra-revenue journal, not an editable invoice balance. |
+| `payment_plans`, `payment_plan_installments` | D15 schedule of instalments against an existing invoice. | Plan changes schedule only; never rewrites the posted invoice or ledger. Changes are versioned/audited. |
+| `collection_records` | Arrears follow-up owner, balance snapshot, notes and promises to pay. | Restricted finance access; append-only notes/events for collection history. |
+| `refund_requests`, `refunds` | Requested/approved/refused/provider-confirmed refund. | Requester and approver must differ; no self-approval; provider result/evidence required before posting refund. |
 | `ledger_accounts`, `journal_entries`, `journal_lines` | Immutable double-entry ledger. | Every posted journal balances; lines are immutable; reversal journal references original. |
 | `financial_periods` | School-controlled posting periods and close status. | Closed period changes require controlled adjustment workflow. |
-| `reconciliation_items` | Unmatched/under/over payment queue with named owner. | No unverified amount is treated as settled or allocated. |
+| `reconciliation_items` | Unmatched/under/over payment queue with named owner. | No unverified amount is treated as settled or allocated; resolution is an audited command, not direct row editing. |
 
 **Non-custody:** Rendo does not receive, pool, hold, route or settle school money. The licensed provider's hosted checkout and settlement send funds directly to the school's merchant account. Rendo stores the payment evidence, verification result, allocations and accounting entries only. Obtain written Ugandan legal advice on the boundary before enabling live payment integrations.
 
@@ -222,7 +243,7 @@ Permissions are stable keys, not UI labels. The database checks permission per a
 
 | Role | Scope |
 |---|---|
-| Platform administrator | Platform configuration and support workflow only. No standing school-data access. |
+| Platform administrator | Platform configuration, subscription administration, school-creation approval, export approval and support-grant workflow only. No standing school-data access. |
 | School owner | Full school administration, membership/roles, modules, data and finance oversight; MFA mandatory. |
 | Headteacher | School operations, staff/student oversight, academic and attendance approvals; no platform-level settings or unrestricted finance administration. |
 | Registrar | Admissions, student records, guardians, enrolment, class allocation and student documents. |
@@ -325,6 +346,33 @@ The caller cannot supply the owner user ID, arbitrary role IDs, permission grant
 ### Module switches
 
 School module changes are server operations. Validate dependencies, subscription entitlement, effective dates and owner permission. A disabled module is blocked by the server and database operation, not just hidden from navigation. Never delete module data when disabling a module.
+
+## 7A. Platform administration, subscription enforcement and full-data export
+
+### Platform administrators and support access (R3 / D18)
+
+The platform_administrators table is separate from school roles and school_memberships. It maps a global public.users profile to platform capabilities such as platform.schools.approve, platform.subscriptions.manage, platform.exports.decide, platform.support.request and platform.catalog.manage. A school owner cannot grant these permissions. The first platform administrator is provisioned through a documented out-of-band bootstrap requiring two-person approval; subsequent grants/revocations are platform-owner-only command functions, require AAL2, notify the affected person and append immutable audit events. A normal Auth signup never creates a platform-administrator row.
+
+Platform administrators have no standing access to school rows. A support session requires a support_access_grants row approved by the school owner or a school administrator explicitly delegated support_access.approve. The grant names the platform administrator, school, purpose, allowed diagnostic scope, approver, start and expiry; expiry may be no more than four hours after approval. Default and first-release mode is read-only. Extension requires a new grant. The school is notified when access starts and ends. Each read is audited with actor, school, resource and purpose. RLS SELECT predicates allow a platform administrator to read only the granted school and allowed diagnostic records while the grant is active. The grant never adds INSERT/UPDATE/DELETE access, never exposes medical/safeguarding or identity-document fields by default, and cannot be used for a full export. Revocation or expiry removes access on the next query.
+
+### Subscription states and database enforcement (R3 / R3a)
+
+school_subscriptions records the current plan, billing period, due date, overdue age, verified payment reference and access state. subscription_events is append-only. State transitions are automatic and evaluated in the database for every command and module check; hiding navigation is not enforcement.
+
+| State | Default timing | School access | Database behaviour |
+|---|---|---|---|
+| Reminder | 14, 7 and 1 day before due date | Full access | Normal SELECT and command functions; notices recorded. |
+| Grace | From due date through 14 days overdue | Full access | Normal SELECT and writes; daily reminders; overdue state visible to authorised finance roles. |
+| Read-only | After 14 days overdue until 30 days overdue | Read-only to school users | SELECT continues under normal RLS; every write command fails closed except subscription payment confirmation, billing contact updates and lawful export request handling. |
+| Suspended | At 30 days overdue | No ordinary school workspace/data access | School users cannot read operational school data or run business commands. Only narrowly scoped subscription payment/status, account security, support-grant status and lawful export-request operations remain available. Data is never deleted. |
+
+A provider callback is not sufficient by itself. Payment must be verified under R11 against provider evidence and a unique reference. A verified payment invokes apply_verified_subscription_payment, appends a subscription event and restores access immediately. Every command function calls assert_school_subscription_allows(action); RLS read policies also enforce suspended-state restrictions. System reminder jobs carry a service identity, re-check the subscription row and append their own audit/outbox events. R3a defaults are proposed defaults; the founder/Claude must confirm timing and exactly which read-only/billing operations remain available before implementation.
+
+### Full data export request and approval (R3b / D-014)
+
+A school owner (or expressly delegated school.export.request user) creates school_export_requests with purpose, scope and legal/contract reference. The school can read its own request status, but cannot generate the full archive or obtain its Storage path. A platform owner with platform.exports.decide reviews the request and creates an immutable school_export_decisions row approving or refusing it with a reason. Approval triggers a server-side export job that enumerates a versioned manifest, includes authorised school data and Storage objects, verifies checksums, writes a private school_export_artifacts object and logs each stage. Only after the artifact is complete can the platform owner release it to the named school owner through a short-lived signed link. Request, decision, generation, release, download and expiry are audited. Routine reports remain under ordinary school permissions and do not need platform approval.
+
+There is no promised response time for a full-export request (D-014). This commercial control must not be used to defeat mandatory data-subject rights, statutory retention/access obligations or a lawful regulator/court request. The school contract and operating policy require Ugandan counsel review before pilot; the platform must have a separate lawful-request process that can override commercial subscription/export gating when required by law.
 
 ## 8. Storage design
 
