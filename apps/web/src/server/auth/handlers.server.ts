@@ -1,5 +1,10 @@
 import { loadAuthContext, sessionSummary } from './auth-context.server'
-import { authSessionCookie, clearAuthSessionCookie, isSameOriginRequest } from './session.server'
+import {
+  authSessionCookie,
+  clearAuthSessionCookie,
+  isSameOriginRequest,
+  type StoredAuthSession,
+} from './session.server'
 import {
   challengeTotpFactor,
   enrollTotpFactor,
@@ -155,8 +160,14 @@ export async function handleAuthAction(request: Request) {
         )
       }
       await updatePassword(context.session.accessToken, body.newPassword)
+      const normalSession: StoredAuthSession = {
+        accessToken: context.session.accessToken,
+        refreshToken: context.session.refreshToken,
+        expiresAt: context.session.expiresAt,
+        tokenType: context.session.tokenType,
+      }
       return json({ success: true }, 200, {
-        'Set-Cookie': authSessionCookie({ ...context.session, purpose: undefined }, request),
+        'Set-Cookie': authSessionCookie(normalSession, request),
       })
     }
 
