@@ -46,6 +46,7 @@ Run the Phase 1a database security test:
 psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
   --set ON_ERROR_STOP=1 \
   --file supabase/tests/phase_1a_security.sql
+bash supabase/tests/phase_1a_data_api.sh
 ```
 
 Run all repository checks with `pnpm check`. The CI workflow also starts a fresh local Supabase stack and runs the security test. The temporary hosted project is for synthetic integration testing only; it is not a production environment.
