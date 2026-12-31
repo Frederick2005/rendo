@@ -32,6 +32,7 @@ Phase 1a remains separate from Phase 1b. Module switches, subscriptions/entitlem
 
 - Sign-in uses email or E.164 phone plus password, following decision D-016.
 - New Auth accounts receive only a minimal `public.users` profile. They gain no school access until verified membership is created through invitation acceptance or school approval.
+- School approval creates school settings, five initial roles and permissions, the owner's membership, audit events and an outbox event. It initializes module-state defaults (core enabled, non-core disabled) only; there is no module-switch UI or mutation command and no subscription is created in Phase 1a.
 - Email confirmation, phone verification and password recovery use Supabase Auth one-time codes. Sign-in and password-reset responses do not reveal whether an account exists.
 - Passwords are handled only by Supabase Auth; Rendo does not store password hashes.
 - Sessions are encrypted with AES-256-GCM and held in HttpOnly, SameSite=Lax cookies. Production uses the `__Host-` cookie prefix and Secure.
