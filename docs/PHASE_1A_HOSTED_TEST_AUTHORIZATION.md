@@ -38,6 +38,6 @@ The founder later authorised moving the five-school synthetic seed into Phase 1a
 
 **Verified total: 5 schools and 5,000 learners.** No real people or school records were loaded.
 
-Migrations through `20270101001300` have been applied. The Phase 1a security SQL test completed successfully after the final privilege changes. Its test data was rolled back; verification confirmed zero test Auth users, invitations or school-creation requests remained. Supabase security advisor returned zero lints.
+Migrations through `20261231232256` have been applied. The duplicate idempotent `trusted_auth_claim_context` history entry is mirrored in the local CLI migration set. The Phase 1a security SQL test completed successfully after the final privilege changes. Its test data was rolled back; verification confirmed zero test Auth users, invitations or school-creation requests remained. Supabase security advisor returned zero lints.
 
 Local Supabase reset/CI and application build/type/lint checks remain mandatory and are not claimed as passed until CI reports them. Real email/SMS delivery, real TOTP enrollment and the web app's database connection have not yet been verified.
