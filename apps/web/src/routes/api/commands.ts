@@ -58,12 +58,17 @@ export const Route = createFileRoute('/api/commands')({
           return json({ error: 'Request origin was not accepted' }, 403)
         }
 
-        const loaded = await loadAuthContext(request).catch(() => null)
-        if (!loaded?.context) {
+        let loaded
+        try {
+          loaded = await loadAuthContext(request)
+        } catch {
+          return json({ error: 'Authentication service is temporarily unavailable' }, 503)
+        }
+        if (!loaded.context) {
           return json(
             { error: 'Authentication is required' },
             401,
-            loaded?.cookieHeader ? { 'Set-Cookie': loaded.cookieHeader } : undefined,
+            loaded.cookieHeader ? { 'Set-Cookie': loaded.cookieHeader } : undefined,
           )
         }
 
