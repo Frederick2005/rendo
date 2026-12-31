@@ -209,6 +209,7 @@ DECLARE
   v_invitation_two uuid;
   v_request_id uuid;
   v_school_created uuid;
+  v_accepted_membership uuid;
   v_failed boolean;
   v_token_one text := current_setting('test.token_one');
   v_token_two text := current_setting('test.token_two');
@@ -258,14 +259,9 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Invitation for a different phone number was accepted'; END IF;
 
-  PERFORM app_private.accept_school_invitation(v_invitation_one, v_token_one);
-  IF NOT EXISTS (
-    SELECT 1 FROM public.school_memberships m
-    JOIN public.users u ON u.id = m.user_id
-    WHERE m.school_id = v_school_a AND u.auth_user_id = current_setting('test.user_c')::uuid AND m.status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'Phone invitation did not create the expected active membership';
-  END IF;
+  v_accepted_membership := app_private.accept_school_invitation(v_invitation_one, v_token_one);
+  PERFORM set_config('test.accepted_membership', v_accepted_membership::text, true);
+  PERFORM set_config('test.invitation_one', v_invitation_one::text, true);
 
   v_failed := false;
   BEGIN
@@ -288,25 +284,49 @@ BEGIN
   PERFORM set_config('app.requested_school_id', '', true);
   PERFORM app_private.record_mfa_factor_attestation(2::smallint);
   v_school_created := app_private.approve_school_creation(v_request_id);
+  PERFORM set_config('test.school_created', v_school_created::text, true);
+END
+$command_tests$;
+RESET ROLE;
 
+DO $post_command_checks$
+DECLARE
+  v_school_created uuid := current_setting('test.school_created')::uuid;
+  v_school_a uuid := current_setting('test.school_a')::uuid;
+BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM public.schools WHERE id = v_school_created AND slug = 'rendo-security-approval-test' AND status = 'active'
+    SELECT 1 FROM public.school_memberships
+    WHERE id = current_setting('test.accepted_membership')::uuid
+      AND school_id = v_school_a AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Phone invitation did not create the expected active membership';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.school_invitations
+    WHERE id = current_setting('test.invitation_one')::uuid AND status = 'accepted'
+      AND token_hash = extensions.digest(convert_to(current_setting('test.token_one'),'UTF8'),'sha256')
+  ) THEN
+    RAISE EXCEPTION 'Invitation acceptance was not persisted as a one-time hashed token';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.schools
+    WHERE id = v_school_created AND slug = 'rendo-security-approval-test' AND status = 'active'
   ) THEN
     RAISE EXCEPTION 'Platform admin approval did not provision the school';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM public.school_memberships m
-    JOIN public.users u ON u.id = m.user_id
+    SELECT 1
+    FROM public.school_memberships m
     JOIN public.membership_roles mr ON mr.membership_id = m.id AND mr.school_id = m.school_id
     JOIN public.roles r ON r.id = mr.role_id AND r.school_id = mr.school_id
-    WHERE m.school_id = v_school_created AND m.user_id = current_setting('test.profile_a')::uuid
+    WHERE m.school_id = v_school_created
+      AND m.user_id = current_setting('test.profile_a')::uuid
       AND r.role_key = 'owner' AND m.status = 'active'
   ) THEN
     RAISE EXCEPTION 'Approved school did not receive its initial owner membership';
   END IF;
 END
-$command_tests$;
-RESET ROLE;
+$post_command_checks$;
 
 -- Platform administrators do not gain standing direct access to school records.
 SET LOCAL ROLE authenticated;
