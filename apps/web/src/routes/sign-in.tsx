@@ -134,14 +134,18 @@ function SignInPage() {
     setError('')
     try {
       await postAuth('mfa-verify', { factorId, challengeId, code: mfaCode })
-      try {
-        await fetch('/api/commands', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'attest-mfa' }),
-        })
-      } catch {
-        // The session is already AAL2. Attestation can be completed from Security settings.
+      const attestation = await fetch('/api/commands', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'attest-mfa' }),
+      })
+      if (attestation.status === 400 || attestation.status === 403) {
+        setMessage('Your sign-in is verified. Add a second authenticator to unlock privileged school operations.')
+        await navigate({ to: '/account/security' })
+        return
+      }
+      if (!attestation.ok) {
+        throw new Error('Sign-in succeeded, but the security attestation could not be recorded. Please try again.')
       }
       await navigate({ to: '/' })
     } catch (cause) {
