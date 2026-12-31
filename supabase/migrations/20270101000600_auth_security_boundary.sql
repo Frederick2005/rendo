@@ -264,12 +264,10 @@ BEGIN
     RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
   END IF;
 
-  IF NOT app_private.is_platform_admin() THEN
-    IF app_private.requested_school_id() IS DISTINCT FROM p_school_id
-       OR NOT app_private.is_active_member(p_school_id)
-       OR NOT app_private.has_school_permission(p_school_id, p_permission_key) THEN
-      RAISE EXCEPTION 'permission denied' USING ERRCODE = '42501';
-    END IF;
+  IF app_private.requested_school_id() IS DISTINCT FROM p_school_id
+     OR NOT app_private.is_active_member(p_school_id)
+     OR NOT app_private.has_school_permission(p_school_id, p_permission_key) THEN
+    RAISE EXCEPTION 'permission denied' USING ERRCODE = '42501';
   END IF;
 
   SELECT s.status INTO v_school_status
@@ -386,6 +384,8 @@ DECLARE
   v_owner_role_id uuid;
   v_role_id uuid;
   v_role_key text;
+  v_factor_count smallint;
+  v_verified_at timestamptz;
 BEGIN
   IF NOT app_private.is_platform_admin() OR NOT app_private.requires_aal2() THEN
     RAISE EXCEPTION 'platform administrator AAL2 session required' USING ERRCODE = '42501';
@@ -732,17 +732,14 @@ ALTER FUNCTION app_private.record_mfa_factor_attestation(smallint) OWNER TO rend
 DO $rls$
 DECLARE
   v_table record;
+  v_policy record;
 BEGIN
-  FOR v_table IN
-    SELECT tablename FROM pg_tables WHERE schemaname = 'public'
-  LOOP
+  FOR v_table IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', v_table.tablename);
     EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', v_table.tablename);
-    EXECUTE (
-      SELECT string_agg(format('DROP POLICY IF EXISTS %I ON public.%I', policyname, v_table.tablename), '; ')
-      FROM pg_policies
-      WHERE schemaname = 'public' AND tablename = v_table.tablename
-    );
+    FOR v_policy IN SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = v_table.tablename LOOP
+      EXECUTE format('DROP POLICY %I ON public.%I', v_policy.policyname, v_table.tablename);
+    END LOOP;
   END LOOP;
 END
 $rls$;
@@ -841,7 +838,10 @@ CREATE POLICY module_catalog_authenticated_read ON public.module_catalog
   FOR SELECT TO authenticated USING (true);
 CREATE POLICY users_authenticated_self_read ON public.users
   FOR SELECT TO authenticated USING (auth_user_id = auth.uid());
-CREATE POLICY roles_invitation_lookup ON public.roles\n  FOR SELECT TO rendo_function_owner\n  USING (EXISTS (SELECT 1 FROM public.school_invitations AS si WHERE si.role_id = roles.id AND si.status = 'pending'));\nCREATE POLICY schools_authenticated_member_read ON public.schools
+CREATE POLICY roles_invitation_lookup ON public.roles\n  FOR SELECT TO rendo_function_owner\n  USING (EXISTS (SELECT 1 FROM public.school_invitations AS si WHERE si.role_id = roles.id AND si.status = 'pending'));\nCREATE POLICY roles_invitation_lookup ON public.roles
+  FOR SELECT TO rendo_function_owner
+  USING (EXISTS (SELECT 1 FROM public.school_invitations AS si WHERE si.role_id = roles.id AND si.status = 'pending'));
+CREATE POLICY schools_authenticated_member_read ON public.schools
   FOR SELECT TO authenticated USING (app_private.is_active_member(id));
 CREATE POLICY memberships_authenticated_self_read ON public.school_memberships
   FOR SELECT TO authenticated USING (user_id = app_private.current_rendo_user_id());
@@ -937,5 +937,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA app_private
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA app_private
+  GRANT EXECUTE ON FUNCTIONS TO rendo_function_owner;
 
 COMMIT;
