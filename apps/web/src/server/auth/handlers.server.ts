@@ -11,12 +11,10 @@ import {
   challengeTotpFactor,
   enrollTotpFactor,
   listTotpFactors,
-  refreshAuthSession,
   requestPasswordReset,
   signInWithPassword,
   signOutAuthSession,
   signUpWithPassword,
-  unenrollTotpFactor,
   updatePassword,
   verifyAccessToken,
   verifyAuthOtp,
@@ -201,26 +199,6 @@ export async function handleAuthAction(request: Request) {
       )
     }
 
-    if (action === 'mfa-unenroll') {
-      if (!isUuid(body.factorId)) throw new Error('Invalid authenticator identifier')
-      await unenrollTotpFactor(context.session.accessToken, body.factorId)
-      const refreshed = await refreshAuthSession(context.session.refreshToken)
-      if (refreshed) {
-        const verified = await verifyAccessToken(refreshed)
-        if (verified) {
-          return json(
-            { success: true, user: sessionSummary(verified) },
-            200,
-            { 'Set-Cookie': authSessionCookie(refreshed, request) },
-          )
-        }
-      }
-      return json(
-        { success: true },
-        200,
-        { 'Set-Cookie': clearAuthSessionCookie(request) },
-      )
-    }
 
     if (action === 'mfa-factors') {
       const factors = await listTotpFactors(context.session.accessToken)
