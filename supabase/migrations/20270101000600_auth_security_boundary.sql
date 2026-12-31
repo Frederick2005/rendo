@@ -390,7 +390,11 @@ BEGIN
   IF NOT app_private.is_platform_admin() OR NOT app_private.requires_aal2() THEN
     RAISE EXCEPTION 'platform administrator AAL2 session required' USING ERRCODE = '42501';
   END IF;
-  DECLARE v_factor_count smallint; v_verified_at timestamptz;\n  BEGIN\n    SELECT verified_totp_factor_count, verified_at INTO v_factor_count, v_verified_at\n    FROM public.user_mfa_security_state WHERE user_id = app_private.current_rendo_user_id();\n    IF COALESCE(v_factor_count, 0) < 2 OR v_verified_at IS NULL OR v_verified_at < now() - interval '24 hours' THEN\n      RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';\n    END IF;\n  END;
+  SELECT verified_totp_factor_count, verified_at INTO v_factor_count, v_verified_at
+  FROM public.user_mfa_security_state WHERE user_id = app_private.current_rendo_user_id();
+  IF COALESCE(v_factor_count, 0) < 2 OR v_verified_at IS NULL OR v_verified_at < now() - interval '24 hours' THEN
+    RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';
+  END IF;
 
   SELECT * INTO v_request
   FROM public.school_creation_requests
