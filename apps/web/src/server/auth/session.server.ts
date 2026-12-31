@@ -10,9 +10,11 @@ export interface StoredAuthSession {
   refreshToken: string
   expiresAt: number
   tokenType: 'bearer'
+  purpose?: 'password_recovery'
 }
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
+const RECOVERY_SESSION_MAX_AGE_SECONDS = 15 * 60
 
 function cookieName() {
   return process.env.NODE_ENV === 'production'
@@ -72,6 +74,7 @@ export function unsealAuthSession(value: string): StoredAuthSession | null {
       refreshToken: parsed.refreshToken,
       expiresAt: parsed.expiresAt,
       tokenType: 'bearer',
+      ...(parsed.purpose === 'password_recovery' ? { purpose: 'password_recovery' as const } : {}),
     }
   } catch {
     return null
@@ -104,7 +107,7 @@ export function authSessionCookie(
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
+    `Max-Age=${session.purpose === 'password_recovery' ? RECOVERY_SESSION_MAX_AGE_SECONDS : SESSION_MAX_AGE_SECONDS}`,
   ]
   if (secure) parts.push('Secure')
   return parts.join('; ')
