@@ -22,7 +22,8 @@ $roles$;
 GRANT rendo_runtime TO rendo_server_login;
 GRANT USAGE, CREATE ON SCHEMA app_private TO rendo_function_owner;
 GRANT USAGE ON SCHEMA public, app_private, auth TO rendo_runtime, rendo_function_owner;
-GRANT USAGE ON SCHEMA public, app_private TO rendo_auth_trigger_owner;\nGRANT CREATE ON SCHEMA app_private TO rendo_auth_trigger_owner;
+GRANT USAGE ON SCHEMA public, app_private TO rendo_auth_trigger_owner;
+GRANT CREATE ON SCHEMA app_private TO rendo_auth_trigger_owner;
 GRANT USAGE ON SCHEMA app_private TO authenticated, supabase_auth_admin;
 
 -- Auth identity is canonical. The profile trigger inserts only auth_user_id.
@@ -750,7 +751,10 @@ $rls$;
 
 -- Private function-owner policies. The role cannot log in or bypass RLS; every
 -- exposed command still performs explicit actor, permission, scope and MFA checks.
-CREATE POLICY auth_trigger_profile_insert ON public.users\n  FOR INSERT TO rendo_auth_trigger_owner WITH CHECK (auth_user_id IS NOT NULL);\n\nCREATE POLICY users_function_owner ON public.users
+CREATE POLICY auth_trigger_profile_insert ON public.users
+  FOR INSERT TO rendo_auth_trigger_owner WITH CHECK (auth_user_id IS NOT NULL);
+
+CREATE POLICY users_function_owner ON public.users
   FOR ALL TO rendo_function_owner
   USING (auth_user_id = auth.uid())
   WITH CHECK (auth_user_id = auth.uid());
@@ -842,7 +846,7 @@ CREATE POLICY module_catalog_authenticated_read ON public.module_catalog
   FOR SELECT TO authenticated USING (true);
 CREATE POLICY users_authenticated_self_read ON public.users
   FOR SELECT TO authenticated USING (auth_user_id = auth.uid());
-CREATE POLICY roles_invitation_lookup ON public.roles\n  FOR SELECT TO rendo_function_owner\n  USING (EXISTS (SELECT 1 FROM public.school_invitations AS si WHERE si.role_id = roles.id AND si.status = 'pending'));\nCREATE POLICY roles_invitation_lookup ON public.roles
+CREATE POLICY roles_invitation_lookup ON public.roles
   FOR SELECT TO rendo_function_owner
   USING (EXISTS (SELECT 1 FROM public.school_invitations AS si WHERE si.role_id = roles.id AND si.status = 'pending'));
 CREATE POLICY schools_authenticated_member_read ON public.schools
