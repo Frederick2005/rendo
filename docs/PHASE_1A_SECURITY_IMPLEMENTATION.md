@@ -41,7 +41,7 @@ Phase 1a remains separate from Phase 1b. Module switches, subscriptions/entitlem
 - Every command runs in an explicit transaction, sets `SET LOCAL ROLE rendo_runtime`, applies transaction-local identity/contact/school settings, and uses parameterized SQL against private functions.
 - Browser route modules dynamically import server handlers. PostgreSQL driver, Auth verification and private command code stay in `.server.ts` modules.
 - The browser receives no database URL, server-login password, service-role key or secret key.
-- Two verified TOTP factors are required for privileged roles. The server obtains the factor list from the authenticated user's Supabase Auth session and records a short-lived database attestation. Supabase recovery codes are not supported by this implementation; users must keep both authenticators available.
+- Two verified TOTP factors are required for privileged roles. The server obtains the factor list from the authenticated user's Supabase Auth session and records a short-lived database attestation. Supabase recovery codes are not supported and no factor-removal endpoint is exposed; additional factor enrollment requires AAL2 once a factor exists. Follow [the MFA recovery runbook](runbooks/MFA_RECOVERY.md) if both authenticators are lost.
 
 ## Five synthetic schools
 
