@@ -387,3 +387,21 @@ tr:hover td {
     font-size: 20px;
   }
 }
+
+/* Long page names must not push the account button off a phone screen. */
+@media (max-width: 560px) {
+  .topbar > * {
+    min-width: 0;
+  }
+  .breadcrumb {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .breadcrumb strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-actions {
+    flex-shrink: 0;
+  }
+}
