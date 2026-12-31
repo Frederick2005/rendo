@@ -4,26 +4,43 @@ Last updated: 1 January 2027
 
 ## Current delivery plan
 
-Phase 0 is documentation-only. Every implementation phase is a separate PR from latest `main`; stop after opening it for Claude audit and founder review. Never merge without founder approval.
+Phase 0 design PR #14 was approved and merged. Phase 1 is split into 1a and 1b. Every implementation unit is a separate PR from latest `main`; stop after opening it for Claude audit and founder review. Never merge without founder approval.
 
-- [x] Phase 0 Supabase design drafted; PR #14 remains open and not approved for merge.
-- [ ] Phase 0 accepted after all Claude review findings are resolved.
-- [ ] Phase 1 secure foundation and sign-in.
-- [ ] Phase 2 persistent student registration/search/ID card and guarded five-school synthetic seed.
+- [x] Phase 0 design accepted and merged (PR #14).
+- [ ] Phase 1a secure foundation — implementation branch `phase-1a/supabase-auth-security`; PR not opened yet.
+- [ ] Phase 1b platform operations — deferred: module switches, subscriptions/entitlements, support-access grants and full-export request/approval.
+- [ ] Phase 2 persistent student registration/search/ID cards — student CRUD and ID-card workflows remain deferred; the five-school synthetic seed was moved into 1a by founder request.
 - [ ] Phase 3 staff and academic setup.
 - [ ] Phase 4 attendance including offline capture.
 - [ ] Phase 5 marks approval and report cards.
 - [ ] Phase 6 fees, receipts and immutable double-entry ledger.
 
+## Phase 1a implementation evidence (1 January 2027)
+
+- [x] Supabase CLI configuration and copies of original migrations 0001–0005; original `db/migrations` files remain unchanged.
+- [x] Forward migrations 0006–0013 for Auth profile linkage, private roles, helper allow-list, server-only command functions, invitation/approval workflows, MFA attestation and narrowed function-owner grants.
+- [x] Email/phone password sign-in, signup/verification, password recovery, encrypted HttpOnly session cookie, TOTP enrollment/challenge/verification UI and server command endpoints authored.
+- [x] Five fictional Ugandan schools seeded: 500, 750, 1,000, 1,250 and 1,500 learners (5,000 total).
+- [x] Hosted security SQL test passed after final privilege changes; test transaction rolled back. Verification found zero test Auth users, invitations or school-creation requests remaining.
+- [x] Supabase security advisor returned zero lints.
+- [x] Authenticated direct table writes denied; direct permission/module catalog reads denied; platform admin/MFA/audit/identity tables have no direct authenticated SELECT.
+- [ ] Fresh local `supabase db reset` and local security test must pass in CI.
+- [ ] Application format/lint/build/typecheck/unit/smoke checks and browser bundle secret scan must pass in CI.
+- [ ] Real email/SMS delivery, real TOTP enrollment and full browser Auth flow remain unverified; no SMTP/SMS provider is configured.
+- [ ] Server DB login password and `SESSION_COOKIE_SECRET` have not been provisioned. No web-app database connection has been attempted.
+- [ ] Claude independent audit and founder review pending. Do not merge.
+
 ## Open items restored from the 31 December review
 
-These are known design/foundation gaps, not completed work:
+These remain known gaps, not completed work:
 
-1. **No least-privilege runtime role migration:** the existing database migrations do not create/provision a dedicated runtime role with only the required execute privileges. Phase 1 must create the no-login function-owner/runtime role structure, provision a server-only login credential outside committed SQL, and prove that the runtime cannot bypass RLS or access tables outside approved operations.
-2. **Account creation and sign-in lookup path:** the 31 December review found the Auth-to-`public.users` row creation path and email-or-phone sign-in lookup unspecified. This PR now specifies the Auth trigger that creates the minimal profile row, direct Supabase Auth email/phone password sign-in without a public account-enumeration endpoint, and verified-email invitation binding in `docs/design/SUPABASE_DESIGN.md`. Phase 1 still must implement and test the trigger, verification, duplicate/replay handling and uniform error/rate-limit behaviour.
-3. **Overlapping menus/navigation:** audit the owner, headteacher, registrar and teacher navigation for duplicate/overlapping menu entries, inconsistent route ownership and role leakage. Define one canonical route/menu source and test every role's navigation; hiding a menu item is not authorisation.
-4. **Frontend persistence boundary:** all current module screens are previews unless individually verified as database-backed. Do not describe temporary React state as a complete workflow.
-5. **Mobile QA:** responsive styles exist, but visual browser QA at phone, tablet and desktop viewports remains outstanding. Include loading, empty and error states in the acceptance checklist.
+1. **Local reproducibility:** run the pinned Supabase CLI from a clean database in GitHub Actions; verify all copied and forward migrations, the guarded seed and the adversarial security test.
+2. **Auth provider integration:** configure/test email confirmation, phone verification and password recovery with the pinned Supabase Auth version. SMS provider, sender ID, rate limits and production SMTP are not configured.
+3. **Runtime credential provisioning:** provision the restricted `rendo_server_login` password and `SESSION_COOKIE_SECRET` only in the eventual server secret store. Never place them in GitHub, source code or browser environment.
+4. **End-to-end Auth/MFA:** exercise email/phone signup, verification, password sign-in, recovery, TOTP enrollment of two authenticators, AAL2 sign-in and privileged commands against a disposable local Auth stack.
+5. **Tenant-aware application reads:** database RLS and command operations are implemented, but persistent student registration/search/detail and other domain read/write services remain Phase 2 or later.
+6. **Overlapping menus/navigation:** audit owner, headteacher, registrar and teacher navigation for duplicate/overlapping menu entries, inconsistent route ownership and role leakage. Hiding a menu item is not authorisation.
+7. **Mobile QA:** responsive styles exist, but visual browser QA at phone, tablet and desktop viewports remains outstanding. Include loading, empty and error states in the acceptance checklist.
 
 ## Existing frontend preview coverage (historical snapshot: 30 December 2026)
 
@@ -55,10 +72,10 @@ Research documents are a feature-discovery aid, not permission to reuse source. 
 
 ## Historical implementation baseline
 
-The existing application and database work is a preview/foundation, not a production ERP. The web screens still use temporary sample data and do not have live school persistence or authentication. Existing SQL migrations 0001–0005 are provider-neutral PostgreSQL and use custom `app.current_school_id` / `app.current_user_id` session settings; they are not safe to expose directly to Supabase browser clients. Phase 1 must preserve their meaning and add forward migrations to establish the Supabase Auth UID + active membership + permission model.
+The existing application screens remain previews unless explicitly connected to a verified server operation. Original SQL migrations 0001–0005 are provider-neutral PostgreSQL and remain unchanged; Supabase forward migrations establish the Auth-verified identity, active membership and permission model. The current server adapter uses transaction-local verified JWT claims because the restricted function-owner role has no `auth` schema access. The temporary hosted project contains only synthetic demo records.
 
-Existing domain modules, student ID allocation, academic structure and tenant tests are documented in the historical implementation docs. Their presence does not mean a complete production workflow is implemented. No hosted Supabase project is to be created or changed during the current phases.
+Existing domain modules, student ID allocation, academic structure and tenant tests are documented in the historical implementation docs. Their presence does not mean a complete production workflow is implemented. One temporary hosted Supabase project is explicitly authorised for fake-data integration testing only; see `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md`. No production hosted project, paid add-on or real school data is authorised.
 
 ## Verification
 
-The Phase 0 PR is documentation-only. No application build, database migration, Supabase local stack, or test command has been run for the documentation changes. GitHub Actions results must be checked after each push. Do not describe Phase 0 as accepted until Claude/founder review.
+Phase 0 PR #14 is approved and merged. Hosted Phase 1a security tests have passed and the Supabase security advisor reports zero lints. Local Supabase CI and application build/type/lint/test checks have not yet been verified; do not claim them as passed until GitHub Actions reports success. The current Phase 1a PR must remain unmerged for Claude and founder review.
