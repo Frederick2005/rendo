@@ -57,6 +57,32 @@ BEGIN
     RAISE EXCEPTION 'Auth signup metadata created a membership or platform administrator';
   END IF;
 
+  -- A bootstrap grant must have three distinct Auth identities: target,
+  -- independent creator and independent approver.
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.platform_admins (
+      auth_user_id, created_by_auth_user_id, approved_by_auth_user_id
+    ) VALUES (v_user_a, v_user_d, v_user_d);
+  EXCEPTION WHEN check_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Platform admin bootstrap accepted the same creator and approver';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.platform_admins (
+      auth_user_id, created_by_auth_user_id, approved_by_auth_user_id
+    ) VALUES (v_user_a, v_user_a, v_user_e);
+  EXCEPTION WHEN check_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Platform admin bootstrap accepted the target as its own creator';
+  END IF;
+
   INSERT INTO public.roles (school_id, role_key, name, is_system_role)
   VALUES
     (v_school_a, 'owner', 'Security Test Owner', true),
