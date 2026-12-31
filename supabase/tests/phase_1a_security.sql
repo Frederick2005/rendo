@@ -195,6 +195,7 @@ RESET ROLE;
 -- Server-only commands: owner MFA is fail-closed, phone invitations bind to the
 -- exact verified phone, invitation tokens are single-use, and school approval
 -- requires a separately provisioned platform admin with AAL2 + two factors.
+SET LOCAL ROLE rendo_server_login;
 SET LOCAL ROLE rendo_runtime;
 SELECT set_config('request.jwt.claim.sub', current_setting('test.user_a'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_a'), 'role', 'authenticated', 'aal', 'aal1')::text, true);
