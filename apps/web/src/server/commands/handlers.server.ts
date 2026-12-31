@@ -73,6 +73,10 @@ export async function handleCommandRequest(request: Request) {
     ? { 'Set-Cookie': loaded.cookieHeader }
     : undefined
 
+  if (context.session.purpose === 'password_recovery') {
+    return json({ error: 'Complete password recovery before using school operations' }, 403, refreshHeaders)
+  }
+
   try {
     const body = await readBody(request)
     switch (body.action) {
