@@ -25,3 +25,19 @@
 Claude is asked to supervise the Phase 1a implementation and hosted integration testing against the approved design and security requirements. Claude should independently review migration safety, grants, RLS, Auth flows, MFA, server-only operations, test coverage, and any differences between local CI and hosted Supabase. Claude should flag issues and request changes rather than approving insecure shortcuts. The owner will review Claude's audit before any merge.
 
 This authorization changes only the environment restriction for temporary hosted testing. It does **not** authorize production use, paid upgrades, real data, merging the PR, or deleting the project without a final check.
+
+
+## Seed and hosted security-test evidence
+
+The founder later authorised moving the five-school synthetic seed into Phase 1a. The project now contains:
+- Rendo Demo: Lakeview Academy — 500 fictional learners
+- Rendo Demo: Greenhill School — 750 fictional learners
+- Rendo Demo: Bright Future College — 1,000 fictional learners
+- Rendo Demo: Kigezi Valley School — 1,250 fictional learners
+- Rendo Demo: Sunrise Comprehensive — 1,500 fictional learners
+
+**Verified total: 5 schools and 5,000 learners.** No real people or school records were loaded.
+
+Migrations through `20270101001300` have been applied. The Phase 1a security SQL test completed successfully after the final privilege changes. Its test data was rolled back; verification confirmed zero test Auth users, invitations or school-creation requests remained. Supabase security advisor returned zero lints.
+
+Local Supabase reset/CI and application build/type/lint checks remain mandatory and are not claimed as passed until CI reports them. Real email/SMS delivery, real TOTP enrollment and the web app's database connection have not yet been verified.
