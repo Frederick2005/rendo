@@ -31,6 +31,14 @@ ALTER TABLE public.users
   ADD COLUMN auth_user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE RESTRICT;
 ALTER TABLE public.users ALTER COLUMN display_name DROP NOT NULL;
 ALTER TABLE public.users DROP CONSTRAINT users_contact_required;
+DO $profile_link$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.users WHERE auth_user_id IS NULL) THEN
+    RAISE EXCEPTION 'Existing Rendo users must be explicitly linked to Auth before this migration can continue';
+  END IF;
+END
+$profile_link$;
+ALTER TABLE public.users ALTER COLUMN auth_user_id SET NOT NULL;
 
 CREATE TABLE public.platform_admins (
   auth_user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE RESTRICT,
@@ -93,6 +101,21 @@ CREATE TABLE public.user_mfa_security_state (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((verified_totp_factor_count >= 2 AND verified_at IS NOT NULL) OR verified_totp_factor_count < 2)
 );
+
+CREATE TABLE public.platform_audit_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_auth_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  action text NOT NULL CHECK (length(trim(action)) BETWEEN 2 AND 160),
+  resource_type text NOT NULL CHECK (length(trim(resource_type)) BETWEEN 1 AND 100),
+  resource_id text,
+  outcome text NOT NULL CHECK (outcome IN ('success','denied','failure')),
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object'),
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX platform_audit_events_time_idx ON public.platform_audit_events (occurred_at DESC);
+CREATE TRIGGER platform_audit_events_append_only
+  BEFORE UPDATE OR DELETE ON public.platform_audit_events
+  FOR EACH ROW EXECUTE FUNCTION app_private.reject_audit_mutation();
 
 INSERT INTO public.permission_catalog (permission_key, description) VALUES
   ('students.guardians.read', 'View guardian contact and relationship records'),
@@ -367,6 +390,8 @@ BEGIN
   INSERT INTO public.school_creation_requests (requester_user_id, proposed_slug, proposed_name, district)
   VALUES (v_user_id, p_slug, trim(p_name), NULLIF(trim(p_district), ''))
   RETURNING id INTO v_request_id;
+  INSERT INTO public.platform_audit_events (actor_auth_user_id, action, resource_type, resource_id, outcome)
+  VALUES (auth.uid(), 'school_creation.requested', 'school_creation_request', v_request_id::text, 'success');
   RETURN v_request_id;
 END;
 $fn$;
@@ -472,7 +497,11 @@ BEGIN
   WHERE id = v_request.id;
 
   INSERT INTO public.audit_events (school_id, actor_user_id, actor_kind, action, resource_type, resource_id, outcome)
-  VALUES (v_school_id, v_request.requester_user_id, 'user', 'school.created', 'school', v_school_id::text, 'success');
+  VALUES (v_school_id, app_private.current_rendo_user_id(), 'user', 'school.created', 'school', v_school_id::text, 'success');
+
+  INSERT INTO public.platform_audit_events (actor_auth_user_id, action, resource_type, resource_id, outcome, metadata)
+  VALUES (auth.uid(), 'school_creation.approved', 'school_creation_request', v_request.id::text, 'success',
+          jsonb_build_object('school_id', v_school_id));
 
   INSERT INTO public.outbox_events (school_id, event_key, event_version, aggregate_type, aggregate_id, payload)
   VALUES (v_school_id, 'school.created', 1, 'school', v_school_id::text,
@@ -515,6 +544,11 @@ BEGIN
   SELECT id INTO v_role_id FROM public.roles
   WHERE school_id = p_school_id AND role_key = p_role_key;
   IF v_role_id IS NULL THEN RAISE EXCEPTION 'role unavailable'; END IF;
+
+  UPDATE public.school_invitations
+  SET status = 'expired'
+  WHERE school_id = p_school_id AND contact_type = p_contact_type
+    AND contact_value = v_contact AND status = 'pending' AND expires_at <= now();
 
   INSERT INTO public.school_invitations (
     school_id, role_id, contact_type, contact_value, token_hash, invited_by_user_id, expires_at
@@ -768,6 +802,13 @@ CREATE POLICY platform_admins_function_owner ON public.platform_admins
   FOR SELECT TO rendo_function_owner
   USING (auth_user_id = auth.uid() AND status = 'active');
 
+CREATE POLICY platform_audit_function_owner_insert ON public.platform_audit_events
+  FOR INSERT TO rendo_function_owner
+  WITH CHECK (actor_auth_user_id = auth.uid());
+CREATE POLICY platform_audit_function_owner_select ON public.platform_audit_events
+  FOR SELECT TO rendo_function_owner
+  USING (app_private.is_platform_admin());
+
 CREATE POLICY school_requests_function_owner_select ON public.school_creation_requests
   FOR SELECT TO rendo_function_owner
   USING (requester_user_id = app_private.current_rendo_user_id() OR app_private.is_platform_admin());
@@ -937,6 +978,8 @@ GRANT EXECUTE ON FUNCTION app_private.record_mfa_factor_attestation(smallint) TO
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO rendo_function_owner;
 REVOKE INSERT, UPDATE, DELETE ON public.platform_admins FROM rendo_function_owner;
 GRANT SELECT (id, email, email_confirmed_at, phone, phone_confirmed_at) ON auth.users TO rendo_function_owner;
+GRANT USAGE ON SCHEMA extensions TO rendo_function_owner;
+GRANT EXECUTE ON FUNCTION extensions.digest(bytea, text) TO rendo_function_owner;
 GRANT EXECUTE ON FUNCTION auth.uid() TO rendo_function_owner;
 GRANT EXECUTE ON FUNCTION auth.jwt() TO rendo_function_owner;
 GRANT INSERT ON public.users TO rendo_auth_trigger_owner;
