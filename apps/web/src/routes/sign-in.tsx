@@ -72,13 +72,14 @@ function SignInPage() {
         )
       : []
     const verified = listed.filter((item) => item.status === 'verified')
-    if (verified.length === 0) {
+    const firstFactor = verified[0]
+    if (!firstFactor) {
       await navigate({ to: '/' })
       return
     }
     setFactors(verified)
-    setFactorId(verified[0].id)
-    const challenge = await postAuth('mfa-challenge', { factorId: verified[0].id })
+    setFactorId(firstFactor.id)
+    const challenge = await postAuth('mfa-challenge', { factorId: firstFactor.id })
     if (
       typeof challenge.challenge !== 'object' ||
       challenge.challenge === null ||
