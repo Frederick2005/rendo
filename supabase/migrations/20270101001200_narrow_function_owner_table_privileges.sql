@@ -87,7 +87,8 @@ GRANT SELECT ON
   public.membership_roles,
   public.permission_catalog,
   public.module_catalog,
-  public.school_modules
+  public.school_modules,
+  public.student_id_settings
 TO rendo_function_owner;
 
 GRANT INSERT ON
