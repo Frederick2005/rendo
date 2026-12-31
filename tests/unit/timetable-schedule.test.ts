@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { canPublishTimetable, formatTimetableTime, validateTimetable, type TimetableSlot } from '~/modules/timetable/schedule'
+import {
+  canPublishTimetable,
+  formatTimetableTime,
+  validateTimetable,
+  type TimetableSlot,
+  type Weekday,
+} from '~/modules/timetable/schedule'
 
 const slot = (overrides: Partial<TimetableSlot> = {}): TimetableSlot => ({
   id: 'slot-1',
@@ -16,12 +22,31 @@ const slot = (overrides: Partial<TimetableSlot> = {}): TimetableSlot => ({
 
 describe('timetable validation', () => {
   it('accepts a valid slot and allows back-to-back lessons', () => {
-    expect(validateTimetable([slot(), slot({ id: 'slot-2', startMinute: 9 * 60, endMinute: 10 * 60, teacherId: 't2', classId: 's2', roomId: 'r2', cohortIds: ['cohort-b'] })])).toEqual([])
+    expect(
+      validateTimetable([
+        slot(),
+        slot({
+          id: 'slot-2',
+          startMinute: 9 * 60,
+          endMinute: 10 * 60,
+          teacherId: 't2',
+          classId: 's2',
+          roomId: 'r2',
+          cohortIds: ['cohort-b'],
+        }),
+      ]),
+    ).toEqual([])
   })
 
   it('detects teacher, class, room and learner cohort collisions', () => {
     const first = slot()
-    const second = slot({ id: 'slot-2', teacherId: 't1', classId: 's2', roomId: 'r1', cohortIds: ['cohort-a', 'cohort-b'] })
+    const second = slot({
+      id: 'slot-2',
+      teacherId: 't1',
+      classId: 's2',
+      roomId: 'r1',
+      cohortIds: ['cohort-a', 'cohort-b'],
+    })
     const codes = validateTimetable([first, second]).map((issue) => issue.code)
     expect(codes).toContain('teacher_conflict')
     expect(codes).toContain('room_conflict')
@@ -30,18 +55,23 @@ describe('timetable validation', () => {
   })
 
   it('detects a class collision even when teacher and room differ', () => {
-    const issues = validateTimetable([slot(), slot({ id: 'slot-2', teacherId: 't2', roomId: 'r2' })])
+    const issues = validateTimetable([
+      slot(),
+      slot({ id: 'slot-2', teacherId: 't2', roomId: 'r2' }),
+    ])
     expect(issues.map((issue) => issue.code)).toContain('class_conflict')
   })
 
   it('does not report conflicts on different weekdays or non-overlapping intervals', () => {
     expect(validateTimetable([slot(), slot({ id: 'slot-2', weekday: 2 })])).toEqual([])
-    expect(validateTimetable([slot(), slot({ id: 'slot-2', startMinute: 9 * 60, endMinute: 10 * 60 })])).toEqual([])
+    expect(
+      validateTimetable([slot(), slot({ id: 'slot-2', startMinute: 9 * 60, endMinute: 10 * 60 })]),
+    ).toEqual([])
   })
 
   it('rejects invalid weekdays, times, intervals and duplicate IDs', () => {
     const issues = validateTimetable([
-      slot({ weekday: 8 }),
+      slot({ weekday: 8 as Weekday }),
       slot({ id: 'bad-time', startMinute: 8.5 }),
       slot({ id: 'bad-interval', startMinute: 10 * 60, endMinute: 9 * 60 }),
       slot(),

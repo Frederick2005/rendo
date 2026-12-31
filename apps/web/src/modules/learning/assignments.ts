@@ -13,9 +13,9 @@ export type Assignment = Readonly<{
   teacherId: string
   title: string
   instructions: string
-  publishedAt?: string
+  publishedAt?: string | undefined
   dueAt?: string
-  maxScore?: number
+  maxScore?: number | undefined
   allowLateSubmission: boolean
   maxAttempts: number
   state: AssignmentState

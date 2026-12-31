@@ -15,18 +15,34 @@ describe('school fee ledger', () => {
   })
   it('allocates only settled provider payments to matching learner invoices', () => {
     expect(validatePaymentAllocation(payment, invoice, [], 400000)).toEqual([])
-    expect(validatePaymentAllocation({ ...payment, status: 'pending' }, invoice, [], 400000).map(x => x.code)).toContain('payment_not_settled')
-    expect(validatePaymentAllocation({ ...payment, studentId: 'other' }, invoice, [], 400000).map(x => x.code)).toContain('scope_mismatch')
+    expect(
+      validatePaymentAllocation({ ...payment, status: 'pending' }, invoice, [], 400000).map(
+        (x) => x.code,
+      ),
+    ).toContain('payment_not_settled')
+    expect(
+      validatePaymentAllocation({ ...payment, studentId: 'other' }, invoice, [], 400000).map(
+        (x) => x.code,
+      ),
+    ).toContain('scope_mismatch')
   })
   it('prevents allocations beyond payment amount or invoice balance', () => {
     const previous = [{ paymentId: 'pay-1', invoiceId: 'inv-1', amount: 350000 }]
-    expect(validatePaymentAllocation(payment, invoice, previous, 100000).map(x => x.code)).toContain('allocation_exceeds_payment')
-    expect(validatePaymentAllocation({ ...payment, amount: 900000 }, invoice, previous, 300000).map(x => x.code)).toContain('allocation_exceeds_balance')
+    expect(
+      validatePaymentAllocation(payment, invoice, previous, 100000).map((x) => x.code),
+    ).toContain('allocation_exceeds_payment')
+    expect(
+      validatePaymentAllocation({ ...payment, amount: 900000 }, invoice, previous, 300000).map(
+        (x) => x.code,
+      ),
+    ).toContain('allocation_exceeds_balance')
   })
   it('derives partial and paid invoice states from allocations', () => {
     expect(deriveInvoiceStatus(600000, 0)).toBe('issued')
     expect(deriveInvoiceStatus(600000, 200000)).toBe('part_paid')
     expect(deriveInvoiceStatus(600000, 600000)).toBe('paid')
-    expect(invoiceBalance(invoice, [{ paymentId: 'pay-1', invoiceId: 'inv-1', amount: 250000 }])).toBe(350000)
+    expect(
+      invoiceBalance(invoice, [{ paymentId: 'pay-1', invoiceId: 'inv-1', amount: 250000 }]),
+    ).toBe(350000)
   })
 })

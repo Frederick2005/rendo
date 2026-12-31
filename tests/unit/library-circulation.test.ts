@@ -14,10 +14,22 @@ describe('library circulation', () => {
     expect(validateLibraryPolicy({ ...policy, maxRenewals: -1 })).toHaveLength(1)
   })
   it('prevents unavailable copies and exceeding borrower limits', () => {
-    const base = { copyId: 'copy-2', studentId: 'student-1', checkoutOn: '2027-01-01', policy, activeLoansForStudent: 2, copyAvailable: true, loans: [] as LibraryLoan[] }
+    const base = {
+      copyId: 'copy-2',
+      studentId: 'student-1',
+      checkoutOn: '2027-01-01',
+      policy,
+      activeLoansForStudent: 2,
+      copyAvailable: true,
+      loans: [] as LibraryLoan[],
+    }
     expect(validateCheckout(base)).toEqual([])
-    expect(validateCheckout({ ...base, activeLoansForStudent: 3 }).map(x => x.code)).toContain('borrower_limit')
-    expect(validateCheckout({ ...base, loans: [loan] , copyId: 'copy-1' }).map(x => x.code)).toContain('duplicate_copy_loan')
+    expect(validateCheckout({ ...base, activeLoansForStudent: 3 }).map((x) => x.code)).toContain(
+      'borrower_limit',
+    )
+    expect(
+      validateCheckout({ ...base, loans: [loan], copyId: 'copy-1' }).map((x) => x.code),
+    ).toContain('duplicate_copy_loan')
   })
   it('supports renewals within the configured limit', () => {
     expect(canRenewLoan(loan, policy)).toBe(true)
@@ -25,7 +37,11 @@ describe('library circulation', () => {
   })
   it('validates returns and prevents impossible return dates', () => {
     expect(validateReturn(loan, '2027-01-10')).toEqual([])
-    expect(validateReturn(loan, '2026-12-31').map(x => x.code)).toContain('return_before_checkout')
-    expect(validateReturn({ ...loan, status: 'returned' }, '2027-01-10').map(x => x.code)).toContain('loan_not_active')
+    expect(validateReturn(loan, '2026-12-31').map((x) => x.code)).toContain(
+      'return_before_checkout',
+    )
+    expect(
+      validateReturn({ ...loan, status: 'returned' }, '2027-01-10').map((x) => x.code),
+    ).toContain('loan_not_active')
   })
 })

@@ -5,10 +5,7 @@ export type StudentIdFormat = Readonly<{
 }>
 
 export type StudentIdFormatIssue =
-  | 'invalid_prefix'
-  | 'invalid_year'
-  | 'invalid_sequence'
-  | 'invalid_padding'
+  'invalid_prefix' | 'invalid_year' | 'invalid_sequence' | 'invalid_padding'
 
 export function validateStudentIdFormat(format: StudentIdFormat): StudentIdFormatIssue[] {
   const issues: StudentIdFormatIssue[] = []

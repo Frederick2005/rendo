@@ -1,23 +1,18 @@
 export type StudentLifecycleStatus =
-  | 'applicant'
-  | 'admitted'
-  | 'enrolled'
-  | 'withdrawn'
-  | 'graduated'
-  | 'archived'
+  'applicant' | 'admitted' | 'enrolled' | 'withdrawn' | 'graduated' | 'archived'
 
 export type StudentSex = 'female' | 'male' | 'not_recorded'
 
 export type StudentRecordInput = Readonly<{
-  admissionNumber?: string
+  admissionNumber?: string | undefined
   firstName: string
   lastName: string
   otherNames?: string
   dateOfBirth?: string
   sex: StudentSex
   status: StudentLifecycleStatus
-  admissionDate?: string
-  leavingDate?: string
+  admissionDate?: string | undefined
+  leavingDate?: string | undefined
 }>
 
 export type GuardianLinkInput = Readonly<{
@@ -64,56 +59,114 @@ export function validateStudentRecord(
 ): StudentRecordIssue[] {
   const issues: StudentRecordIssue[] = []
   const admissionNumber = clean(input.admissionNumber)
-  if (admissionNumber && (admissionNumber.length > 40 || !/^[A-Za-z0-9][A-Za-z0-9./_-]*$/.test(admissionNumber))) {
-    issues.push({ code: 'invalid_admission_number', message: 'Use up to 40 letters, numbers, dots, slashes, underscores or hyphens.', field: 'admissionNumber' })
+  if (
+    admissionNumber &&
+    (admissionNumber.length > 40 || !/^[A-Za-z0-9][A-Za-z0-9./_-]*$/.test(admissionNumber))
+  ) {
+    issues.push({
+      code: 'invalid_admission_number',
+      message: 'Use up to 40 letters, numbers, dots, slashes, underscores or hyphens.',
+      field: 'admissionNumber',
+    })
   }
 
-  for (const [field, value] of [['firstName', input.firstName], ['lastName', input.lastName]] as const) {
+  for (const [field, value] of [
+    ['firstName', input.firstName],
+    ['lastName', input.lastName],
+  ] as const) {
     if (!clean(value)) {
-      issues.push({ code: field === 'firstName' ? 'missing_first_name' : 'missing_last_name', message: 'This name is required.', field })
+      issues.push({
+        code: field === 'firstName' ? 'missing_first_name' : 'missing_last_name',
+        message: 'This name is required.',
+        field,
+      })
     } else if (clean(value).length > 100) {
       issues.push({ code: 'invalid_name', message: 'Names must not exceed 100 characters.', field })
     }
   }
   if (clean(input.otherNames).length > 100) {
-    issues.push({ code: 'invalid_name', message: 'Other names must not exceed 100 characters.', field: 'otherNames' })
+    issues.push({
+      code: 'invalid_name',
+      message: 'Other names must not exceed 100 characters.',
+      field: 'otherNames',
+    })
   }
 
-  for (const [field, value] of [['dateOfBirth', input.dateOfBirth], ['admissionDate', input.admissionDate], ['leavingDate', input.leavingDate]] as const) {
+  for (const [field, value] of [
+    ['dateOfBirth', input.dateOfBirth],
+    ['admissionDate', input.admissionDate],
+    ['leavingDate', input.leavingDate],
+  ] as const) {
     if (!validDate(value)) {
-      issues.push({ code: 'invalid_date', message: 'Enter a real date in YYYY-MM-DD format.', field })
+      issues.push({
+        code: 'invalid_date',
+        message: 'Enter a real date in YYYY-MM-DD format.',
+        field,
+      })
     }
   }
   if (input.dateOfBirth && validDate(input.dateOfBirth) && input.dateOfBirth > today) {
-    issues.push({ code: 'birth_date_in_future', message: 'Date of birth cannot be in the future.', field: 'dateOfBirth' })
+    issues.push({
+      code: 'birth_date_in_future',
+      message: 'Date of birth cannot be in the future.',
+      field: 'dateOfBirth',
+    })
   }
   if (input.dateOfBirth && input.admissionDate && input.admissionDate < input.dateOfBirth) {
-    issues.push({ code: 'admission_before_birth', message: 'Admission date cannot be before date of birth.', field: 'admissionDate' })
+    issues.push({
+      code: 'admission_before_birth',
+      message: 'Admission date cannot be before date of birth.',
+      field: 'admissionDate',
+    })
   }
   if (input.admissionDate && input.leavingDate && input.leavingDate < input.admissionDate) {
-    issues.push({ code: 'leaving_before_admission', message: 'Leaving date cannot be before admission date.', field: 'leavingDate' })
+    issues.push({
+      code: 'leaving_before_admission',
+      message: 'Leaving date cannot be before admission date.',
+      field: 'leavingDate',
+    })
   }
   if ((input.status === 'admitted' || input.status === 'enrolled') && !input.admissionDate) {
-    issues.push({ code: 'enrolled_without_admission_date', message: 'An admission date is required for admitted or enrolled learners.', field: 'admissionDate' })
+    issues.push({
+      code: 'enrolled_without_admission_date',
+      message: 'An admission date is required for admitted or enrolled learners.',
+      field: 'admissionDate',
+    })
   }
   if ((input.status === 'withdrawn' || input.status === 'graduated') && !input.leavingDate) {
-    issues.push({ code: 'leaving_date_required', message: 'A leaving date is required when a learner withdraws or graduates.', field: 'leavingDate' })
+    issues.push({
+      code: 'leaving_date_required',
+      message: 'A leaving date is required when a learner withdraws or graduates.',
+      field: 'leavingDate',
+    })
   }
 
   const seenGuardians = new Set<string>()
   let primaryCount = 0
   for (const guardian of guardians) {
     if (seenGuardians.has(guardian.guardianId)) {
-      issues.push({ code: 'duplicate_guardian', message: 'A guardian can only be linked once to a learner.', field: 'guardians' })
+      issues.push({
+        code: 'duplicate_guardian',
+        message: 'A guardian can only be linked once to a learner.',
+        field: 'guardians',
+      })
     }
     seenGuardians.add(guardian.guardianId)
     if (!clean(guardian.relationship)) {
-      issues.push({ code: 'missing_guardian_relationship', message: 'Specify how each guardian is related to the learner.', field: 'guardians' })
+      issues.push({
+        code: 'missing_guardian_relationship',
+        message: 'Specify how each guardian is related to the learner.',
+        field: 'guardians',
+      })
     }
     if (guardian.isPrimaryContact) primaryCount += 1
   }
   if (primaryCount > 1) {
-    issues.push({ code: 'multiple_primary_guardians', message: 'Only one linked guardian can be the primary contact.', field: 'guardians' })
+    issues.push({
+      code: 'multiple_primary_guardians',
+      message: 'Only one linked guardian can be the primary contact.',
+      field: 'guardians',
+    })
   }
   return issues
 }

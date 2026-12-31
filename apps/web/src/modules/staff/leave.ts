@@ -1,7 +1,7 @@
 // prettier-ignore
 export type LeaveStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'cancelled'
 // prettier-ignore
-export type LeaveRequest = Readonly<{ requestId: string; schoolId: string; staffId: string; leaveTypeId: string; startDate: string; endDate: string; workingDays: number; reason: string; status: LeaveStatus; coverStaffId?: string }>
+export type LeaveRequest = Readonly<{ requestId: string; schoolId: string; staffId: string; leaveTypeId: string; startDate: string; endDate: string; workingDays: number; reason: string; status: LeaveStatus; coverStaffId?: string | undefined }>
 // prettier-ignore
 export type LeavePolicy = Readonly<{ annualAllowanceDays: number; carryForwardDays: number; requiresCover: boolean }>
 // prettier-ignore

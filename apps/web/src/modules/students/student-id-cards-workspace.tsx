@@ -2,11 +2,41 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import '~/styles/student-id-cards.css'
 
 const learners = [
-  { id: 'REN-2401', name: 'Amina Nambasa', className: 'Senior 4 North', year: '2027', initials: 'AN' },
-  { id: 'REN-2388', name: 'Brian Ochieng', className: 'Senior 3 East', year: '2027', initials: 'BO' },
-  { id: 'REN-2374', name: 'Cynthia Ayaa', className: 'Senior 2 West', year: '2027', initials: 'CA' },
-  { id: 'REN-2369', name: 'Daniel Mugisha', className: 'Senior 5 North', year: '2027', initials: 'DM' },
-  { id: 'REN-2352', name: 'Esther Nakato', className: 'Senior 1 East', year: '2027', initials: 'EN' },
+  {
+    id: 'REN-2401',
+    name: 'Amina Nambasa',
+    className: 'Senior 4 North',
+    year: '2027',
+    initials: 'AN',
+  },
+  {
+    id: 'REN-2388',
+    name: 'Brian Ochieng',
+    className: 'Senior 3 East',
+    year: '2027',
+    initials: 'BO',
+  },
+  {
+    id: 'REN-2374',
+    name: 'Cynthia Ayaa',
+    className: 'Senior 2 West',
+    year: '2027',
+    initials: 'CA',
+  },
+  {
+    id: 'REN-2369',
+    name: 'Daniel Mugisha',
+    className: 'Senior 5 North',
+    year: '2027',
+    initials: 'DM',
+  },
+  {
+    id: 'REN-2352',
+    name: 'Esther Nakato',
+    className: 'Senior 1 East',
+    year: '2027',
+    initials: 'EN',
+  },
 ]
 type CardSide = 'front' | 'back'
 
@@ -29,9 +59,10 @@ export function StudentIdCardsWorkspace() {
   const [schoolLogoUrl, setSchoolLogoUrl] = useState('')
   const [studentPhotoUrls, setStudentPhotoUrls] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState('')
-  const activeLearner = learners.find((learner) => learner.id === activeLearnerId) ?? learners[0]!
+  const activeLearner = learners.find((learner) => learner.id === activeLearnerId) ?? learners[0]
   const selectedLearners = useMemo(() => learners.filter((learner) => selectedIds.includes(learner.id)), [selectedIds])
   const allSelected = selectedIds.length === learners.length
+  if (!activeLearner) return null
 
   function toggleLearner(id: string) {
     setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])

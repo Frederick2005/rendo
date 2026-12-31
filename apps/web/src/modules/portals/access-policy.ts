@@ -20,7 +20,7 @@ export type PortalActor = Readonly<{
   userId: string
   schoolId: string
   kind: PortalActorKind
-  learnerId?: string
+  learnerId?: string | undefined
 }>
 
 // prettier-ignore
@@ -29,14 +29,14 @@ export type GuardianLearnerLink = Readonly<{
   guardianUserId: string
   learnerId: string
   state: GuardianLinkState
-  verifiedAt?: string
+  verifiedAt?: string | undefined
   revokedAt?: string
 }>
 
 // prettier-ignore
 export type PortalResource = Readonly<{
   schoolId: string
-  learnerId?: string
+  learnerId?: string | undefined
   kind: PortalResourceKind
   visibility: 'draft' | 'published' | 'restricted'
 }>

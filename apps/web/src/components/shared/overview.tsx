@@ -1013,16 +1013,18 @@ export function Overview() {
     <div className="workspace-content">
       {isDashboard ? (
         <OverviewDashboard role={role} onCreate={openCreate} onNavigate={setView} />
+      ) : role === 'teacher' &&
+        ['My classes', 'Assignments', 'Timetable', 'Resources'].includes(view) ? (
+        <TeacherWorkspace key={view} view={view} />
+      ) : view === 'Student ID cards' ? (
+        <StudentIdCardsWorkspace />
+      ) : view === 'Behaviour' ||
+        view === 'School calendar' ||
+        view === 'Individual needs' ||
+        view === 'Facilities' ? (
+        <AdditionalModulesWorkspace key={view} module={view} />
       ) : (
-        role === 'teacher' && ['My classes', 'Assignments', 'Timetable', 'Resources'].includes(view) ? (
-          <TeacherWorkspace key={view} view={view} />
-        ) : view === 'Student ID cards' ? (
-          <StudentIdCardsWorkspace />
-        ) : view === 'Behaviour' || view === 'School calendar' || view === 'Individual needs' || view === 'Facilities' ? (
-          <AdditionalModulesWorkspace key={view} module={view} />
-        ) : (
-          <ModuleWorkspace key={view} role={role} view={view} />
-        )
+        <ModuleWorkspace key={view} role={role} view={view} />
       )}
       <div className="demo-banner">
         <span className="demo-indicator" /> DEMO ENVIRONMENT{' '}

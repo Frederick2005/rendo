@@ -38,12 +38,7 @@ export type MarkEntrySummary = Readonly<{
 }>
 
 export type AssessmentStatus =
-  | 'draft'
-  | 'submitted'
-  | 'moderation'
-  | 'returned'
-  | 'approved'
-  | 'published'
+  'draft' | 'submitted' | 'moderation' | 'returned' | 'approved' | 'published'
 
 export function validateMarkEntries(
   definition: AssessmentDefinition,

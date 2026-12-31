@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { canTransitionEnrolmentStatus, validateAcademicTerm, validateAcademicYear, validateClassDefinition, validateStudentEnrolment } from '~/modules/academics/structure'
+import {
+  canTransitionEnrolmentStatus,
+  validateAcademicTerm,
+  validateAcademicYear,
+  validateClassDefinition,
+  validateStudentEnrolment,
+} from '~/modules/academics/structure'
 
 // prettier-ignore
 describe('academic year and term rules', () => {

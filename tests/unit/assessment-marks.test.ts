@@ -30,8 +30,12 @@ describe('assessment marks entry', () => {
       { studentId: 'student-3', status: 'exempt' },
     ]
 
-    expect(validateMarkEntries(definition, ['student-1', 'student-2', 'student-3'], entries)).toEqual([])
-    expect(canSubmitAssessment(definition, ['student-1', 'student-2', 'student-3'], entries)).toBe(true)
+    expect(
+      validateMarkEntries(definition, ['student-1', 'student-2', 'student-3'], entries),
+    ).toEqual([])
+    expect(canSubmitAssessment(definition, ['student-1', 'student-2', 'student-3'], entries)).toBe(
+      true,
+    )
   })
 
   it('does not treat a missing mark as zero or allow submission', () => {
@@ -51,9 +55,9 @@ describe('assessment marks entry', () => {
   it('rejects marks outside the configured range', () => {
     const entries: MarkEntry[] = [{ studentId: 'student-1', status: 'scored', score: 101 }]
 
-    expect(validateMarkEntries(definition, ['student-1'], entries).map((issue) => issue.code)).toContain(
-      'score_out_of_range',
-    )
+    expect(
+      validateMarkEntries(definition, ['student-1'], entries).map((issue) => issue.code),
+    ).toContain('score_out_of_range')
   })
 
   it('accepts decimal marks when the assessment allows them', () => {
@@ -67,9 +71,9 @@ describe('assessment marks entry', () => {
   it('rejects decimal marks when the assessment does not allow them', () => {
     const entries: MarkEntry[] = [{ studentId: 'student-1', status: 'scored', score: 72.5 }]
 
-    expect(validateMarkEntries(definition, ['student-1'], entries).map((issue) => issue.code)).toContain(
-      'decimal_not_allowed',
-    )
+    expect(
+      validateMarkEntries(definition, ['student-1'], entries).map((issue) => issue.code),
+    ).toContain('decimal_not_allowed')
   })
 
   it('detects duplicate, unknown and omitted learners', () => {
@@ -137,5 +141,4 @@ describe('assessment marks entry', () => {
       averagePercentage: 80,
     })
   })
-
 })

@@ -18,22 +18,30 @@ const base: StudentRecordInput = {
 
 describe('student record domain', () => {
   it('accepts a valid learner record and guardian relationship', () => {
-    const guardians: GuardianLinkInput[] = [{
-      guardianId: 'guardian-1',
-      relationship: 'Mother',
-      isPrimaryContact: true,
-      canReceiveAcademicUpdates: true,
-      canReceiveFinanceUpdates: true,
-    }]
+    const guardians: GuardianLinkInput[] = [
+      {
+        guardianId: 'guardian-1',
+        relationship: 'Mother',
+        isPrimaryContact: true,
+        canReceiveAcademicUpdates: true,
+        canReceiveFinanceUpdates: true,
+      },
+    ]
     expect(validateStudentRecord(base, guardians, '2027-02-01')).toEqual([])
   })
 
   it('allows the database-generated student ID to be used without an admission number', () => {
-    expect(validateStudentRecord({ ...base, admissionNumber: undefined }, [], '2027-02-01')).toEqual([])
+    expect(
+      validateStudentRecord({ ...base, admissionNumber: undefined }, [], '2027-02-01'),
+    ).toEqual([])
   })
 
   it('validates an admission number when a school supplies one', () => {
-    const issues = validateStudentRecord({ ...base, admissionNumber: 'bad value!' }, [], '2027-02-01')
+    const issues = validateStudentRecord(
+      { ...base, admissionNumber: 'bad value!' },
+      [],
+      '2027-02-01',
+    )
     expect(issues.map((issue) => issue.code)).toContain('invalid_admission_number')
   })
 
@@ -43,12 +51,16 @@ describe('student record domain', () => {
   })
 
   it('rejects future birth dates and impossible date ordering', () => {
-    const issues = validateStudentRecord({
-      ...base,
-      dateOfBirth: '2030-01-01',
-      admissionDate: '2029-01-01',
-      leavingDate: '2028-01-01',
-    }, [], '2027-01-01')
+    const issues = validateStudentRecord(
+      {
+        ...base,
+        dateOfBirth: '2030-01-01',
+        admissionDate: '2029-01-01',
+        leavingDate: '2028-01-01',
+      },
+      [],
+      '2027-01-01',
+    )
     expect(issues.map((issue) => issue.code)).toEqual([
       'birth_date_in_future',
       'admission_before_birth',
@@ -57,12 +69,16 @@ describe('student record domain', () => {
   })
 
   it('requires admission and leaving dates for the corresponding lifecycle states', () => {
-    const issues = validateStudentRecord({
-      ...base,
-      status: 'withdrawn',
-      admissionDate: undefined,
-      leavingDate: undefined,
-    }, [], '2027-02-01')
+    const issues = validateStudentRecord(
+      {
+        ...base,
+        status: 'withdrawn',
+        admissionDate: undefined,
+        leavingDate: undefined,
+      },
+      [],
+      '2027-02-01',
+    )
     expect(issues.map((issue) => issue.code)).toEqual(['leaving_date_required'])
   })
 
@@ -74,10 +90,11 @@ describe('student record domain', () => {
       canReceiveAcademicUpdates: true,
       canReceiveFinanceUpdates: false,
     }
-    const issues = validateStudentRecord(base, [
-      guardian,
-      { ...guardian, relationship: 'Uncle' },
-    ], '2027-02-01')
+    const issues = validateStudentRecord(
+      base,
+      [guardian, { ...guardian, relationship: 'Uncle' }],
+      '2027-02-01',
+    )
     expect(issues.map((issue) => issue.code)).toEqual([
       'duplicate_guardian',
       'multiple_primary_guardians',

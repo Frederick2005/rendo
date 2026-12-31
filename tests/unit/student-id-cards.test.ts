@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { canIssueStudentCard, cardReissueRequiresReason, standardStudentCardTemplate, validateStudentCardTemplate } from '~/modules/students/student-id-cards'
+import {
+  canIssueStudentCard,
+  cardReissueRequiresReason,
+  standardStudentCardTemplate,
+  validateStudentCardTemplate,
+} from '~/modules/students/student-id-cards'
 
 // prettier-ignore
 describe('student ID card templates', () => {
@@ -13,7 +18,8 @@ describe('student ID card templates', () => {
     expect(validateStudentCardTemplate(template).map((issue) => issue.code)).toEqual(['missing_student_number', 'missing_school_name'])
   })
   it('rejects elements outside card bounds and duplicate placements', () => {
-    const first = standardStudentCardTemplate.elements[0]!
+    const [first] = standardStudentCardTemplate.elements
+    if (!first) throw new Error('the standard template has no elements')
     const template = { ...standardStudentCardTemplate, elements: [...standardStudentCardTemplate.elements, { ...first, x: 98, width: 10 }, { ...first, x: 2 }] }
     const codes = validateStudentCardTemplate(template).map((issue) => issue.code)
     expect(codes).toContain('invalid_size')

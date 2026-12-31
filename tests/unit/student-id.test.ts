@@ -3,27 +3,25 @@ import { formatStudentNumber, validateStudentIdFormat } from '~/modules/students
 
 describe('student ID format', () => {
   it('formats school prefix, year and padded sequence', () => {
-    expect(formatStudentNumber(
-      { prefix: 'GHC', includeYear: true, padding: 5 },
-      2027,
-      1,
-    )).toBe('GHC-2027-00001')
+    expect(formatStudentNumber({ prefix: 'GHC', includeYear: true, padding: 5 }, 2027, 1)).toBe(
+      'GHC-2027-00001',
+    )
   })
 
   it('supports a permanent sequence without a year segment', () => {
-    expect(formatStudentNumber(
-      { prefix: 'RENDO', includeYear: false, padding: 4 },
-      2027,
-      42,
-    )).toBe('RENDO-0042')
+    expect(formatStudentNumber({ prefix: 'RENDO', includeYear: false, padding: 4 }, 2027, 42)).toBe(
+      'RENDO-0042',
+    )
   })
 
   it('rejects invalid prefixes and padding', () => {
-    expect(validateStudentIdFormat({
-      prefix: 'Green Hill!',
-      includeYear: true,
-      padding: 2,
-    })).toEqual(['invalid_prefix', 'invalid_padding'])
+    expect(
+      validateStudentIdFormat({
+        prefix: 'Green Hill!',
+        includeYear: true,
+        padding: 2,
+      }),
+    ).toEqual(['invalid_prefix', 'invalid_padding'])
   })
 
   it('rejects invalid year and sequence values', () => {
