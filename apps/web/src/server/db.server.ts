@@ -51,6 +51,7 @@ export async function withRendoRuntime<T>(
   const sql = getDatabase()
   return sql.begin(async (transaction) => {
     await transaction.unsafe('SET LOCAL ROLE rendo_runtime')
+    await transaction.unsafe("SET LOCAL search_path = ''")
     await transaction.unsafe("SELECT set_config('statement_timeout', '10s', true)")
     await transaction.unsafe("SELECT set_config('lock_timeout', '3s', true)")
     await transaction.unsafe("SELECT set_config('idle_in_transaction_session_timeout', '15s', true)")
