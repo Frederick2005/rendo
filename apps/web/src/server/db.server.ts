@@ -1,7 +1,7 @@
 import postgres from 'postgres'
 import type { AuthContext } from './auth/auth-context.server'
 
-export type RuntimeTransaction = ReturnType<typeof postgres>
+export type RuntimeTransaction = Parameters<Parameters<ReturnType<typeof postgres>['begin']>[0]>[0]
 
 let database: ReturnType<typeof postgres> | undefined
 
@@ -47,7 +47,7 @@ export async function withRendoRuntime<T>(
   }
 
   const sql = getDatabase()
-  return sql.begin(async (transaction) => {
+  const result = await sql.begin(async (transaction) => {
     await transaction.unsafe('SET LOCAL ROLE rendo_runtime')
     await transaction.unsafe("SET LOCAL search_path = ''")
     await transaction.unsafe("SELECT set_config('statement_timeout', '10s', true)")
@@ -86,8 +86,9 @@ export async function withRendoRuntime<T>(
       context.user.phoneConfirmedAt ? (context.user.phone ?? '') : '',
     ])
 
-    return operation(transaction as RuntimeTransaction)
+    return operation(transaction)
   })
+  return result as unknown as T
 }
 
 export async function closeRendoDatabase() {
