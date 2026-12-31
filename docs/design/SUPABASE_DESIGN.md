@@ -535,7 +535,6 @@ Implement typed server-only use cases, each with input schema, actor/session res
 | `generate_report_cards` | Snapshot approved marks and school template version; private PDF artifacts; per-learner outcome and job status. |
 | `issue_invoice` / `record_verified_payment` | Immutable invoice snapshot; provider evidence; duplicate event/reference rejection; balanced ledger posting and receipt. |
 | `reverse_financial_entry` | New balanced reversal with reason and independent approver; never edit original journal. |
-| `request_school_creation` / `approve_school_creation` | Verified requester submits; platform administrator approves; school/settings/owner membership/modules/subscription/audit created atomically. |
 | `create_manual_payment_submission` / `verify_manual_payment` | Bursar records cash/bank-slip/third-party reference with evidence; independent verifier approves and posts. |
 | `request_refund` / `approve_refund` | Enforce requester/approver separation and provider-confirmed result. |
 | `request_financial_reversal` / `approve_financial_reversal` | Second-person approval, reason and balanced linked reversal. |
