@@ -73,6 +73,7 @@ $fn$;
 ALTER FUNCTION app_private.change_member_role(uuid, uuid, text) OWNER TO rendo_function_owner;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM rendo_function_owner;
+REVOKE SELECT ON public.permission_catalog, public.module_catalog FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT ON
   public.users,
