@@ -66,7 +66,7 @@ The above is a targeted additional pass, not all Gibbon source paths. Gibbon has
 
 ## 5. Legal and independence boundary
 
-Both upstream projects are GPL-3.0. This audit records independently implementable product requirements and behavioural observations. It does not authorise copying upstream source, schema, assets, text or distinctive UI. Rendo implementation should be independently authored unless Mathyra deliberately chooses a legally reviewed compatible reuse strategy.
+Gibbon's reviewed repository declares GPL-3.0. Frappe Education's root `license.txt` says **GNU GPL V3** (also repeated as `app_license = "GNU GPL V3"` in `education/hooks.py`). This is the exact wording found in the Frappe Education repository, not a claim that its file contains the SPDX string `GPL-3.0`. Both are GPL version 3 family licences; obtain qualified legal advice before any reuse. This audit records independently implementable product requirements and behavioural observations. It does not authorise copying upstream source, schema, assets, text or distinctive UI. Rendo implementation should be independently authored unless Mathyra deliberately chooses a legally reviewed compatible reuse strategy.
 
 
 ## 6. Gibbon acceptance scenarios inspected in this pass
@@ -309,7 +309,7 @@ These findings extend the Gibbon review into finance, provider-mediated payments
 
 ## 27. Verification checkpoint
 
-At the time of this update, PR #13 remains open and draft, and the latest known head is `ca75a554ed38fa3e90fd4ab88bfb9d642c0a52c2`. The CI workflow run for that pull-request commit is still queued, not passed. Do not merge or treat the PostgreSQL migration/RLS checks as verified until the run completes successfully and its jobs/logs are inspected.
+**Historical checkpoint (31 December 2026):** the note below records the state of an earlier PR/CI snapshot only. Its branch, pull-request number, commit SHA and queued CI status are historical and must not be used as current repository state. New work starts from the latest `main` and is delivered in the founder's phase-specific PRs. Check the live PR and workflow run before making any current validation claim.
 
 
 ## 28. Gibbon: student enrolment, communications and markbook entry
