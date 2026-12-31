@@ -75,7 +75,7 @@ Phase 1a and 1b are separate review units. Keep module switches, subscription en
 ## Phase boundaries
 Follow the founder's phase plan and `docs/design/SUPABASE_DESIGN.md`:
 - Phase 0: design documents only.
-- Phase 1: Supabase CLI/local stack, migrations 0001–0005 preserved in meaning, Auth-linked identity, auth.uid()+membership+permission RLS, school operations and security tests.
+- Phase 1a: Supabase CLI/local stack, migrations 0001–0005 preserved in meaning, Auth-verified identity, restricted server/runtime roles, RLS helpers, email/phone password sign-in, MFA, school request/approval, invitations, audit and security tests. The five-school synthetic seed is included by founder request. Phase 1b (module switches, subscriptions, support grants and full-export approval) is deferred.
 - Phase 2: complete persistent student registration/search/ID-card workflow and guarded synthetic seed for five fictional Ugandan schools.
 - Phase 3: staff and academic setup.
 - Phase 4: attendance including offline capture.
@@ -89,7 +89,7 @@ Each phase is a separate PR. Stop after each PR for Claude audit and founder rev
 - Use runtime validation, transaction-safe/idempotent operations and append-only audit/history.
 - Do not weaken or disable checks/tests to make CI pass.
 - Preserve existing work; no force-push, history rewrite or destructive reset without approval.
-- Do not deploy, run destructive hosted DB actions or use production personal data.
+- Do not deploy the application to production or use real personal data. The only hosted database exception is the founder-authorized temporary synthetic-data test project; no destructive hosted actions or paid add-ons without explicit approval.
 - Report acceptance criteria, changed files, security/migration impact, exact commands/results, checks not run and known gaps.
 - A UI feature is not done until loading, empty and error states are implemented and tested; responsiveness and low-bandwidth behaviour are part of acceptance.
 
