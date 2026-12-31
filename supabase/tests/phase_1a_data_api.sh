@@ -29,6 +29,10 @@ cleanup() {
     -v user_b="${USER_B_AUTH_ID:-$nil}" \
     -v school_a="${SCHOOL_A_ID:-$nil}" \
     -v school_b="${SCHOOL_B_ID:-$nil}" <<'SQL' >/dev/null 2>&1 || true
+DELETE FROM public.students
+WHERE school_id IN (:'school_a'::uuid, :'school_b'::uuid)
+  AND admission_number IN ('API-TEST-TARGET', 'API-UNAUTHORISED-INSERT');
+
 DELETE FROM public.membership_roles mr
 USING public.school_memberships sm, public.users u
 WHERE mr.membership_id = sm.id
@@ -163,7 +167,7 @@ PROFILE_B_ID="$(profile_id "$USER_B_AUTH_ID")"
 create_reader_membership "$SCHOOL_A_ID" "$PROFILE_A_ID"
 create_reader_membership "$SCHOOL_B_ID" "$PROFILE_B_ID"
 STUDENT_B_ID="$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -v school_id="$SCHOOL_B_ID" \
-  -c "SELECT id FROM public.students WHERE school_id = :'school_id'::uuid ORDER BY created_at LIMIT 1")"
+  -c "INSERT INTO public.students (school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number) VALUES (:'school_id'::uuid, 'API', 'Target', DATE '2010-01-01', 'female', 'enrolled', DATE '2027-01-01', 'API-TEST-TARGET') RETURNING id")"
 
 # A valid School A member can read School A, but not School B.
 STATUS="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' \
