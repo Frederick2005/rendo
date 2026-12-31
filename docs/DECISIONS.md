@@ -39,3 +39,6 @@ For each new ADR include ID/date/status, context, options, decision/reasons, sec
 - D-015 The first release supports nursery/primary and secondary (S1-S6).
 - D-016 Staff sign in with a phone number or an email address, plus a password. Text messages only for verification and password reset.
 - D-017 The code is written by the founder and Claude only. Every change goes through a pull request with automated checks, as there is no second developer to review it.
+
+## Engineering decisions, 2026-12-31
+- D-018 Global account tables (`users`, `user_auth_identities`) are under row-level security: a school sees its own members, a person sees their own record, and everything else is denied. Account creation and sign-in lookup will need a narrow privileged path, to be designed with authentication.

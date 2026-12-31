@@ -1,6 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { roleConfigs, useWorkspace, type RoleId } from './app-shell'
 import { ModuleWorkspace } from '~/modules/module-workspace'
+import { StudentIdCardsWorkspace } from '~/modules/students/student-id-cards-workspace'
+import { AdditionalModulesWorkspace } from '~/modules/additional-modules-workspace'
+import { TeacherWorkspace } from '~/modules/teacher-workspace'
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
@@ -1010,6 +1013,16 @@ export function Overview() {
     <div className="workspace-content">
       {isDashboard ? (
         <OverviewDashboard role={role} onCreate={openCreate} onNavigate={setView} />
+      ) : role === 'teacher' &&
+        ['My classes', 'Assignments', 'Timetable', 'Resources'].includes(view) ? (
+        <TeacherWorkspace key={view} view={view} />
+      ) : view === 'Student ID cards' ? (
+        <StudentIdCardsWorkspace />
+      ) : view === 'Behaviour' ||
+        view === 'School calendar' ||
+        view === 'Individual needs' ||
+        view === 'Facilities' ? (
+        <AdditionalModulesWorkspace key={view} module={view} />
       ) : (
         <ModuleWorkspace key={view} role={role} view={view} />
       )}

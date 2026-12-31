@@ -1,4 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
+import { canTransitionStudentStatus, type StudentLifecycleStatus } from '~/modules/students/record'
+import {
+  canSubmitAssessment,
+  summarizeMarkEntries,
+  validateMarkEntries,
+  type AssessmentDefinition,
+  type MarkEntry,
+  type MarkStatus,
+} from '~/modules/assessments/marks-entry'
 import '~/styles/module-workspace.css'
 import type { RoleId } from '~/components/shared/app-shell'
 
@@ -22,6 +31,10 @@ type Domain =
   | 'settings'
   | 'family'
   | 'learning'
+  | 'assignments'
+  | 'activities'
+  | 'classrooms'
+  | 'guardians'
 
 type RecordRow = {
   id: string
@@ -277,7 +290,15 @@ const domains: Record<Domain, DomainConfig> = {
     description:
       'A central learner record shared by admissions, academics, attendance and finance.',
     singular: 'student',
-    tabs: ['All students', 'Enrolment', 'Class allocation', 'Documents', 'Progression'],
+    tabs: [
+      'All students',
+      'Profiles',
+      'Enrolment',
+      'Guardians',
+      'Class allocation',
+      'Documents',
+      'Progression',
+    ],
     stats: [
       ['1,284', 'Total learners', '+4.8% this year'],
       ['1,203', 'Allocated', '93.7% placed'],
@@ -292,11 +313,16 @@ const domains: Record<Domain, DomainConfig> = {
     ],
     rows: commonStudents,
     formFields: [
-      'Student full name',
-      'Date of birth',
-      'Gender',
-      'Class and stream',
-      'Guardian name',
+      'First name',
+      'Last name',
+      'Other names (optional)',
+      'Date of birth (optional)',
+      'Sex',
+      'Admission date',
+      'Admission number (optional)',
+      'Initial class and stream',
+      'Primary guardian name',
+      'Guardian relationship',
       'Guardian phone',
     ],
   },
@@ -1154,6 +1180,250 @@ const domains: Record<Domain, DomainConfig> = {
     ],
     formFields: ['Activity title', 'Subject', 'Due date', 'Instructions'],
   },
+
+  assignments: {
+    title: 'Assignments & submissions',
+    description:
+      'Create classwork, distribute assignments, track learner submissions and review teacher feedback.',
+    singular: 'assignment',
+    tabs: ['Assignments', 'Submission tracking', 'Review queue', 'Assignment types'],
+    stats: [
+      ['38', 'Active assignments', 'Across 12 subjects'],
+      ['1,046', 'Expected submissions', 'Current term'],
+      ['912', 'Submitted', '87.2% completion'],
+      ['24', 'Awaiting review', 'Across 6 teachers'],
+    ],
+    columns: [
+      ['Assignment', 'title'],
+      ['Class / subject', 'subtitle'],
+      ['Reference', 'id'],
+      ['Workflow', 'status'],
+    ],
+    rows: [
+      row(
+        'ASN-104',
+        'Ecology field report',
+        'S.4 North · Biology · Due 5 Jan',
+        'Agnes Nanyonga · 29 Dec',
+        'Pending',
+        'Learners submit a field report with observations, labelled diagrams and a short conclusion. 31 of 38 learners have submitted.',
+      ),
+      row(
+        'ASN-101',
+        'Linear equations practice',
+        'S.2 West · Mathematics · Due 3 Jan',
+        'James Okello · 28 Dec',
+        'Needs review',
+        'Twenty-nine submissions received. Six are awaiting teacher feedback and four are not yet submitted.',
+      ),
+      row(
+        'ASN-098',
+        'Source analysis exercise',
+        'S.3 East · History · Due 2 Jan',
+        'Mary Achieng · 27 Dec',
+        'Completed',
+        'All 42 learners submitted. Teacher review is complete and feedback has been released.',
+      ),
+      row(
+        'ATY-006',
+        'Practical worksheet',
+        'Reusable assignment type · Science',
+        'Academic office · 20 Dec',
+        'Active',
+        'Template for practical work, evidence upload, teacher comments and rubric-based review.',
+      ),
+    ],
+    formFields: [
+      'Assignment title',
+      'Class / stream',
+      'Subject',
+      'Issue date',
+      'Due date',
+      'Instructions',
+    ],
+  },
+  activities: {
+    title: 'Student activities',
+    description:
+      'Coordinate co-curricular activities, clubs, events and learner participation records.',
+    singular: 'activity',
+    tabs: ['Activities', 'Activity types', 'Participation', 'Calendar'],
+    stats: [
+      ['16', 'Active activities', 'Across 8 categories'],
+      ['428', 'Learner memberships', 'Current academic year'],
+      ['32', 'Upcoming events', 'Next 30 days'],
+      ['11', 'Participation reviews', 'Awaiting staff confirmation'],
+    ],
+    columns: [
+      ['Activity / event', 'title'],
+      ['Category / coordinator', 'subtitle'],
+      ['Reference', 'id'],
+      ['Status', 'status'],
+    ],
+    rows: [
+      row(
+        'ACT-021',
+        'Debate and public speaking',
+        'Clubs · Robert Kizito',
+        'Every Wednesday · Main hall',
+        'Active',
+        'Weekly debate club for registered learners. Participation is recorded by session and coordinator.',
+      ),
+      row(
+        'ACT-018',
+        'Inter-house athletics',
+        'Sports · Peter Ssemanda',
+        '24 Jan 2027 · School grounds',
+        'Pending',
+        'Event plan is awaiting approval. House lists and medical notes are being checked.',
+      ),
+      row(
+        'ACT-015',
+        'Science innovation fair',
+        'Academic enrichment · Agnes Nanyonga',
+        '12 Feb 2027 · Science block',
+        'Draft',
+        'Learners will register projects, supervisors and equipment requirements.',
+      ),
+      row(
+        'ATY-003',
+        'Club membership',
+        'Activity type · Co-curricular',
+        'Configured by school',
+        'Active',
+        'Reusable activity type for clubs, societies and recurring learner participation.',
+      ),
+    ],
+    formFields: [
+      'Activity name',
+      'Activity type',
+      'Coordinator',
+      'Start date',
+      'Venue',
+      'Description',
+    ],
+  },
+  classrooms: {
+    title: 'Classrooms & facilities',
+    description: 'Manage teaching rooms, facilities, capacity, room allocation and school assets.',
+    singular: 'facility record',
+    tabs: ['Rooms', 'Facilities', 'Assets', 'Utilisation'],
+    stats: [
+      ['42', 'Teaching rooms', 'Across 4 blocks'],
+      ['3,180', 'Total room capacity', 'Configured seating'],
+      ['8', 'Facilities', 'Labs, hall and library'],
+      ['2', 'Allocation conflicts', 'Require review'],
+    ],
+    columns: [
+      ['Room / facility', 'title'],
+      ['Block / capacity', 'subtitle'],
+      ['Reference', 'id'],
+      ['Availability', 'status'],
+    ],
+    rows: [
+      row(
+        'ROOM-014',
+        'Science laboratory 1',
+        'Science block · Capacity 40',
+        'Updated 22 Dec',
+        'Active',
+        'Equipped for chemistry and biology practicals. Safety inspection recorded for Term III.',
+      ),
+      row(
+        'ROOM-009',
+        'Main hall',
+        'Administration block · Capacity 420',
+        'Updated 18 Dec',
+        'Active',
+        'Shared facility used for assemblies, examinations and approved school events.',
+      ),
+      row(
+        'FAC-004',
+        'Computer laboratory',
+        'ICT block · 32 workstations',
+        'Facility register',
+        'Needs review',
+        'Four workstations are awaiting maintenance before the next practical session.',
+      ),
+      row(
+        'AST-112',
+        'Projector · Main hall',
+        'Audio visual asset · Asset register',
+        'Asset tag GHC-AV-112',
+        'Pending',
+        'Asset is awaiting a condition check after the end-of-term event.',
+      ),
+    ],
+    formFields: [
+      'Room / facility name',
+      'Facility type',
+      'Block / location',
+      'Capacity',
+      'Availability',
+      'Notes',
+    ],
+  },
+  guardians: {
+    title: 'Parents & guardians',
+    description:
+      'Maintain guardian identities, verified contacts and explicit relationships to enrolled learners.',
+    singular: 'guardian record',
+    tabs: ['Guardian directory', 'Relationships', 'Contact preferences'],
+    stats: [
+      ['1,102', 'Guardian profiles', 'Linked to active learners'],
+      ['1,284', 'Learner relationships', 'Primary and secondary contacts'],
+      ['18', 'Contacts to verify', 'Phone or email updates'],
+      ['6', 'Relationship reviews', 'Require registrar attention'],
+    ],
+    columns: [
+      ['Parent / guardian', 'title'],
+      ['Learner relationship', 'subtitle'],
+      ['Reference', 'id'],
+      ['Contact status', 'status'],
+    ],
+    rows: [
+      row(
+        'GUA-0182',
+        'Sarah Nambasa',
+        'Mother · Amina Nambasa (REN-2401)',
+        'Primary contact · +256 772 410 820',
+        'Active',
+        'Primary guardian contact for Amina. Receives approved academic, attendance and fee notifications.',
+      ),
+      row(
+        'GUA-0174',
+        'Peter Ochieng',
+        'Father · Brian Ochieng (REN-2388)',
+        'Primary contact · +256 701 228 440',
+        'Active',
+        'Identity and contact details verified by the registrar on 12 December.',
+      ),
+      row(
+        'GUA-0168',
+        'Grace Ayaa',
+        'Mother · Cynthia Ayaa (REN-2374)',
+        'Contact verification pending',
+        'Needs review',
+        'Relationship is recorded. Updated phone number requires verification before notifications resume.',
+      ),
+      row(
+        'REL-0091',
+        'Mutesi family relationship',
+        'Two learners · Shared household',
+        'Relationship review · Registrar',
+        'Pending',
+        'One guardian is linked to two learners. Access is scoped to the authorised relationship.',
+      ),
+    ],
+    formFields: [
+      'Guardian full name',
+      'Relationship to learner',
+      'Learner ID',
+      'Phone number',
+      'Email address',
+      'Preferred contact channel',
+    ],
+  },
 }
 
 function resolveDomain(role: RoleId, view: string): Domain {
@@ -1162,6 +1432,17 @@ function resolveDomain(role: RoleId, view: string): Domain {
   if (label.includes('approval')) return 'approvals'
   if (role === 'parent') return 'family'
   if (role === 'student') return 'learning'
+  if (role === 'registrar' && label.includes('class allocation')) return 'students'
+  if (label.includes('guardian') || label.includes('parent record')) return 'guardians'
+  if (label.includes('assignment') || label.includes('submission')) return 'assignments'
+  if (label.includes('activity') || label.includes('club') || label.includes('participation'))
+    return 'activities'
+  if (
+    label.includes('classroom') ||
+    label.includes('facility') ||
+    label.includes('room allocation')
+  )
+    return 'classrooms'
   if (label.includes('admission') || label.includes('application') || label.includes('enrol'))
     return 'admissions'
   if (role === 'bursar' && label.includes('student balance')) return 'finance'
@@ -1208,6 +1489,7 @@ function resolveDomain(role: RoleId, view: string): Domain {
   )
     return 'communications'
   if (label.includes('report') || label.includes('analytics')) return 'reports'
+  if (label.includes('learning')) return 'learning'
   if (
     label.includes('academic') ||
     label.includes('class') ||
@@ -1235,6 +1517,25 @@ function statusClass(status: RecordRow['status']) {
   return 'module-status review'
 }
 
+type DemoGuardian = {
+  id: string
+  name: string
+  relationship: string
+  phone: string
+  academic: boolean
+  finance: boolean
+  primary: boolean
+}
+
+type DemoEnrolment = {
+  id: string
+  year: string
+  className: string
+  startDate: string
+  endDate: string
+  state: 'Current' | 'Completed' | 'Proposed'
+}
+
 function StudentRecordWorkflow({
   tab,
   onNotice,
@@ -1242,148 +1543,797 @@ function StudentRecordWorkflow({
   tab: string
   onNotice: (message: string) => void
 }) {
-  const [selectedLearner, setSelectedLearner] = useState('Amina Nambasa')
-  const [allocation, setAllocation] = useState('Senior 4 North')
-  const [documentState, setDocumentState] = useState<Record<string, string>>({
-    'Birth certificate': 'Verified',
-    'Previous school report': 'Verified',
-    'Medical information': 'Missing',
-    'Guardian consent': 'Pending',
-  })
-  const [progressionDecision, setProgressionDecision] = useState('Promote')
   const learners = [
     {
       name: 'Amina Nambasa',
       id: 'REN-2401',
+      admission: 'ADM-2024-018',
       current: 'Senior 3 North',
       attendance: '96%',
       average: '78.4%',
+      dob: '2010-04-12',
+      sex: 'Female',
+      admissionDate: '2024-02-05',
+      status: 'Enrolled',
     },
     {
       name: 'Brian Ochieng',
       id: 'REN-2388',
+      admission: 'ADM-2025-044',
       current: 'Senior 3 East',
       attendance: '91%',
       average: '64.2%',
+      dob: '2011-08-23',
+      sex: 'Male',
+      admissionDate: '2025-02-03',
+      status: 'Enrolled',
     },
     {
       name: 'Cynthia Ayaa',
       id: 'REN-2374',
+      admission: 'ADM-2025-061',
       current: 'Senior 2 West',
       attendance: '88%',
       average: '81.0%',
+      dob: '2012-01-17',
+      sex: 'Female',
+      admissionDate: '2025-02-03',
+      status: 'Enrolled',
     },
   ] as const
+  const [selectedLearner, setSelectedLearner] = useState<string>(learners[0].name)
   const learner = learners.find((item) => item.name === selectedLearner) ?? learners[0]
+  const [lifecycleStatuses, setLifecycleStatuses] = useState<
+    Record<string, StudentLifecycleStatus>
+  >({
+    'Amina Nambasa': 'enrolled',
+    'Brian Ochieng': 'enrolled',
+    'Cynthia Ayaa': 'enrolled',
+  })
+  const [nextLifecycleStatus, setNextLifecycleStatus] =
+    useState<StudentLifecycleStatus>('withdrawn')
+  const [lifecycleReason, setLifecycleReason] = useState('')
+  const [leavingDate, setLeavingDate] = useState('')
+  const [guardians, setGuardians] = useState<Record<string, DemoGuardian[]>>({
+    'Amina Nambasa': [
+      {
+        id: 'GDN-1001',
+        name: 'Sarah Nambasa',
+        relationship: 'Mother',
+        phone: '+256 772 100 201',
+        academic: true,
+        finance: true,
+        primary: true,
+      },
+      {
+        id: 'GDN-1002',
+        name: 'John Nambasa',
+        relationship: 'Father',
+        phone: '+256 704 100 202',
+        academic: false,
+        finance: true,
+        primary: false,
+      },
+    ],
+    'Brian Ochieng': [
+      {
+        id: 'GDN-1003',
+        name: 'Peter Ochieng',
+        relationship: 'Father',
+        phone: '+256 772 200 301',
+        academic: true,
+        finance: true,
+        primary: true,
+      },
+    ],
+    'Cynthia Ayaa': [
+      {
+        id: 'GDN-1004',
+        name: 'Grace Ayaa',
+        relationship: 'Mother',
+        phone: '+256 704 300 401',
+        academic: true,
+        finance: false,
+        primary: true,
+      },
+    ],
+  })
+  const [history, setHistory] = useState<Record<string, DemoEnrolment[]>>({
+    'Amina Nambasa': [
+      {
+        id: 'ENR-2401-24',
+        year: '2024',
+        className: 'Senior 1 North',
+        startDate: '2024-02-05',
+        endDate: '2024-11-29',
+        state: 'Completed',
+      },
+      {
+        id: 'ENR-2401-25',
+        year: '2025',
+        className: 'Senior 2 North',
+        startDate: '2025-02-03',
+        endDate: '2025-11-28',
+        state: 'Completed',
+      },
+      {
+        id: 'ENR-2401-26',
+        year: '2026',
+        className: 'Senior 3 North',
+        startDate: '2026-02-02',
+        endDate: '',
+        state: 'Current',
+      },
+    ],
+    'Brian Ochieng': [
+      {
+        id: 'ENR-2388-25',
+        year: '2025',
+        className: 'Senior 2 East',
+        startDate: '2025-02-03',
+        endDate: '2025-11-28',
+        state: 'Completed',
+      },
+      {
+        id: 'ENR-2388-26',
+        year: '2026',
+        className: 'Senior 3 East',
+        startDate: '2026-02-02',
+        endDate: '',
+        state: 'Current',
+      },
+    ],
+    'Cynthia Ayaa': [
+      {
+        id: 'ENR-2374-25',
+        year: '2025',
+        className: 'Senior 1 West',
+        startDate: '2025-02-03',
+        endDate: '2025-11-28',
+        state: 'Completed',
+      },
+      {
+        id: 'ENR-2374-26',
+        year: '2026',
+        className: 'Senior 2 West',
+        startDate: '2026-02-02',
+        endDate: '',
+        state: 'Current',
+      },
+    ],
+  })
+  const [documentState, setDocumentState] = useState<Record<string, Record<string, string>>>({
+    'Amina Nambasa': {
+      'Birth certificate': 'Verified',
+      'Previous school report': 'Verified',
+      'Medical information': 'Missing',
+      'Guardian consent': 'Pending',
+    },
+    'Brian Ochieng': {
+      'Birth certificate': 'Verified',
+      'Previous school report': 'Pending',
+      'Medical information': 'Verified',
+      'Guardian consent': 'Verified',
+    },
+    'Cynthia Ayaa': {
+      'Birth certificate': 'Verified',
+      'Previous school report': 'Verified',
+      'Medical information': 'Verified',
+      'Guardian consent': 'Pending',
+    },
+  })
+  const [allocation, setAllocation] = useState('Senior 4 North')
+  const [effectiveDate, setEffectiveDate] = useState('2027-02-01')
+  const [allocationReason, setAllocationReason] = useState('Annual promotion')
+  const [progressionDecision, setProgressionDecision] = useState('Promote')
+  const [reviewReason, setReviewReason] = useState('')
+  const [newGuardian, setNewGuardian] = useState({ name: '', relationship: 'Mother', phone: '' })
+  const [newGuardianAcademic, setNewGuardianAcademic] = useState(true)
+  const [newGuardianFinance, setNewGuardianFinance] = useState(true)
+  const [newGuardianPrimary, setNewGuardianPrimary] = useState(false)
+  const currentGuardians = guardians[selectedLearner] ?? []
+  const currentHistory = history[selectedLearner] ?? []
+  const currentDocuments = documentState[selectedLearner] ?? {}
+
+  function saveGuardian(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = newGuardian.name.trim()
+    const phone = newGuardian.phone.trim()
+    if (!name || !phone) {
+      onNotice('Enter the guardian name and contact number.')
+      return
+    }
+    if (currentGuardians.some((item) => item.phone === phone)) {
+      onNotice('This guardian contact is already linked to the selected learner.')
+      return
+    }
+    const existingLinks = newGuardianPrimary
+      ? currentGuardians.map((item) => ({ ...item, primary: false }))
+      : currentGuardians
+    const next = [
+      ...existingLinks,
+      {
+        id: 'GDN-' + String(Date.now()).slice(-6),
+        name,
+        relationship: newGuardian.relationship,
+        phone,
+        academic: newGuardianAcademic,
+        finance: newGuardianFinance,
+        primary: newGuardianPrimary || currentGuardians.length === 0,
+      },
+    ]
+    if (next.filter((item) => item.primary).length > 1) {
+      onNotice(
+        'Only one guardian can be the primary contact. Change the existing primary contact first.',
+      )
+      return
+    }
+    setGuardians((current) => ({ ...current, [selectedLearner]: next }))
+    setNewGuardian({ name: '', relationship: 'Mother', phone: '' })
+    onNotice('Guardian linked in this preview only. Communication preferences were kept separate.')
+  }
+
+  function saveAllocation() {
+    const parsedEffectiveDate = new Date(effectiveDate + 'T00:00:00')
+    const currentPlacement = currentHistory.find((item) => item.state === 'Current')
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) ||
+      Number.isNaN(parsedEffectiveDate.getTime()) ||
+      parsedEffectiveDate.toISOString().slice(0, 10) !== effectiveDate ||
+      !allocationReason.trim()
+    ) {
+      onNotice('Enter a valid effective date and reason before submitting the proposed placement.')
+      return
+    }
+    if (currentPlacement && effectiveDate <= currentPlacement.startDate) {
+      onNotice('The proposed placement must start after the current placement began.')
+      return
+    }
+    const placementYear = effectiveDate.slice(0, 4)
+    if (currentHistory.some((item) => item.state === 'Proposed' && item.year === placementYear)) {
+      onNotice(
+        'This learner already has a proposed placement for ' +
+          placementYear +
+          '. Review or resolve it before creating another.',
+      )
+      return
+    }
+    const next: DemoEnrolment = {
+      id: 'ENR-' + learner.id + '-' + placementYear.slice(-2),
+      year: placementYear,
+      className: allocation,
+      startDate: effectiveDate,
+      endDate: '',
+      state: 'Proposed',
+    }
+    setHistory((current) => ({ ...current, [selectedLearner]: [...currentHistory, next] }))
+    onNotice(
+      learner.name +
+        ' proposed for ' +
+        allocation +
+        '. The previous placement was retained; registrar approval is still required.',
+    )
+  }
+
+  const title = tab === 'Profiles' ? 'Student profile' : tab
   return (
-    <section className="workflow-panel">
+    <section className="workflow-panel student-lifecycle-workflow">
       <div className="workflow-heading">
         <div>
-          <span className="module-eyebrow">STUDENT RECORD WORKFLOW</span>
+          <span className="module-eyebrow">STUDENT RECORD WORKFLOW / PREVIEW</span>
           <h2>
-            {tab}: {learner.name}
+            {title}: {learner.name}
           </h2>
           <p>
-            {learner.id} · Current placement: {learner.current} · Guardian-linked learner record
+            {learner.id} · Admission reference {learner.admission} ·{' '}
+            {lifecycleStatuses[selectedLearner]}
           </p>
         </div>
         <span className="workflow-count">
-          {tab === 'Progression' ? '2027 cycle' : 'Record verified'}
+          {tab === 'Progression' ? '2027 cycle' : 'School-scoped demo record'}
         </span>
       </div>
+
       <div className="workflow-form-grid">
         <label>
-          Student record
+          Select learner
           <select
             value={selectedLearner}
             onChange={(event) => setSelectedLearner(event.target.value)}
           >
             {learners.map((item) => (
-              <option key={item.id}>{item.name}</option>
+              <option key={item.id} value={item.name}>
+                {item.name} · {item.id}
+              </option>
             ))}
           </select>
         </label>
-        {tab === 'Class allocation' && (
+        {tab === 'Profiles' && (
           <label>
-            Proposed class / stream
-            <select value={allocation} onChange={(event) => setAllocation(event.target.value)}>
-              <option>Senior 4 North</option>
-              <option>Senior 4 East</option>
-              <option>Senior 4 West</option>
-              <option>Senior 3 North</option>
-            </select>
-          </label>
-        )}
-        {tab === 'Progression' && (
-          <label>
-            Progression decision
-            <select
-              value={progressionDecision}
-              onChange={(event) => setProgressionDecision(event.target.value)}
-            >
-              <option>Promote</option>
-              <option>Repeat year</option>
-              <option>Hold for review</option>
-              <option>Transfer out</option>
-            </select>
+            Generated student number
+            <input value={learner.id} readOnly />
           </label>
         )}
       </div>
-      {tab === 'Documents' ? (
-        <div className="workflow-checklist">
-          {Object.entries(documentState).map(([name, state]) => (
-            <label className="workflow-document-row" key={name}>
-              <span>{name}</span>
-              <select
-                aria-label={name + ' status'}
-                value={state}
-                onChange={(event) =>
-                  setDocumentState((current) => ({ ...current, [name]: event.target.value }))
+
+      {tab === 'Profiles' && (
+        <>
+          <div className="student-profile-grid">
+            <article>
+              <span>Current class</span>
+              <strong>{learner.current}</strong>
+            </article>
+            <article>
+              <span>Attendance this year</span>
+              <strong>{learner.attendance}</strong>
+            </article>
+            <article>
+              <span>Academic average</span>
+              <strong>{learner.average}</strong>
+            </article>
+            <article>
+              <span>Linked guardians</span>
+              <strong>{currentGuardians.length}</strong>
+            </article>
+          </div>
+          <div className="workflow-form-grid">
+            <label>
+              Full name
+              <input value={learner.name} readOnly />
+            </label>
+            <label>
+              Date of birth
+              <input type="date" value={learner.dob} readOnly />
+            </label>
+            <label>
+              Sex
+              <input value={learner.sex} readOnly />
+            </label>
+            <label>
+              Admission date
+              <input type="date" value={learner.admissionDate} readOnly />
+            </label>
+            <label>
+              Admission number
+              <input value={learner.admission} readOnly />
+            </label>
+            <label>
+              Lifecycle status
+              <input value={lifecycleStatuses[selectedLearner]} readOnly />
+            </label>
+          </div>
+          <div className="student-status-transition">
+            <h3>Lifecycle status transition</h3>
+            <div className="workflow-form-grid">
+              <label>
+                New status
+                <select
+                  value={nextLifecycleStatus}
+                  onChange={(event) =>
+                    setNextLifecycleStatus(event.target.value as StudentLifecycleStatus)
+                  }
+                >
+                  <option value="applicant">Applicant</option>
+                  <option value="admitted">Admitted</option>
+                  <option value="enrolled">Enrolled</option>
+                  <option value="withdrawn">Withdrawn</option>
+                  <option value="graduated">Graduated</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </label>
+              {['withdrawn', 'graduated'].includes(nextLifecycleStatus) && (
+                <label>
+                  Leaving date
+                  <input
+                    type="date"
+                    value={leavingDate}
+                    onChange={(event) => setLeavingDate(event.target.value)}
+                  />
+                </label>
+              )}
+              <label>
+                Reason for change
+                <input
+                  value={lifecycleReason}
+                  onChange={(event) => setLifecycleReason(event.target.value)}
+                  placeholder="Required audit reason"
+                />
+              </label>
+            </div>
+            <button
+              className="module-button primary"
+              onClick={() => {
+                const current = lifecycleStatuses[selectedLearner]
+                if (!current) onNotice('Select a learner with a valid lifecycle status.')
+                else if (!lifecycleReason.trim())
+                  onNotice('A reason is required for a lifecycle status change.')
+                else if (!canTransitionStudentStatus(current, nextLifecycleStatus))
+                  onNotice(
+                    'This lifecycle transition is not permitted: ' +
+                      current +
+                      ' → ' +
+                      nextLifecycleStatus +
+                      '.',
+                  )
+                else if (['withdrawn', 'graduated'].includes(nextLifecycleStatus) && !leavingDate)
+                  onNotice('A leaving date is required when withdrawing or graduating a learner.')
+                else if (leavingDate && leavingDate < learner.admissionDate)
+                  onNotice('Leaving date cannot be before the learner admission date.')
+                else {
+                  setLifecycleStatuses((state) => ({
+                    ...state,
+                    [selectedLearner]: nextLifecycleStatus,
+                  }))
+                  onNotice(
+                    'Preview status changed to ' +
+                      nextLifecycleStatus +
+                      '. A live workflow must record actor, reason, timestamp and approval where required.',
+                  )
+                  setLifecycleReason('')
+                  setLeavingDate('')
                 }
-              >
-                <option>Verified</option>
-                <option>Pending</option>
-                <option>Missing</option>
-                <option>Rejected</option>
+              }}
+            >
+              Validate and apply preview transition
+            </button>
+          </div>
+          <div className="workflow-checklist">
+            <span>✓ Immutable generated student number: {learner.id}</span>
+            <span>✓ Student identity is separate from guardian and payer identities</span>
+            <span>✓ Enrolment and class placement history is retained separately</span>
+          </div>
+        </>
+      )}
+
+      {tab === 'Guardians' && (
+        <>
+          <div className="student-guardian-list">
+            {currentGuardians.map((guardian) => (
+              <article key={guardian.id}>
+                <div className="student-guardian-heading">
+                  <div>
+                    <strong>{guardian.name}</strong>
+                    <small>
+                      {guardian.relationship} · {guardian.id} · {guardian.phone}
+                    </small>
+                  </div>
+                  {guardian.primary && <span className="student-primary-tag">Primary contact</span>}
+                </div>
+                <div className="student-consent-grid">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={guardian.academic}
+                      onChange={(event) =>
+                        setGuardians((current) => ({
+                          ...current,
+                          [selectedLearner]: currentGuardians.map((item) =>
+                            item.id === guardian.id
+                              ? { ...item, academic: event.target.checked }
+                              : item,
+                          ),
+                        }))
+                      }
+                    />{' '}
+                    Academic updates
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={guardian.finance}
+                      onChange={(event) =>
+                        setGuardians((current) => ({
+                          ...current,
+                          [selectedLearner]: currentGuardians.map((item) =>
+                            item.id === guardian.id
+                              ? { ...item, finance: event.target.checked }
+                              : item,
+                          ),
+                        }))
+                      }
+                    />{' '}
+                    Finance updates
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={guardian.primary}
+                      onChange={(event) =>
+                        setGuardians((current) => ({
+                          ...current,
+                          [selectedLearner]: currentGuardians.map((item) => ({
+                            ...item,
+                            primary: item.id === guardian.id ? event.target.checked : false,
+                          })),
+                        }))
+                      }
+                    />{' '}
+                    Primary contact
+                  </label>
+                </div>
+              </article>
+            ))}
+          </div>
+          <form className="student-guardian-form" onSubmit={saveGuardian}>
+            <h3>Link another guardian</h3>
+            <div className="workflow-form-grid">
+              <label>
+                Guardian full name
+                <input
+                  required
+                  value={newGuardian.name}
+                  onChange={(event) =>
+                    setNewGuardian((current) => ({ ...current, name: event.target.value }))
+                  }
+                />
+              </label>
+              <label>
+                Relationship
+                <select
+                  value={newGuardian.relationship}
+                  onChange={(event) =>
+                    setNewGuardian((current) => ({ ...current, relationship: event.target.value }))
+                  }
+                >
+                  <option>Mother</option>
+                  <option>Father</option>
+                  <option>Guardian</option>
+                  <option>Grandparent</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label>
+                Contact number
+                <input
+                  required
+                  type="tel"
+                  value={newGuardian.phone}
+                  onChange={(event) =>
+                    setNewGuardian((current) => ({ ...current, phone: event.target.value }))
+                  }
+                  placeholder="+256..."
+                />
+              </label>
+            </div>
+            <div className="student-consent-grid">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={newGuardianAcademic}
+                  onChange={(event) => setNewGuardianAcademic(event.target.checked)}
+                />{' '}
+                Academic updates
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={newGuardianFinance}
+                  onChange={(event) => setNewGuardianFinance(event.target.checked)}
+                />{' '}
+                Finance updates
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={newGuardianPrimary}
+                  onChange={(event) => setNewGuardianPrimary(event.target.checked)}
+                />{' '}
+                Make primary contact
+              </label>
+            </div>
+            <button className="module-button primary" type="submit">
+              Link guardian
+            </button>
+          </form>
+          <p className="student-workflow-hint">
+            Academic and finance communication preferences are independent. Guardian links do not
+            grant unrestricted access to learner records.
+          </p>
+        </>
+      )}
+
+      {tab === 'Enrolment' && (
+        <>
+          <div className="workflow-checklist">
+            <span>✓ Admission date recorded: {learner.admissionDate}</span>
+            <span>✓ Student number generated by the school counter: {learner.id}</span>
+            <span>✓ Guardian links: {currentGuardians.length}</span>
+            <span>
+              {Object.values(currentDocuments).includes('Missing') ||
+              Object.values(currentDocuments).includes('Pending')
+                ? '! Some admission documents still require review'
+                : '✓ Required documents verified'}
+            </span>
+          </div>
+          <div className="student-history-list">
+            <h3>Enrolment history</h3>
+            {currentHistory.map((item) => (
+              <article key={item.id}>
+                <div>
+                  <strong>
+                    {item.year} · {item.className}
+                  </strong>
+                  <small>
+                    {item.startDate} {item.endDate ? 'to ' + item.endDate : 'to present'} ·{' '}
+                    {item.id}
+                  </small>
+                </div>
+                <span className={'student-enrolment-state ' + item.state.toLowerCase()}>
+                  {item.state}
+                </span>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+
+      {tab === 'Class allocation' && (
+        <>
+          <div className="student-history-list">
+            <h3>Previous placements (preserved)</h3>
+            {currentHistory.map((item) => (
+              <article key={item.id}>
+                <div>
+                  <strong>
+                    {item.year} · {item.className}
+                  </strong>
+                  <small>
+                    {item.startDate} {item.endDate ? 'to ' + item.endDate : 'to present'} ·{' '}
+                    {item.id}
+                  </small>
+                </div>
+                <span className={'student-enrolment-state ' + item.state.toLowerCase()}>
+                  {item.state}
+                </span>
+              </article>
+            ))}
+          </div>
+          <div className="workflow-form-grid">
+            <label>
+              Proposed class / stream
+              <select value={allocation} onChange={(event) => setAllocation(event.target.value)}>
+                <option>Senior 4 North</option>
+                <option>Senior 4 East</option>
+                <option>Senior 4 West</option>
+                <option>Senior 3 North</option>
+                <option>Senior 3 East</option>
+                <option>Senior 2 West</option>
               </select>
             </label>
-          ))}
-        </div>
-      ) : (
-        <div className="workflow-checklist">
-          <span>✓ Guardian contact linked to student record</span>
-          <span>✓ Attendance history available: {learner.attendance}</span>
-          <span>✓ Academic summary available: {learner.average}</span>
-          <span>! Changes require registrar review before becoming official</span>
-        </div>
+            <label>
+              Effective date
+              <input
+                type="date"
+                value={effectiveDate}
+                onChange={(event) => setEffectiveDate(event.target.value)}
+              />
+            </label>
+            <label>
+              Reason
+              <input
+                value={allocationReason}
+                onChange={(event) => setAllocationReason(event.target.value)}
+                placeholder="Promotion, transfer or correction"
+              />
+            </label>
+          </div>
+          <div className="workflow-footer">
+            <span>
+              A placement is dated and appended; previous academic-year records are not overwritten.
+            </span>
+            <button className="module-button primary" onClick={saveAllocation}>
+              Propose class allocation
+            </button>
+          </div>
+        </>
       )}
-      <div className="workflow-footer">
-        <span>No official student record is changed in this preview.</span>
-        <button
-          className="module-button primary"
-          onClick={() =>
-            onNotice(
-              tab === 'Class allocation'
-                ? learner.name +
-                    ' proposed for ' +
-                    allocation +
-                    '. Registrar approval is still required.'
-                : tab === 'Progression'
-                  ? learner.name + ': ' + progressionDecision + ' recommendation sent for review.'
-                  : tab === 'Documents'
-                    ? 'Document checklist updated in this preview only.'
-                    : 'Student enrolment checklist reviewed in this preview.',
-            )
-          }
-        >
-          {tab === 'Class allocation'
-            ? 'Submit allocation'
-            : tab === 'Progression'
-              ? 'Submit recommendation'
-              : tab === 'Documents'
-                ? 'Save checklist'
-                : 'Review enrolment'}
-        </button>
+
+      {tab === 'Documents' && (
+        <>
+          <div className="workflow-checklist">
+            {Object.entries(currentDocuments).map(([name, state]) => (
+              <label className="workflow-document-row" key={name}>
+                <span>{name}</span>
+                <select
+                  aria-label={name + ' verification status'}
+                  value={state}
+                  onChange={(event) =>
+                    setDocumentState((current) => ({
+                      ...current,
+                      [selectedLearner]: { ...currentDocuments, [name]: event.target.value },
+                    }))
+                  }
+                >
+                  <option>Verified</option>
+                  <option>Pending</option>
+                  <option>Missing</option>
+                  <option>Rejected</option>
+                </select>
+              </label>
+            ))}
+          </div>
+          <div className="workflow-footer">
+            <span>
+              Document status is a preview only; private file storage and reviewer audit history are
+              not connected.
+            </span>
+            <button
+              className="module-button primary"
+              onClick={() =>
+                onNotice(
+                  'Document checklist saved in this preview session only. No files were uploaded or verified.',
+                )
+              }
+            >
+              Save document checklist
+            </button>
+          </div>
+        </>
+      )}
+
+      {tab === 'Progression' && (
+        <>
+          <div className="workflow-checklist">
+            <span>Current placement: {learner.current}</span>
+            <span>Attendance summary: {learner.attendance}</span>
+            <span>Academic summary: {learner.average}</span>
+            <span>! Final progression requires authorised academic review.</span>
+          </div>
+          <div className="workflow-form-grid">
+            <label>
+              Progression decision
+              <select
+                value={progressionDecision}
+                onChange={(event) => setProgressionDecision(event.target.value)}
+              >
+                <option>Promote</option>
+                <option>Repeat year</option>
+                <option>Hold for review</option>
+                <option>Transfer out</option>
+                <option>Graduate</option>
+              </select>
+            </label>
+            <label>
+              Proposed next class
+              <input value={allocation} onChange={(event) => setAllocation(event.target.value)} />
+            </label>
+            <label>
+              Review reason
+              <input
+                value={reviewReason}
+                onChange={(event) => setReviewReason(event.target.value)}
+                placeholder="Record evidence and reason"
+              />
+            </label>
+          </div>
+          <div className="workflow-footer">
+            <span>
+              Progression is a recommendation, not an automatic change to enrolment or status.
+            </span>
+            <button
+              className="module-button primary"
+              onClick={() =>
+                onNotice(
+                  reviewReason.trim()
+                    ? learner.name +
+                        ': ' +
+                        progressionDecision +
+                        ' recommendation recorded for review.'
+                    : 'Enter a reason before submitting the progression recommendation.',
+                )
+              }
+            >
+              Submit progression recommendation
+            </button>
+          </div>
+        </>
+      )}
+
+      <div className="student-workflow-footer">
+        <span>
+          Preview environment · fictional sample records · changes are not saved to a school
+          database.
+        </span>
       </div>
     </section>
   )
@@ -1693,13 +2643,14 @@ function SpecializedWorkflow({
     Cynthia: '81',
     Daniel: '56',
   })
-  const [markStates, setMarkStates] = useState<Record<string, string>>({
-    Amina: 'Marked',
-    Brian: 'Marked',
-    Cynthia: 'Marked',
-    Daniel: 'Marked',
+  const [markStates, setMarkStates] = useState<Record<string, MarkStatus>>({
+    Amina: 'scored',
+    Brian: 'scored',
+    Cynthia: 'scored',
+    Daniel: 'scored',
   })
   const [maximumMark, setMaximumMark] = useState('100')
+  const csvInputRef = useRef<HTMLInputElement>(null)
   const [assessmentType, setAssessmentType] = useState('End of term examination')
   const [decision, setDecision] = useState('Approve publication')
   const [reason, setReason] = useState('')
@@ -1711,25 +2662,31 @@ function SpecializedWorkflow({
     { name: 'Cynthia Ayaa', id: 'REN-2374', key: 'Cynthia', className: 'S.4 North' },
     { name: 'Daniel Mugisha', id: 'REN-2369', key: 'Daniel', className: 'S.4 North' },
   ]
-  const numericMarks = learnerRows
-    .filter((learner) => markStates[learner.key] === 'Marked' && marks[learner.key] !== '')
-    .map((learner) => Number(marks[learner.key]))
-  const average = numericMarks.length
-    ? numericMarks.reduce((sum, value) => sum + value, 0) / numericMarks.length
-    : 0
-  const invalidMarks = learnerRows.filter(
-    (learner) =>
-      markStates[learner.key] === 'Marked' &&
-      marks[learner.key] !== '' &&
-      (!Number.isFinite(Number(marks[learner.key])) ||
-        Number(marks[learner.key]) < 0 ||
-        Number(marks[learner.key]) > Number(maximumMark)),
+  const assessmentDefinition: AssessmentDefinition = {
+    maxScore: Number(maximumMark),
+    allowDecimalMarks: false,
+    moderationRequired: true,
+  }
+  const rosterStudentIds = learnerRows.map((learner) => learner.id)
+  const markEntries: MarkEntry[] = learnerRows.map((learner) => {
+    const status = markStates[learner.key] ?? 'missing'
+    const value = marks[learner.key] ?? ''
+    if (status !== 'scored') return { studentId: learner.id, status }
+    if (value.trim() === '') return { studentId: learner.id, status: 'missing' }
+    return { studentId: learner.id, status: 'scored', score: Number(value) }
+  })
+  const markIssues = validateMarkEntries(assessmentDefinition, rosterStudentIds, markEntries)
+  const markSummary = summarizeMarkEntries(assessmentDefinition, markEntries)
+  const canSubmitMarks = canSubmitAssessment(assessmentDefinition, rosterStudentIds, markEntries)
+  const invalidMarkIssues = markIssues.filter((issue) =>
+    ['invalid_max_score', 'invalid_score', 'score_out_of_range', 'decimal_not_allowed'].includes(
+      issue.code,
+    ),
   )
-  const missingMarks = learnerRows.filter(
-    (learner) =>
-      markStates[learner.key] === 'Missing' ||
-      (markStates[learner.key] === 'Marked' && marks[learner.key] === ''),
+  const missingMarkIssues = markIssues.filter((issue) =>
+    ['missing_mark', 'missing_student'].includes(issue.code),
   )
+  const issueStudentIds = new Set(markIssues.map((issue) => issue.studentId).filter(Boolean))
 
   if (domain === 'attendance' && (tab === 'Daily register' || tab === 'Lesson attendance')) {
     const present = Object.values(attendance).filter((value) => value === 'Present').length
@@ -1840,21 +2797,130 @@ function SpecializedWorkflow({
             <span className="assessment-save-state">
               <i /> Draft changes
             </span>
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              aria-label="Import marks CSV"
+              hidden
+              onChange={async (event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (!file) return
+                if (file.size > 1024 * 1024) {
+                  onNotice('CSV import failed: the file must be 1 MB or smaller.')
+                  return
+                }
+
+                try {
+                  const lines = (await file.text())
+                    .replace(/^\uFEFF/, '')
+                    .trim()
+                    .split(/\r?\n/)
+                  const header = lines
+                    .shift()
+                    ?.split(',')
+                    .map((value) => value.trim().toLowerCase())
+                  if (
+                    !header ||
+                    !header.includes('student_id') ||
+                    !header.includes('score') ||
+                    !header.includes('status')
+                  ) {
+                    onNotice(
+                      'CSV import failed: use the template columns student_id, score, status.',
+                    )
+                    return
+                  }
+
+                  const idIndex = header.indexOf('student_id')
+                  const scoreIndex = header.indexOf('score')
+                  const statusIndex = header.indexOf('status')
+                  const nextMarks = { ...marks }
+                  const nextStates = { ...markStates }
+                  const seen = new Set<string>()
+                  const learnerById = new Map(
+                    learnerRows.map((learner) => [learner.id, learner] as const),
+                  )
+                  let imported = 0
+
+                  for (const [lineIndex, line] of lines.entries()) {
+                    if (!line.trim()) continue
+                    const cells = line.split(',').map((value) => value.trim())
+                    const studentId = cells[idIndex] ?? ''
+                    const learner = learnerById.get(studentId)
+                    if (!learner) {
+                      onNotice(
+                        'CSV import failed on row ' +
+                          (lineIndex + 2) +
+                          ': unknown student ID ' +
+                          studentId +
+                          '.',
+                      )
+                      return
+                    }
+                    if (seen.has(studentId)) {
+                      onNotice('CSV import failed: duplicate student ID ' + studentId + '.')
+                      return
+                    }
+                    seen.add(studentId)
+
+                    const rawScore = cells[scoreIndex] ?? ''
+                    const rawStatus = (cells[statusIndex] ?? '').toLowerCase()
+                    const status = rawStatus || (rawScore ? 'scored' : 'missing')
+                    if (!['scored', 'absent', 'exempt', 'missing'].includes(status)) {
+                      onNotice(
+                        'CSV import failed on row ' + (lineIndex + 2) + ': unsupported status.',
+                      )
+                      return
+                    }
+                    if (status === 'scored' && (!rawScore || !Number.isFinite(Number(rawScore)))) {
+                      onNotice(
+                        'CSV import failed on row ' +
+                          (lineIndex + 2) +
+                          ': scored entries need a numeric mark.',
+                      )
+                      return
+                    }
+
+                    nextStates[learner.key] = status as MarkStatus
+                    nextMarks[learner.key] = status === 'scored' ? rawScore : ''
+                    imported += 1
+                  }
+
+                  setMarks(nextMarks)
+                  setMarkStates(nextStates)
+                  onNotice(
+                    imported +
+                      ' learner mark row(s) imported into this unsaved draft. Review validation before submission.',
+                  )
+                } catch {
+                  onNotice(
+                    'CSV import failed. Check that the file is a readable CSV and try again.',
+                  )
+                }
+              }}
+            />
             <button
               className="module-button secondary"
-              onClick={() =>
-                onNotice(
-                  'CSV import is planned for the next marks-entry milestone. No file was imported.',
-                )
-              }
+              onClick={() => csvInputRef.current?.click()}
             >
               Import CSV
             </button>
             <button
               className="module-button secondary"
-              onClick={() =>
-                onNotice('A demo marks template would be exported here. No file was generated.')
-              }
+              onClick={() => {
+                const csv = [
+                  'student_id,score,status',
+                  ...learnerRows.map((learner) => learner.id + ',,missing'),
+                ].join('\n')
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+                const link = document.createElement('a')
+                link.href = url
+                link.download = 'rendo-marks-template.csv'
+                link.click()
+                URL.revokeObjectURL(url)
+              }}
             >
               Download template
             </button>
@@ -1874,18 +2940,22 @@ function SpecializedWorkflow({
             <tbody>
               {learnerRows.map((learner, index) => {
                 const value = marks[learner.key] ?? ''
-                const state = markStates[learner.key] ?? 'Marked'
+                const state = markStates[learner.key] ?? 'scored'
                 const score = Number(value)
+                const percentage =
+                  Number.isFinite(score) && Number(maximumMark) > 0
+                    ? (score / Number(maximumMark)) * 100
+                    : -1
                 const grade =
-                  state !== 'Marked' || value === ''
+                  state !== 'scored' || value === '' || percentage < 0 || percentage > 100
                     ? '—'
-                    : score >= 80
+                    : percentage >= 80
                       ? 'A'
-                      : score >= 70
+                      : percentage >= 70
                         ? 'B'
-                        : score >= 60
+                        : percentage >= 60
                           ? 'C'
-                          : score >= 50
+                          : percentage >= 50
                             ? 'D'
                             : 'E'
                 return (
@@ -1901,16 +2971,29 @@ function SpecializedWorkflow({
                       <input
                         className="assessment-mark-input"
                         aria-label={'Mark for ' + learner.name}
+                        data-mark-input="true"
+                        aria-invalid={issueStudentIds.has(learner.id)}
                         type="number"
                         min="0"
                         max={maximumMark}
-                        step="0.5"
-                        value={state === 'Marked' ? value : ''}
-                        disabled={state !== 'Marked'}
+                        step="1"
+                        value={state === 'scored' ? value : ''}
+                        disabled={state !== 'scored'}
                         placeholder="—"
                         onChange={(event) =>
                           setMarks((current) => ({ ...current, [learner.key]: event.target.value }))
                         }
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter') return
+                          event.preventDefault()
+                          const inputs = Array.from(
+                            document.querySelectorAll<HTMLInputElement>(
+                              '[data-mark-input="true"]:not(:disabled)',
+                            ),
+                          )
+                          const currentIndex = inputs.indexOf(event.currentTarget)
+                          inputs[currentIndex + 1]?.focus()
+                        }}
                       />
                     </td>
                     <td>
@@ -1921,14 +3004,14 @@ function SpecializedWorkflow({
                         onChange={(event) =>
                           setMarkStates((current) => ({
                             ...current,
-                            [learner.key]: event.target.value,
+                            [learner.key]: event.target.value as MarkStatus,
                           }))
                         }
                       >
-                        <option>Marked</option>
-                        <option>Absent</option>
-                        <option>Exempt</option>
-                        <option>Missing</option>
+                        <option value="scored">Marked</option>
+                        <option value="absent">Absent</option>
+                        <option value="exempt">Exempt</option>
+                        <option value="missing">Missing</option>
                       </select>
                     </td>
                     <td>
@@ -1944,41 +3027,39 @@ function SpecializedWorkflow({
           <div>
             <span>Class average</span>
             <strong>
-              {average.toFixed(1)} / {maximumMark || '—'}
+              {markSummary.averageScore === null ? '—' : markSummary.averageScore.toFixed(1)} /{' '}
+              {maximumMark || '—'}
             </strong>
           </div>
           <div>
             <span>Marks entered</span>
             <strong>
-              {numericMarks.length} / {learnerRows.length}
+              {markSummary.scored} / {learnerRows.length}
             </strong>
           </div>
           <div>
             <span>Missing entries</span>
-            <strong className={missingMarks.length ? 'has-warning' : ''}>
-              {missingMarks.length}
+            <strong className={missingMarkIssues.length ? 'has-warning' : ''}>
+              {missingMarkIssues.length}
             </strong>
           </div>
           <div>
             <span>Validation errors</span>
-            <strong className={invalidMarks.length ? 'has-warning' : ''}>
-              {invalidMarks.length}
+            <strong className={invalidMarkIssues.length ? 'has-warning' : ''}>
+              {invalidMarkIssues.length}
             </strong>
           </div>
         </div>
-        {(invalidMarks.length > 0 || missingMarks.length > 0) && (
+        {markIssues.length > 0 && (
           <div className="assessment-validation" role="status">
             <strong>Before you submit</strong>
-            {invalidMarks.length > 0 && (
-              <span>
-                {invalidMarks.map((learner) => learner.name).join(', ')} has a mark outside the
-                allowed range.
-              </span>
+            {invalidMarkIssues.length > 0 && (
+              <span>{invalidMarkIssues.map((issue) => issue.message).join(' ')}</span>
             )}
-            {missingMarks.length > 0 && (
+            {missingMarkIssues.length > 0 && (
               <span>
-                {missingMarks.length} learner(s) still have a missing mark. Mark them as Absent or
-                Exempt where appropriate, or resolve the missing entry.
+                {missingMarkIssues.length} learner entry issue(s) remain. Record a valid mark, or
+                explicitly select Absent or Exempt where appropriate.
               </span>
             )}
           </div>
@@ -1990,12 +3071,7 @@ function SpecializedWorkflow({
           </span>
           <button
             className="module-button primary"
-            disabled={
-              invalidMarks.length > 0 ||
-              missingMarks.length > 0 ||
-              !maximumMark ||
-              Number(maximumMark) <= 0
-            }
+            disabled={!canSubmitMarks}
             onClick={() =>
               onNotice(
                 'Demo marks submitted to the review queue. This preview does not save official school results.',
@@ -2267,7 +3343,9 @@ function SpecializedWorkflow({
   }
   if (
     domain === 'students' &&
-    ['Enrolment', 'Class allocation', 'Documents', 'Progression'].includes(tab)
+    ['Profiles', 'Enrolment', 'Guardians', 'Class allocation', 'Documents', 'Progression'].includes(
+      tab,
+    )
   )
     return <StudentRecordWorkflow tab={tab} onNotice={onNotice} />
   if (domain === 'academics' && (tab === 'Timetable' || tab === 'Curriculum'))
@@ -2441,7 +3519,35 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
       (tab.toLowerCase().includes('report') && item.id.startsWith('RPT-')) ||
       (tab.toLowerCase().includes('directory') && item.id.startsWith('STF-')) ||
       (tab.toLowerCase().includes('children') && item.id.startsWith('REN-')) ||
-      (tab.toLowerCase().includes('assignment') && item.id.startsWith('ASN-'))
+      (tab.toLowerCase().includes('assignment') &&
+        (item.id.startsWith('ASN-') || item.id.startsWith('ATY-'))) ||
+      (domain === 'assignments' &&
+        tab.toLowerCase().includes('submission') &&
+        item.id.startsWith('ASN-')) ||
+      (domain === 'activities' &&
+        tab.toLowerCase().includes('participation') &&
+        item.id.startsWith('ACT-')) ||
+      (domain === 'activities' &&
+        tab.toLowerCase().includes('type') &&
+        item.id.startsWith('ATY-')) ||
+      (domain === 'activities' &&
+        tab.toLowerCase().includes('calendar') &&
+        item.id.startsWith('ACT-')) ||
+      (domain === 'classrooms' &&
+        tab.toLowerCase().includes('facilit') &&
+        item.id.startsWith('FAC-')) ||
+      (domain === 'classrooms' &&
+        tab.toLowerCase().includes('asset') &&
+        item.id.startsWith('AST-')) ||
+      (domain === 'classrooms' &&
+        tab.toLowerCase().includes('utilisation') &&
+        item.id.startsWith('ROOM-')) ||
+      (domain === 'guardians' &&
+        tab.toLowerCase().includes('relationship') &&
+        item.id.startsWith('REL-')) ||
+      (domain === 'guardians' &&
+        tab.toLowerCase().includes('contact') &&
+        item.id.startsWith('GUA-'))
     return matchesQuery && matchesStatus && matchesTab
   })
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -2548,7 +3654,7 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
             </div>
             <SpecializedWorkflow domain={domain} tab={tab} onNotice={setNotice} />
             <div className="module-toolbar">
-              <label className="module-search">
+              <label className="module-search" aria-label={'Search ' + config.title}>
                 <span aria-hidden="true">⌕</span>
                 <input
                   value={query}
@@ -2579,22 +3685,20 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
               <span className="module-result-count">{filtered.length} records</span>
             </div>
             <div className="module-table-wrap">
-              <table className="module-table">
+              <table className="module-table" aria-label={config.title + ' records'}>
                 <thead>
                   <tr>
                     {config.columns.map(([label]) => (
-                      <th key={label}>{label}</th>
+                      <th key={label} scope="col">
+                        {label}
+                      </th>
                     ))}
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((item) => (
-                    <tr
-                      className={selected?.id === item.id ? 'selected' : ''}
-                      key={item.id}
-                      onClick={() => setSelected(item)}
-                    >
+                    <tr className={selected?.id === item.id ? 'selected' : ''} key={item.id}>
                       <td>
                         <strong>{item.title}</strong>
                         <small>{item.meta}</small>
@@ -2610,10 +3714,8 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
                       <td>
                         <button
                           className="module-row-action"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            setSelected(item)
-                          }}
+                          aria-label={'View details for ' + item.title}
+                          onClick={() => setSelected(item)}
                         >
                           View details
                         </button>
@@ -2791,11 +3893,17 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
             if (event.target === event.currentTarget) setShowForm(false)
           }}
         >
-          <form className="module-form-modal" onSubmit={submitDemoForm}>
+          <form
+            className="module-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="module-form-title"
+            onSubmit={submitDemoForm}
+          >
             <div className="module-form-head">
               <div>
                 <span className="module-eyebrow">NEW {config.singular.toUpperCase()}</span>
-                <h2>Create {config.singular}</h2>
+                <h2 id="module-form-title">Create {config.singular}</h2>
                 <p>Enter the details below to preview the form.</p>
               </div>
               <button type="button" onClick={() => setShowForm(false)} aria-label="Close form">
@@ -2803,19 +3911,63 @@ export function ModuleWorkspace({ role, view }: { role: RoleId; view: string }) 
               </button>
             </div>
             <div className="module-form-grid">
-              {config.formFields.map((field) => (
-                <label key={field}>
-                  {field}
-                  <input
-                    required
-                    value={formValues[field] ?? ''}
-                    onChange={(event) =>
-                      setFormValues((values) => ({ ...values, [field]: event.target.value }))
-                    }
-                    placeholder={'Enter ' + field.toLowerCase()}
-                  />
-                </label>
-              ))}
+              {config.formFields.map((field) => {
+                const optional = field.toLowerCase().includes('(optional)')
+                const normalized = field.toLowerCase()
+                const value = formValues[field] ?? ''
+                const update = (nextValue: string) =>
+                  setFormValues((values) => ({ ...values, [field]: nextValue }))
+                const choices =
+                  normalized === 'sex'
+                    ? ['Female', 'Male', 'Not recorded']
+                    : normalized.includes('relationship')
+                      ? ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other']
+                      : normalized.includes('class') || normalized.includes('stream')
+                        ? [
+                            'Senior 1 North',
+                            'Senior 1 East',
+                            'Senior 2 North',
+                            'Senior 2 East',
+                            'Senior 3 North',
+                            'Senior 3 East',
+                            'Senior 4 North',
+                            'Senior 4 East',
+                            'Senior 5 North',
+                            'Senior 6 Arts',
+                          ]
+                        : null
+                return (
+                  <label key={field}>
+                    {field}
+                    {choices ? (
+                      <select
+                        required={!optional}
+                        value={value}
+                        onChange={(event) => update(event.target.value)}
+                      >
+                        <option value="">Select {field.toLowerCase()}</option>
+                        {choices.map((choice) => (
+                          <option key={choice}>{choice}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        required={!optional}
+                        type={
+                          normalized.includes('date')
+                            ? 'date'
+                            : normalized.includes('phone')
+                              ? 'tel'
+                              : 'text'
+                        }
+                        value={value}
+                        onChange={(event) => update(event.target.value)}
+                        placeholder={'Enter ' + field.toLowerCase()}
+                      />
+                    )}
+                  </label>
+                )
+              })}
             </div>
             <div className="module-form-footer">
               <span>Demo only · Nothing is sent to a server</span>

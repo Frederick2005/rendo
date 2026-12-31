@@ -169,11 +169,15 @@
   white-space: nowrap;
 }
 .module-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .module-table {
   border-collapse: collapse;
   width: 100%;
+  min-width: 680px;
   white-space: nowrap;
 }
 .module-table th {
@@ -246,12 +250,24 @@
   color: #cf6c70;
 }
 .module-row-action {
+  min-height: 40px;
+  padding: 8px 10px;
   border: 0;
-  background: none;
+  border-radius: 7px;
+  background: #f4f6ff;
   color: #536bd5;
   font-size: 10px;
   font-weight: 700;
   cursor: pointer;
+}
+.module-row-action:hover {
+  background: #e9edff;
+}
+.module-workspace button:focus-visible,
+.module-workspace input:focus-visible,
+.module-workspace select:focus-visible {
+  outline: 2px solid #536bd5;
+  outline-offset: 2px;
 }
 .module-empty {
   display: grid;
@@ -1072,6 +1088,190 @@
     grid-template-columns: 1fr 1fr;
   }
   .assessment-toolbar-actions {
+    width: 100%;
+  }
+}
+
+/* Student lifecycle preview */
+.student-lifecycle-workflow {
+  display: grid;
+  gap: 16px;
+}
+.student-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.student-profile-grid article {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e8edf4;
+  border-radius: 9px;
+  background: #fafbfd;
+}
+.student-profile-grid article span {
+  color: #8994a7;
+  font-size: 10px;
+}
+.student-profile-grid article strong {
+  color: #34415b;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.student-guardian-list,
+.student-history-list {
+  display: grid;
+  gap: 10px;
+}
+.student-guardian-list article,
+.student-history-list article {
+  padding: 14px;
+  border: 1px solid #e8edf4;
+  border-radius: 9px;
+  background: #fff;
+}
+.student-guardian-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.student-guardian-heading > div,
+.student-history-list article > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.student-guardian-heading strong,
+.student-history-list article strong {
+  color: #34415b;
+  font-size: 12px;
+}
+.student-guardian-heading small,
+.student-history-list article small {
+  color: #8994a7;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.student-primary-tag,
+.student-enrolment-state {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 20px;
+  background: #edf1ff;
+  color: #566bca;
+  font-size: 9px;
+  font-weight: 750;
+}
+.student-consent-grid {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.student-consent-grid label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #65728a;
+  font-size: 10px;
+}
+.student-consent-grid input {
+  accent-color: #536bd5;
+}
+.student-guardian-form {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #fafbfd;
+}
+.student-guardian-form h3,
+.student-history-list h3 {
+  margin: 0;
+  color: #34415b;
+  font-size: 13px;
+}
+.student-guardian-form .module-button {
+  justify-self: start;
+}
+.student-history-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.student-enrolment-state.current {
+  background: #e7f6ef;
+  color: #278b6c;
+}
+.student-enrolment-state.completed {
+  background: #f0f2f6;
+  color: #68758b;
+}
+.student-enrolment-state.proposed {
+  background: #fff3e4;
+  color: #a87534;
+}
+.student-workflow-hint,
+.student-workflow-footer {
+  margin: 0;
+  color: #8994a7;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.student-workflow-footer {
+  padding-top: 12px;
+  border-top: 1px solid #edf0f5;
+}
+@media (max-width: 760px) {
+  .student-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .student-profile-grid {
+    gap: 7px;
+  }
+  .student-profile-grid article {
+    padding: 10px;
+  }
+  .student-profile-grid article strong {
+    font-size: 12px;
+  }
+  .student-guardian-heading {
+    flex-direction: column;
+  }
+  .student-consent-grid {
+    gap: 10px;
+  }
+  .student-history-list article {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.student-status-transition {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #fafbfd;
+}
+.student-status-transition h3 {
+  margin: 0;
+  color: #34415b;
+  font-size: 13px;
+}
+.student-status-transition .module-button {
+  justify-self: start;
+}
+@media (max-width: 480px) {
+  .student-status-transition .module-button {
     width: 100%;
   }
 }

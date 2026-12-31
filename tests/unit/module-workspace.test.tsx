@@ -49,6 +49,10 @@ describe('Rendo module workspaces', () => {
     expect(html).toContain('ASSESSMENT WORKSPACE')
     expect(html).toContain('Senior 4 Mathematics')
     expect(html).toContain('Submit for review')
+    expect(html).toContain('Import CSV')
+    expect(html).toContain('Download template')
+    expect(html).toContain('data-mark-input="true"')
+    expect(html).toContain('value="scored"')
   })
 
   it('renders payment reconciliation and verification controls', () => {
