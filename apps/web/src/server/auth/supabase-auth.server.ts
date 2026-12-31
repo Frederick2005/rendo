@@ -237,6 +237,7 @@ export async function refreshAuthSession(
     body: JSON.stringify({ refresh_token: refreshToken }),
   })
   const data = await readResponse(response)
+  if (response.status >= 500) throw new Error('Supabase Auth refresh is temporarily unavailable')
   if (!response.ok) return null
   try {
     return parseTokenResponse(data)
@@ -254,6 +255,7 @@ export async function getAuthUser(
     headers: authHeaders(accessToken),
   })
   const data = await readResponse(response)
+  if (response.status >= 500) throw new Error('Supabase Auth is temporarily unavailable')
   if (!response.ok) return null
   try {
     return parseUser(data)
