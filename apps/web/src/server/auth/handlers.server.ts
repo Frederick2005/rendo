@@ -150,6 +150,10 @@ export async function handleAuthAction(request: Request) {
       ? { 'Set-Cookie': loaded.cookieHeader }
       : undefined
 
+    if (context.session.purpose === 'password_recovery' && action !== 'update-password') {
+      return json({ error: 'Complete password recovery before using account features' }, 403, refreshHeaders)
+    }
+
     if (action === 'update-password') {
       if (context.session.purpose !== 'password_recovery') {
         return json({ error: 'A verified password-recovery session is required' }, 403, refreshHeaders)
