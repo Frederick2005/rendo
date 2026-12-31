@@ -123,7 +123,7 @@ export async function handleAuthAction(request: Request) {
       return json(
         { authenticated: true, recovery: true, user: sessionSummary(verified) },
         200,
-        { 'Set-Cookie': authSessionCookie(verified.session, request) },
+        { 'Set-Cookie': authSessionCookie({ ...verified.session, purpose: 'password_recovery' }, request) },
       )
     }
 
@@ -153,8 +153,15 @@ export async function handleAuthAction(request: Request) {
       : undefined
 
     if (action === 'update-password') {
+      if (context.session.purpose !== 'password_recovery') {
+        return json({ error: 'A verified password-recovery session is required' }, 403, refreshHeaders)
+      }
       await updatePassword(context.session.accessToken, body.newPassword)
-      return json({ success: true }, 200, refreshHeaders)
+      return json(
+        { success: true },
+        200,
+        { 'Set-Cookie': authSessionCookie({ ...context.session, purpose: undefined }, request) },
+      )
     }
 
     if (action === 'mfa-enroll') {
