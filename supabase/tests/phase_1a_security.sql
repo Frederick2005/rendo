@@ -199,7 +199,7 @@ BEGIN
 
   v_failed := false;
   BEGIN
-    PERFORM id FROM public.platform_admins LIMIT 1;
+    PERFORM auth_user_id FROM public.platform_admins LIMIT 1;
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct platform-admin read unexpectedly succeeded'; END IF;
