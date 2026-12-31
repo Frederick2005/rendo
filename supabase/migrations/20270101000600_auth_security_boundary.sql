@@ -22,7 +22,7 @@ $roles$;
 GRANT rendo_runtime TO rendo_server_login;
 GRANT USAGE, CREATE ON SCHEMA app_private TO rendo_function_owner;
 GRANT USAGE ON SCHEMA public, app_private, auth TO rendo_runtime, rendo_function_owner;
-GRANT USAGE ON SCHEMA public, app_private TO rendo_auth_trigger_owner;
+GRANT USAGE ON SCHEMA public, app_private TO rendo_auth_trigger_owner;\nGRANT CREATE ON SCHEMA app_private TO rendo_auth_trigger_owner;
 GRANT USAGE ON SCHEMA app_private TO authenticated, supabase_auth_admin;
 
 -- Auth identity is canonical. The profile trigger inserts only auth_user_id.
@@ -390,7 +390,7 @@ BEGIN
   IF NOT app_private.is_platform_admin() OR NOT app_private.requires_aal2() THEN
     RAISE EXCEPTION 'platform administrator AAL2 session required' USING ERRCODE = '42501';
   END IF;
-  PERFORM app_private.assert_actor_permission_and_mfa(NULL, 'platform.schools.approve', true);
+  DECLARE v_factor_count smallint; v_verified_at timestamptz;\n  BEGIN\n    SELECT verified_totp_factor_count, verified_at INTO v_factor_count, v_verified_at\n    FROM public.user_mfa_security_state WHERE user_id = app_private.current_rendo_user_id();\n    IF COALESCE(v_factor_count, 0) < 2 OR v_verified_at IS NULL OR v_verified_at < now() - interval '24 hours' THEN\n      RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';\n    END IF;\n  END;
 
   SELECT * INTO v_request
   FROM public.school_creation_requests
@@ -399,7 +399,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'request unavailable'; END IF;
 
   INSERT INTO public.schools (slug, name, country_code, status)
-  VALUES (v_request.proposed_slug, v_request.proposed_name, 'UG', 'active')
+  VALUES (v_request.proposed_slug, v_request.proposed_name, v_request.country_code, 'active')
   RETURNING id INTO v_school_id;
 
   INSERT INTO public.school_settings (school_id, settings)
@@ -749,7 +749,7 @@ $rls$;
 
 -- Private function-owner policies. The role cannot log in or bypass RLS; every
 -- exposed command still performs explicit actor, permission, scope and MFA checks.
-CREATE POLICY users_function_owner ON public.users
+CREATE POLICY auth_trigger_profile_insert ON public.users\n  FOR INSERT TO rendo_auth_trigger_owner WITH CHECK (auth_user_id IS NOT NULL);\n\nCREATE POLICY users_function_owner ON public.users
   FOR ALL TO rendo_function_owner
   USING (auth_user_id = auth.uid())
   WITH CHECK (auth_user_id = auth.uid());
@@ -841,7 +841,7 @@ CREATE POLICY module_catalog_authenticated_read ON public.module_catalog
   FOR SELECT TO authenticated USING (true);
 CREATE POLICY users_authenticated_self_read ON public.users
   FOR SELECT TO authenticated USING (auth_user_id = auth.uid());
-CREATE POLICY schools_authenticated_member_read ON public.schools
+CREATE POLICY roles_invitation_lookup ON public.roles\n  FOR SELECT TO rendo_function_owner\n  USING (EXISTS (SELECT 1 FROM public.school_invitations AS si WHERE si.role_id = roles.id AND si.status = 'pending'));\nCREATE POLICY schools_authenticated_member_read ON public.schools
   FOR SELECT TO authenticated USING (app_private.is_active_member(id));
 CREATE POLICY memberships_authenticated_self_read ON public.school_memberships
   FOR SELECT TO authenticated USING (user_id = app_private.current_rendo_user_id());
