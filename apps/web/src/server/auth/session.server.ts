@@ -74,7 +74,7 @@ export function unsealAuthSession(value: string): StoredAuthSession | null {
       refreshToken: parsed.refreshToken,
       expiresAt: parsed.expiresAt,
       tokenType: 'bearer',
-      ...(parsed.purpose === 'password_recovery' ? { purpose: 'password_recovery' as const } : {}),
+      ...('purpose' in parsed && parsed.purpose === 'password_recovery' ? { purpose: 'password_recovery' as const } : {}),
     }
   } catch {
     return null
