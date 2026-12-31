@@ -320,6 +320,124 @@ Legend: **A** allow; **L** limited to assigned classes/records or preparation; *
 - **Audit/outbox/idempotency:** audit and event history are append-only; no direct client update/delete. Outbox processing and idempotency maintenance are server-only. Client reads are limited to safe operation status.
 - **Storage:** bucket object access is separately checked against school, row permission and object metadata; Storage policies are not a substitute for server checks.
 
+## 6A. Complete table-by-table permissions for every first-release table
+
+Role codes: PA platform administrator; O school owner; H headteacher; R registrar; T assigned teacher; B bursar; A accountant; SA staff administrator; M specifically appointed medical/safeguarding officer. “Server” means a named private command function or Auth-managed operation, never direct browser DML. “—” means denied. These are maximum logical permissions; active membership, class/record scope, module, subscription, MFA and support-grant checks still apply. All table INSERT/UPDATE/DELETE privileges are revoked from authenticated; this matrix describes which role may request the corresponding command. Physical DELETE is denied for official/history/financial rows; use archive, revoke, withdrawal, reversal or retention workflows.
+
+| Table(s) | SELECT (role/scope) | INSERT command | UPDATE command | DELETE |
+|---|---|---|---|---|
+| auth.users | Supabase Auth only; self profile through Auth API | Supabase Auth only | Supabase Auth only | Supabase Auth controlled closure only |
+| public.users | Self; safe school directory fields for O/H/SA | Auth trigger only | Self safe profile; O/SA contact administration | —; controlled anonymisation only |
+| user_auth_identities | Self-safe metadata; server only for lookup | Auth verification operation | Auth verification operation | — |
+| schools | O/H/R/T/B/A/SA active members; PA only under active support grant | PA approves school_creation_requests | O safe settings only; platform lifecycle command | — |
+| school_creation_requests | Requester and PA | Verified requester | PA review command | — |
+| school_memberships | Own row; O; H limited staff directory; R/SA limited administration | Invitation acceptance / owner onboarding command | O membership status command | —; revoke instead |
+| roles | O; H read-only; PA platform catalogue only | O custom-role command within guardrails | O custom-role command | — for built-in/assigned roles; archive custom roles |
+| permission_catalog | Safe catalogue through server read function; PA | Migration/platform catalogue only | Migration/platform catalogue only | — |
+| role_permissions | O; H read-only | O role delegation command | O role delegation command | O revoke custom grants through command |
+| membership_roles | O; own effective roles; H limited | O role assignment command | O role assignment command | O revoke command; last owner protected |
+| module_catalog | Safe catalogue through server read function; PA | Migration/platform catalogue only | Migration/platform catalogue only | — |
+| school_modules | O; H read-only | O request / PA entitlement command | O within plan; PA platform entitlement command | —; disable instead |
+| school_settings | O/H/R/B/SA scoped settings; T safe operational settings only | O settings command | O settings command; H limited academic settings | — |
+| audit_events | O; H school operations; R/T own actions; B/A finance scope; SA staff scope; PA only under grant | Audited command functions only | — | — |
+| outbox_events | Server consumers only; safe event status for O if exposed | Source command only | Server delivery-state command only | — |
+| processed_events | Server only | Server consumer only | — | — |
+| idempotency_records | Server only; user sees own safe operation status | Server command only | Server command only | Retention job only under policy |
+| school_invitations | O; H/SA limited invitations; invitee sees own token status only | O/authorised SA invite command | O revoke/resend command | —; expire/revoke |
+| platform_administrators | PA self; platform owner/dual-control reviewer | Bootstrap/platform-owner command | Platform-owner command with AAL2 | —; revoke status instead |
+| support_access_grants | PA grant participant; school O/approver | PA requests; O/authorised school admin approves | —; immutable grant | — |
+| support_access_events | O/H audit scope; PA platform audit | Support system command | — | — |
+| subscription_plans | PA; school O sees safe assigned plan via view | PA | PA | —; retire plan |
+| school_subscriptions | O/B/A safe billing status; PA | PA/system command | PA/system command after verified settlement | — |
+| subscription_events | O/B/A school subscription history; PA | System command only | — | — |
+| school_export_requests | School O/requester; PA | O/delegated requester | PA decision workflow only | — |
+| school_export_decisions | O/requester and PA | PA decision command | — | — |
+| school_export_artifacts | PA; named school O only after release | Export worker after approval | Expiry/revocation command only | Retention worker after expiry/legal hold |
+| academic_years | O/H/R; T assigned academic scope; B/A read-only | O/H/R command | O/H/R command while open | —; close/archive |
+| academic_terms | O/H/R; T assigned academic scope; B/A read-only | O/H/R command | O/H/R command while open | —; close/archive |
+| class_levels | O/H/R; T assigned classes | O/H/R command | O/H/R command | — after references; archive |
+| classes | O/H/R; T assigned classes; B/A safe billing class data | O/H/R command | O/H/R command | — after references; archive |
+| streams | O/H/R; T assigned classes; B/A safe billing class data | O/H/R command | O/H/R command | — after references; archive |
+| subjects | O/H/R; T assigned subjects | O/H/R command | O/H/R command | — after references; archive |
+| class_subjects | O/H/R; assigned T | O/H/R command | O/H/R command | — after references; archive |
+| student_id_settings | O/R safe settings; counter server-only | Server allocation only | O settings command | — |
+| student_id_counters | Server only | Server allocation only | Atomic counter function only | — |
+| students | O/H/R; T assigned roster; B/A billing-only view; SA — | O/R registration command | O/R profile command; H limited status | —; withdrawal/anonymisation workflow |
+| student_identity_details | O/R with identity permission; other roles — | O/R identity command | O/R identity correction with evidence | —; lawful retention workflow |
+| student_medical_records | M only; O/H only if separately granted; others — | M restricted command | M restricted command with audit | — |
+| student_safeguarding_records | Designated safeguarding officer only; others — | Designated officer command | Designated officer command with audit | — |
+| guardians | O/H/R; T assigned contact-only view; B/A payer-contact-only view | O/R guardian command | O/R guardian command; T correction request only | —; unlink/anonymise |
+| student_guardians | O/H/R; T assigned contact view; B/A payer view | O/R link command | O/R preference/link command | O/R unlink command with history |
+| student_status_events | O/H/R; T assigned safe status | Lifecycle command only | — | — |
+| student_enrolments | O/H/R; T assigned roster; B/A class billing view | O/R enrol command | O/R placement command with history | — |
+| student_enrolment_events | O/H/R; assigned teacher safe summary | Enrolment command only | — | — |
+| student_enrolment_placement_events | O/H/R; assigned teacher safe summary | Enrolment command only | — | — |
+| admission_cycles | O/H/R | O/H/R command | O/H/R command | — after applications; archive |
+| admission_applications | O/H/R | R/O/H staff intake command | R/O/H review command | —; withdraw/anonymise |
+| admission_application_guardians | O/H/R | R/O/H command | R/O/H command | —; unlink with event |
+| admission_documents | O/H/R authorised reviewers | R/O/H staff-upload command only | R/O/H metadata/review command | —; retention workflow |
+| admission_reviews | O/H/R | R/H/O review command | R/H/O state transition command | — |
+| admission_offers | O/H/R | R/H/O offer command | R/H/O response/expiry command | — |
+| admission_waitlist_entries | O/H/R | R/H/O waitlist command | R/H/O ordering/status command | — |
+| admission_events | O/H/R | Admissions command only | — | — |
+| student_card_templates | O/R | O/R template command | O/R template command | —; retire version |
+| student_card_issues | O/R; learner-safe verification result only | Issuance command | Revoke/replace command only | — |
+| student_card_events | O/R | Issue/revoke command only | — | — |
+| staff_profiles | O/H/SA; staff self; T limited team directory | O/SA staff command | O/SA staff command; self safe-profile request | —; archive |
+| staff_employment_records | O/H/SA; staff self released fields | O/SA command | O/SA effective-dated change command | — |
+| staff_documents | O/SA; staff self released docs | O/SA upload command | O/SA metadata command | —; retention workflow |
+| staff_events | O/H/SA; staff self released history | Staff lifecycle command only | — | — |
+| staff_class_subject_assignments | O/H/SA; assigned T | O/H/SA assignment command | O/H/SA assignment command | —; end-date |
+| attendance_registers | O/H/R; T assigned | O/H/T assigned create command | O/H/T assigned open-register command | — after creation |
+| attendance_records | O/H/R; T assigned | O/H/T assigned register command | T assigned before close; correction command after close | — |
+| attendance_adjustment_requests | O/H/R; requester | O/H/R/T request command | Approver command only | — |
+| attendance_events | O/H/R; T own register scope | Attendance command only | — | — |
+| attendance_sync_batches | O/H; submitting T own batches | Sync endpoint command | Server sync-state command | — |
+| offline_device_sessions | O/H; T own device/session | Server issue command | Server revoke/refresh command | — |
+| grading_scales | O/H/R; T read for assigned subjects | O/H/R grading command | O/H/R versioned grading command | —; retire version |
+| grade_bands | O/H/R; T read for assigned subjects | O/H/R grading command | O/H/R versioned grading command | —; retire version |
+| assessment_periods | O/H/R; T assigned | O/H/R command | O/H/R command while draft | — after marks; close |
+| assessments | O/H/R; T assigned; B/A — | O/H/R assessment command | O/H/R draft command | — after marks; cancel |
+| assessment_components | O/H/R; T assigned; B/A — | O/H/R assessment command | O/H/R draft command | — after marks; cancel |
+| marks | O/H/R; T assigned | T assigned entry command; O/H moderation | T assigned before submit; approved correction after submit | — |
+| mark_batches | O/H/R; T own batches | T assigned submit command | T draft only; O/H moderation command | — |
+| mark_approvals | O/H/R; T own outcome | O/H approver command (not author) | — | — |
+| published_results | O/H/R; T assigned summary | Publish command only | —; republish as new snapshot | — |
+| report_card_templates | O/H/R | O/H/R template command | O/H/R versioned template command | —; retire |
+| report_card_runs | O/H/R; T assigned limited | O/H/R generate command | Worker status only | — |
+| report_card_snapshots | O/H/R; T assigned if authorised | Generation command only | — | — |
+| fee_categories | O/B/A; H summary | O/B fee setup command | O/B fee setup command | — after use; retire |
+| fee_structures | O/B; A read; H summary | O/B prepare command | O/B draft version command | — once issued; retire |
+| fee_structure_versions | O/B; A read; H summary | O/B prepare command | O/B draft version command | — once issued; retire |
+| fee_structure_lines | O/B; A read; H summary | O/B prepare command | O/B draft version command | — once issued; retire |
+| payer_assignments | O/B/A; R contact-only payer view | O/B command | O/B command with history | —; end-date |
+| invoices | O/B/A; H summary; R — | B invoice/issue command | B draft only; adjustment command after issue | — |
+| invoice_lines | O/B/A; H summary; R — | B invoice/issue command | B draft only; adjustment command after issue | — |
+| payment_attempts | O/B/A; payer-safe status | B/server checkout command | Provider/server state command | — |
+| provider_events | B/A; server full payload only | Webhook verification command | Server processing state only | — |
+| payments | O/B/A; H summary | Provider/manual verified-post command | Allocation correction/reversal command | — |
+| payment_allocations | O/B/A; H summary | Verified posting command | Allocation correction/reversal command | — |
+| manual_payment_submissions | O/B/A | B record pending payment command | B amend pending only; verifier approval command | — |
+| payment_evidence | O/B/A authorised finance staff | B upload evidence command | Metadata correction command | —; retention workflow |
+| payment_verifications | O/B/A | Separate verifier command (not creator) | — | — |
+| receipts | O/B/A; payer-safe receipt copy | Verified payment posting command | Reprint event only | — |
+| receipt_events | O/B/A | Reprint/reissue/reversal event command | — | — |
+| refund_requests | O/B/A | B/A/O request command | Separate approver decision command | — |
+| refunds | O/B/A | Provider-confirmed refund posting command | — | — |
+| ledger_accounts | O/B/A; H summary | O/B controlled chart command | O/B controlled command | — once used |
+| journal_entries | O/B/A; H summary | Balanced posting command only | — | — |
+| journal_lines | O/B/A; H summary | Balanced posting command only | — | — |
+| financial_periods | O/B/A; H read-only status | O/B open-period command | O/B close/controlled adjustment command | — |
+| reconciliation_items | O/B/A; named owner | Payment/webhook command creates | Named owner resolves via audited command | — |
+| opening_balance_imports | O/B/A | B prepare import; separate approver posts | — after approval | — |
+| discount_awards | O/B/A; H summary | B prepare; separate approver approves | Versioned amendment command | — |
+| bursary_awards | O/B/A; H summary | B prepare; separate approver approves | Versioned amendment command | — |
+| payment_plans | O/B/A; H summary | B create plan | B versioned reschedule command | — |
+| payment_plan_installments | O/B/A; H summary | B create plan | B versioned reschedule command | — |
+| collection_records | O/B/A | B/A collection command | Append note/status command | — |
+
+No authenticated browser role receives a table write grant, including Owner and Platform Administrator. The role column identifies who may request a specific command; the server derives the actor from the verified session, and the database command checks that actor's current grants and state. PA may not query school tables unless a valid support grant exists. Every exposed table, including platform/control tables and catalogues, still has RLS and the automated grant audit.
+
 ## 7. School creation, invitations and administration operations
 
 ### Create school
