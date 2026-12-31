@@ -445,7 +445,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             <div className="topbar-actions">
               <a className="auth-link" href="/sign-in">Sign in</a>
               <a className="auth-link auth-link-muted" href="/account/security">Security</a>
-              <label className="role-preview">
+              <label className="role-preview" title="UI preview only. This does not authenticate a user or change school permissions.">
                 <span>Preview as</span>
                 <select
                   value={role}
@@ -454,7 +454,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                     setRoleState(next)
                     setView(roleConfigs[next].nav[0].label)
                   }}
-                  aria-label="Preview workspace role"
+                  aria-label="Preview workspace role only; not an access grant"
                 >
                   {Object.entries(roleConfigs).map(([id, item]) => (
                     <option key={id} value={id}>
