@@ -1,12 +1,13 @@
 # Decision register
 
 ## Accepted
-- D-001 Product: Rendo (formerly working name SchoolOS), company Mathyra Technologies Ltd; first market Uganda; Africa ambition.
+- D-001 Product: Rendo (formerly working name SchoolOS), company Mathyra Technologies Ltd, based in Mbarara; first market Uganda; Africa ambition.
 - D-002 Architecture: modular monolith; no microservices initially.
 - D-003 Stack: strict TypeScript, React, TanStack Start/Router, Vite, Tailwind, shadcn/ui and pnpm monorepo.
 - D-004 Data/backend (2027-01-01): Supabase is the backend platform: PostgreSQL, Supabase Auth, private Supabase Storage and narrowly scoped server-only operations/functions. SQL migrations are authoritative. This replaces the earlier Better Auth and undecided database-host proposals, and Drizzle where it conflicts. Do not add Drizzle as a second schema/migration authority.
 - D-005 Tenancy: school is initial tenant; users can belong to multiple schools; roles are school-scoped.
-- D-006 Security: PostgreSQL RLS is mandatory for every exposed tenant table/view; fail closed; server authorisation and RLS both apply.
+- D-006 Availability and recovery: design for high availability (HA), cross-region recovery, point-in-time recovery (PITR), and immutable independent backups. Recovery objectives, region, retention, plan and cost must be tested and agreed before production; no single project/account is the only backup.
+- D-023 Database access control: PostgreSQL RLS is mandatory for every exposed table/view; fail closed; server authorisation and database enforcement both apply. Exposed schemas start with revoked privileges and an explicit least-privilege grant allow-list; authenticated clients have no direct table writes.
 - D-007 School funds: Mathyra/Rendo never holds school fee money; provider settles to school; Rendo reconciles verified events.
 - D-008 AI: extraction produces drafts; human approval before official record changes.
 - D-009 Delivery: Uganda-first, mobile-first, low-bandwidth, offline-aware; core modules before advanced modules.
@@ -26,9 +27,11 @@
 
 ## Superseded proposals (do not implement)
 - P-001 Better Auth for sign-in — rejected by D-004; use Supabase Auth.
-- P-002 Drizzle ORM/schema ownership — rejected where it conflicts with Supabase SQL migrations and generated Supabase types.
+- P-002 (historical, superseded by D-004/D-020/D-023): offline screens use local storage and a sync interface; IDs are created on the device; rows carry a version. The offline-screen/local-storage/sync concept remains relevant to R16, but device-generated authoritative IDs are not used for server-owned school records; server/database-generated IDs remain authoritative. Offline commands use client UUID idempotency keys and observed row versions.
 - P-003 Neon or another undecided database host — replaced by Supabase backend decision.
-- P-004 Provider-neutral object storage — use Supabase Storage behind a narrow adapter for this release; production region/backup selection remains subject to legal and cost review.
+- P-004 (historical, superseded by D-006's recovery design): pilot backups use point-in-time restore, a daily encrypted copy with a second provider, and a monthly restore test. This remains the minimum pilot recovery baseline and is expanded by D-006; it is not a proposal for a provider-neutral object store.
+- P-005 Drizzle ORM/schema ownership — superseded by D-004; SQL migrations are authoritative and generated Supabase types are derived.
+- P-006 Provider-neutral object storage — superseded by D-004; use private Supabase Storage behind a narrow adapter, subject to region, legal and cost review.
 
 ## Open — record before production decision
 - O-001 Supabase hosted region/plan, latency from Uganda, data residency, PITR/backup features, retention, cost and portability. No hosted project may be created or changed during the current phases.
@@ -43,4 +46,4 @@
 For each new ADR include ID/date/status, context, options, decision/reasons, security/privacy impact, cost/operations impact and revisit trigger.
 
 ## Implementation note
-Phase 0 is documentation only. `docs/design/SUPABASE_DESIGN.md` defines the first-release data model, auth and tenant model, permission matrix, Storage, server operations, offline attendance, audit, backups and threat controls. Phase 1 must preserve the meaning of existing migrations 0001–0005 and implement Supabase-compatible security through forward migrations; do not edit historical migration files to disguise the migration history.
+Phase 0 is documentation only. `docs/design/SUPABASE_DESIGN.md` defines the first-release data model, auth and tenant model, permission matrix, Storage, server operations, offline attendance, audit, backups and threat controls. Phase 1 must preserve the meaning of existing migrations 0001–0005 and implement Supabase-compatible security through forward migrations; do not edit historical migration files to disguise the migration history. The historical proposals P-002 and P-004 are retained for traceability and are not instructions to implement device-authoritative IDs or to omit independent backups.
