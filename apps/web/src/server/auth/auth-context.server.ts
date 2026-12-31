@@ -10,7 +10,7 @@ import {
   type VerifiedAuthSession,
 } from './supabase-auth.server'
 
-export interface AuthContext extends VerifiedAuthSession {}
+export type AuthContext = VerifiedAuthSession
 
 export interface LoadedAuthContext {
   context: AuthContext | null
