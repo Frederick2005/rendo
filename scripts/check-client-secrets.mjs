@@ -10,11 +10,13 @@ const forbidden = [
   ['service-role key variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_SERVICE_ROLE_KEY/i],
   ['Supabase secret key variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_SECRET_KEY/i],
   ['server database URL variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_DB_URL/i],
+  ['session encryption secret variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SESSION_COOKIE_SECRET/i],
   ['database password variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?(?:SUPABASE_DB_PASSWORD|RENDO_SERVER_LOGIN_PASSWORD)/i],
   ['generic database URL variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?(?:DATABASE_URL|POSTGRES_URL)/i],
   ['Supabase secret key value', /sb_secret_[A-Za-z0-9_-]{8,}/],
   ['PostgreSQL connection URL', /postgres(?:ql)?:\/\/[^\s"'<>]+/i],
   ['restricted server login role', /rendo_server_login/i],
+  ['private runtime role', /rendo_runtime|rendo_function_owner/i],
 ]
 
 async function collectFiles(directory) {
