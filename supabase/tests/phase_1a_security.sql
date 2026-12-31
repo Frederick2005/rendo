@@ -28,18 +28,18 @@ BEGIN
 
   INSERT INTO auth.users (
     id, aud, role, email, email_confirmed_at, phone, phone_confirmed_at,
-    confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at
   ) VALUES
     (v_user_a, 'authenticated', 'authenticated', 'security-a@rendo.invalid', now(), NULL, NULL,
-     now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"platform_admin","school_id":"forged"}'::jsonb, now(), now()),
+     '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"platform_admin","school_id":"forged"}'::jsonb, now(), now()),
     (v_user_b, 'authenticated', 'authenticated', 'security-b@rendo.invalid', now(), NULL, NULL,
-     now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
     (v_user_c, 'authenticated', 'authenticated', NULL, NULL, '+256700000003', now(),
-     now(), '{"provider":"phone","providers":["phone"]}'::jsonb, '{}'::jsonb, now(), now()),
+     '{"provider":"phone","providers":["phone"]}'::jsonb, '{}'::jsonb, now(), now()),
     (v_user_d, 'authenticated', 'authenticated', 'security-d@rendo.invalid', now(), NULL, NULL,
-     now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
     (v_user_e, 'authenticated', 'authenticated', 'security-e@rendo.invalid', now(), NULL, NULL,
-     now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
+     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
 
   SELECT id INTO v_profile_a FROM public.users WHERE auth_user_id = v_user_a;
   SELECT id INTO v_profile_b FROM public.users WHERE auth_user_id = v_user_b;
