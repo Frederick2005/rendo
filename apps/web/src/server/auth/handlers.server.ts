@@ -163,6 +163,11 @@ export async function handleAuthAction(request: Request) {
     }
 
     if (action === 'mfa-enroll') {
+      const existingFactors = await listTotpFactors(context.session.accessToken)
+      const verifiedFactorCount = existingFactors.filter((factor) => factor.status === 'verified').length
+      if (verifiedFactorCount > 0 && context.claims.aal !== 'aal2') {
+        return json({ error: 'Verify an existing authenticator before adding another factor' }, 403, refreshHeaders)
+      }
       const friendlyName =
         typeof body.friendlyName === 'string' ? body.friendlyName : 'Rendo authenticator'
       const factor = await enrollTotpFactor(context.session.accessToken, friendlyName)
