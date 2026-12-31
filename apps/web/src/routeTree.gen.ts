@@ -77,7 +77,8 @@ export interface FileRouteTypes {
   fullPaths: '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
-  id: '__root__' | '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
+  id:
+    '__root__' | '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {

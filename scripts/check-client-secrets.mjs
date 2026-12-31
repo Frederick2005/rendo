@@ -1,18 +1,21 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-const roots = [
-  resolve('apps/web/.output/public'),
-  resolve('apps/web/dist'),
-]
+const roots = [resolve('apps/web/.output/public'), resolve('apps/web/dist')]
 
 const forbidden = [
   ['service-role key variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_SERVICE_ROLE_KEY/i],
   ['Supabase secret key variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_SECRET_KEY/i],
   ['server database URL variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_DB_URL/i],
   ['session encryption secret variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SESSION_COOKIE_SECRET/i],
-  ['database password variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?(?:SUPABASE_DB_PASSWORD|RENDO_SERVER_LOGIN_PASSWORD)/i],
-  ['generic database URL variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?(?:DATABASE_URL|POSTGRES_URL)/i],
+  [
+    'database password variable',
+    /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?(?:SUPABASE_DB_PASSWORD|RENDO_SERVER_LOGIN_PASSWORD)/i,
+  ],
+  [
+    'generic database URL variable',
+    /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?(?:DATABASE_URL|POSTGRES_URL)/i,
+  ],
   ['Supabase secret key value', /sb_secret_[A-Za-z0-9_-]{8,}/],
   ['PostgreSQL connection URL', /postgres(?:ql)?:\/\/[^\s"'<>]+/i],
   ['restricted server login role', /rendo_server_login/i],
@@ -40,7 +43,9 @@ for (const root of roots) {
 }
 
 if (existingRoots.length === 0) {
-  throw new Error('No browser build directory found; expected apps/web/.output/public or apps/web/dist')
+  throw new Error(
+    'No browser build directory found; expected apps/web/.output/public or apps/web/dist',
+  )
 }
 
 let failures = 0
@@ -59,5 +64,7 @@ for (const root of existingRoots) {
 if (failures > 0) {
   process.exitCode = 1
 } else {
-  console.log(`Browser bundle secret scan passed (${existingRoots.length} output directory/directories checked).`)
+  console.log(
+    `Browser bundle secret scan passed (${existingRoots.length} output directory/directories checked).`,
+  )
 }

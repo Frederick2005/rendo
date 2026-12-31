@@ -1,12 +1,5 @@
-import {
-  loadAuthContext,
-  sessionSummary,
-} from './auth-context.server'
-import {
-  authSessionCookie,
-  clearAuthSessionCookie,
-  isSameOriginRequest,
-} from './session.server'
+import { loadAuthContext, sessionSummary } from './auth-context.server'
+import { authSessionCookie, clearAuthSessionCookie, isSameOriginRequest } from './session.server'
 import {
   challengeTotpFactor,
   enrollTotpFactor,
@@ -21,11 +14,7 @@ import {
   verifyTotpFactor,
 } from './supabase-auth.server'
 
-function json(
-  data: unknown,
-  status = 200,
-  extraHeaders?: HeadersInit,
-) {
+function json(data: unknown, status = 200, extraHeaders?: HeadersInit) {
   const headers = new Headers(extraHeaders)
   headers.set('Cache-Control', 'no-store')
   headers.set('Vary', 'Cookie')
@@ -37,8 +26,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isUuid(value: unknown): value is string {
-  return typeof value === 'string' &&
+  return (
+    typeof value === 'string' &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  )
 }
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
@@ -77,11 +68,9 @@ export async function handleAuthAction(request: Request) {
 
     if (action === 'sign-in') {
       const verified = await signInWithPassword(body.identifier, body.password)
-      return json(
-        { authenticated: true, user: sessionSummary(verified) },
-        200,
-        { 'Set-Cookie': authSessionCookie(verified.session, request) },
-      )
+      return json({ authenticated: true, user: sessionSummary(verified) }, 200, {
+        'Set-Cookie': authSessionCookie(verified.session, request),
+      })
     }
 
     if (action === 'sign-up') {
@@ -91,18 +80,19 @@ export async function handleAuthAction(request: Request) {
         typeof body.captchaToken === 'string' ? body.captchaToken : undefined,
       )
       return json(
-        { accepted: true, message: 'If registration is permitted, a verification message has been sent.' },
+        {
+          accepted: true,
+          message: 'If registration is permitted, a verification message has been sent.',
+        },
         202,
       )
     }
 
     if (action === 'verify-signup') {
       const verified = await verifyAuthOtp(body.identifier, body.token, 'signup')
-      return json(
-        { authenticated: true, user: sessionSummary(verified) },
-        200,
-        { 'Set-Cookie': authSessionCookie(verified.session, request) },
-      )
+      return json({ authenticated: true, user: sessionSummary(verified) }, 200, {
+        'Set-Cookie': authSessionCookie(verified.session, request),
+      })
     }
 
     if (action === 'request-password-reset') {
@@ -111,18 +101,22 @@ export async function handleAuthAction(request: Request) {
         typeof body.captchaToken === 'string' ? body.captchaToken : undefined,
       )
       return json(
-        { accepted: true, message: 'If the account exists, password recovery instructions have been sent.' },
+        {
+          accepted: true,
+          message: 'If the account exists, password recovery instructions have been sent.',
+        },
         202,
       )
     }
 
     if (action === 'verify-password-reset') {
       const verified = await verifyAuthOtp(body.identifier, body.token, 'recovery')
-      return json(
-        { authenticated: true, recovery: true, user: sessionSummary(verified) },
-        200,
-        { 'Set-Cookie': authSessionCookie({ ...verified.session, purpose: 'password_recovery' }, request) },
-      )
+      return json({ authenticated: true, recovery: true, user: sessionSummary(verified) }, 200, {
+        'Set-Cookie': authSessionCookie(
+          { ...verified.session, purpose: 'password_recovery' },
+          request,
+        ),
+      })
     }
 
     if (action === 'sign-out') {
@@ -130,11 +124,7 @@ export async function handleAuthAction(request: Request) {
       if (loaded.context) {
         await signOutAuthSession(loaded.context.session.accessToken)
       }
-      return json(
-        { success: true },
-        200,
-        { 'Set-Cookie': clearAuthSessionCookie(request) },
-      )
+      return json({ success: true }, 200, { 'Set-Cookie': clearAuthSessionCookie(request) })
     }
 
     const loaded = await loadAuthContext(request)
@@ -146,31 +136,41 @@ export async function handleAuthAction(request: Request) {
       )
     }
     const context = loaded.context
-    const refreshHeaders = loaded.cookieHeader
-      ? { 'Set-Cookie': loaded.cookieHeader }
-      : undefined
+    const refreshHeaders = loaded.cookieHeader ? { 'Set-Cookie': loaded.cookieHeader } : undefined
 
     if (context.session.purpose === 'password_recovery' && action !== 'update-password') {
-      return json({ error: 'Complete password recovery before using account features' }, 403, refreshHeaders)
+      return json(
+        { error: 'Complete password recovery before using account features' },
+        403,
+        refreshHeaders,
+      )
     }
 
     if (action === 'update-password') {
       if (context.session.purpose !== 'password_recovery') {
-        return json({ error: 'A verified password-recovery session is required' }, 403, refreshHeaders)
+        return json(
+          { error: 'A verified password-recovery session is required' },
+          403,
+          refreshHeaders,
+        )
       }
       await updatePassword(context.session.accessToken, body.newPassword)
-      return json(
-        { success: true },
-        200,
-        { 'Set-Cookie': authSessionCookie({ ...context.session, purpose: undefined }, request) },
-      )
+      return json({ success: true }, 200, {
+        'Set-Cookie': authSessionCookie({ ...context.session, purpose: undefined }, request),
+      })
     }
 
     if (action === 'mfa-enroll') {
       const existingFactors = await listTotpFactors(context.session.accessToken)
-      const verifiedFactorCount = existingFactors.filter((factor) => factor.status === 'verified').length
+      const verifiedFactorCount = existingFactors.filter(
+        (factor) => factor.status === 'verified',
+      ).length
       if (verifiedFactorCount > 0 && context.claims.aal !== 'aal2') {
-        return json({ error: 'Verify an existing authenticator before adding another factor' }, 403, refreshHeaders)
+        return json(
+          { error: 'Verify an existing authenticator before adding another factor' },
+          403,
+          refreshHeaders,
+        )
       }
       const friendlyName =
         typeof body.friendlyName === 'string' ? body.friendlyName : 'Rendo authenticator'
@@ -201,13 +201,10 @@ export async function handleAuthAction(request: Request) {
       )
       const verified = await verifyAccessToken(session)
       if (!verified) throw new Error('The verified session could not be confirmed')
-      return json(
-        { authenticated: true, user: sessionSummary(verified) },
-        200,
-        { 'Set-Cookie': authSessionCookie(session, request) },
-      )
+      return json({ authenticated: true, user: sessionSummary(verified) }, 200, {
+        'Set-Cookie': authSessionCookie(session, request),
+      })
     }
-
 
     if (action === 'mfa-factors') {
       const factors = await listTotpFactors(context.session.accessToken)
@@ -216,10 +213,7 @@ export async function handleAuthAction(request: Request) {
 
     return json({ error: 'Unknown authentication action' }, 400, refreshHeaders)
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'Authentication request failed'
+    const message = error instanceof Error ? error.message : 'Authentication request failed'
     const status = message.includes('temporarily unavailable') ? 503 : 400
     return json({ error: message }, status)
   }

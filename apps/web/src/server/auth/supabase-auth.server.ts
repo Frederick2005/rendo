@@ -83,9 +83,7 @@ function parseClaims(accessToken: string, expectedUserId: string): VerifiedJwtCl
 
   let payload: Record<string, unknown>
   try {
-    payload = asRecord(
-      JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as unknown,
-    )
+    payload = asRecord(JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as unknown)
   } catch {
     throw new Error('Supabase returned an invalid access token')
   }
@@ -110,26 +108,17 @@ function parseUser(value: unknown): VerifiedAuthUser {
     id: body.id,
     email: typeof body.email === 'string' ? body.email : null,
     phone: typeof body.phone === 'string' ? body.phone : null,
-    emailConfirmedAt:
-      typeof body.email_confirmed_at === 'string'
-        ? body.email_confirmed_at
-        : null,
-    phoneConfirmedAt:
-      typeof body.phone_confirmed_at === 'string'
-        ? body.phone_confirmed_at
-        : null,
+    emailConfirmedAt: typeof body.email_confirmed_at === 'string' ? body.email_confirmed_at : null,
+    phoneConfirmedAt: typeof body.phone_confirmed_at === 'string' ? body.phone_confirmed_at : null,
   }
 }
 
-export function normalizeSignInIdentifier(value: unknown):
-  | { type: 'email'; value: string }
-  | { type: 'phone'; value: string } {
+export function normalizeSignInIdentifier(
+  value: unknown,
+): { type: 'email'; value: string } | { type: 'phone'; value: string } {
   if (typeof value !== 'string') throw new Error('Enter a valid email address or phone number')
   const normalized = value.trim()
-  if (
-    normalized.length <= 254 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
-  ) {
+  if (normalized.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     return { type: 'email', value: normalized.toLowerCase() }
   }
   if (/^\+[1-9][0-9]{7,14}$/.test(normalized)) {
@@ -138,20 +127,12 @@ export function normalizeSignInIdentifier(value: unknown):
   throw new Error('Enter a valid email address or phone number')
 }
 
-function identifierPayload(
-  identifier: ReturnType<typeof normalizeSignInIdentifier>,
-) {
-  return identifier.type === 'email'
-    ? { email: identifier.value }
-    : { phone: identifier.value }
+function identifierPayload(identifier: ReturnType<typeof normalizeSignInIdentifier>) {
+  return identifier.type === 'email' ? { email: identifier.value } : { phone: identifier.value }
 }
 
 function validatePassword(value: unknown, minimumLength: number) {
-  if (
-    typeof value !== 'string' ||
-    value.length < minimumLength ||
-    value.length > 128
-  ) {
+  if (typeof value !== 'string' || value.length < minimumLength || value.length > 128) {
     throw new Error(
       minimumLength > 1
         ? `Password must be between ${minimumLength} and 128 characters`
@@ -322,9 +303,7 @@ export async function updatePassword(
   if (!response.ok) throw new Error('Password could not be updated')
 }
 
-export async function refreshAuthSession(
-  refreshToken: string,
-): Promise<StoredAuthSession | null> {
+export async function refreshAuthSession(refreshToken: string): Promise<StoredAuthSession | null> {
   const { url } = config()
   const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
     method: 'POST',
@@ -341,9 +320,7 @@ export async function refreshAuthSession(
   }
 }
 
-export async function getAuthUser(
-  accessToken: string,
-): Promise<VerifiedAuthUser | null> {
+export async function getAuthUser(accessToken: string): Promise<VerifiedAuthUser | null> {
   const { url } = config()
   const response = await fetch(`${url}/auth/v1/user`, {
     method: 'GET',
@@ -389,9 +366,7 @@ export interface TotpFactorSummary {
   status: string
 }
 
-export async function listTotpFactors(
-  accessToken: string,
-): Promise<TotpFactorSummary[]> {
+export async function listTotpFactors(accessToken: string): Promise<TotpFactorSummary[]> {
   const { url } = config()
   const response = await fetch(`${url}/auth/v1/factors`, {
     method: 'GET',
@@ -413,17 +388,17 @@ export async function listTotpFactors(
     if (typeof factor !== 'object' || factor === null) return []
     const item = factor as Record<string, unknown>
     if (item.factor_type !== 'totp' || typeof item.id !== 'string') return []
-    return [{
-      id: item.id,
-      friendlyName: typeof item.friendly_name === 'string' ? item.friendly_name : 'Authenticator',
-      status: typeof item.status === 'string' ? item.status : 'unverified',
-    }]
+    return [
+      {
+        id: item.id,
+        friendlyName: typeof item.friendly_name === 'string' ? item.friendly_name : 'Authenticator',
+        status: typeof item.status === 'string' ? item.status : 'unverified',
+      },
+    ]
   })
 }
 
-export async function listVerifiedTotpFactorCount(
-  accessToken: string,
-): Promise<number> {
+export async function listVerifiedTotpFactorCount(accessToken: string): Promise<number> {
   const factors = await listTotpFactors(accessToken)
   return factors.filter((factor) => factor.status === 'verified').length
 }
@@ -445,10 +420,11 @@ export async function enrollTotpFactor(accessToken: string, friendlyName: string
 
 export async function challengeTotpFactor(accessToken: string, factorId: string) {
   const { url } = config()
-  const response = await fetch(
-    `${url}/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`,
-    { method: 'POST', headers: authHeaders(accessToken), body: '{}' },
-  )
+  const response = await fetch(`${url}/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`, {
+    method: 'POST',
+    headers: authHeaders(accessToken),
+    body: '{}',
+  })
   const data = await readResponse(response)
   if (!response.ok) throw new Error('Unable to start authenticator verification')
   return data
@@ -461,27 +437,21 @@ export async function verifyTotpFactor(
   code: string,
 ) {
   const { url } = config()
-  const response = await fetch(
-    `${url}/auth/v1/factors/${encodeURIComponent(factorId)}/verify`,
-    {
-      method: 'POST',
-      headers: authHeaders(accessToken),
-      body: JSON.stringify({ challenge_id: challengeId, code }),
-    },
-  )
+  const response = await fetch(`${url}/auth/v1/factors/${encodeURIComponent(factorId)}/verify`, {
+    method: 'POST',
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ challenge_id: challengeId, code }),
+  })
   const data = await readResponse(response)
   if (!response.ok) throw new Error('The authenticator code is invalid or expired')
   return parseTokenResponse(data)
 }
 
-export async function unenrollTotpFactor(
-  accessToken: string,
-  factorId: string,
-): Promise<void> {
+export async function unenrollTotpFactor(accessToken: string, factorId: string): Promise<void> {
   const { url } = config()
-  const response = await fetch(
-    `${url}/auth/v1/factors/${encodeURIComponent(factorId)}`,
-    { method: 'DELETE', headers: authHeaders(accessToken) },
-  )
+  const response = await fetch(`${url}/auth/v1/factors/${encodeURIComponent(factorId)}`, {
+    method: 'DELETE',
+    headers: authHeaders(accessToken),
+  })
   if (!response.ok) throw new Error('Unable to remove authenticator')
 }

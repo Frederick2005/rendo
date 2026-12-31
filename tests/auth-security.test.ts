@@ -39,10 +39,7 @@ describe('server Auth session security', () => {
   })
 
   it('sets HttpOnly, SameSite and Secure cookie flags for HTTPS', () => {
-    const cookie = authSessionCookie(
-      session,
-      new Request('https://rendo.example/api/auth'),
-    )
+    const cookie = authSessionCookie(session, new Request('https://rendo.example/api/auth'))
     expect(cookie).toContain('HttpOnly')
     expect(cookie).toContain('SameSite=Lax')
     expect(cookie).toContain('Secure')
@@ -53,25 +50,34 @@ describe('server Auth session security', () => {
     const recoverySession = { ...session, purpose: 'password_recovery' as const }
     const sealed = sealAuthSession(recoverySession)
     expect(unsealAuthSession(sealed)).toEqual(recoverySession)
-    const cookie = authSessionCookie(
-      recoverySession,
-      new Request('https://rendo.example/api/auth'),
-    )
+    const cookie = authSessionCookie(recoverySession, new Request('https://rendo.example/api/auth'))
     expect(cookie).toContain('Max-Age=900')
   })
 
   it('accepts only same-origin state-changing requests', () => {
-    expect(isSameOriginRequest(new Request('https://rendo.example/api/auth', {
-      method: 'POST',
-      headers: { origin: 'https://rendo.example', 'sec-fetch-site': 'same-origin' },
-    }))).toBe(true)
-    expect(isSameOriginRequest(new Request('https://rendo.example/api/auth', {
-      method: 'POST',
-      headers: { origin: 'https://attacker.example', 'sec-fetch-site': 'cross-site' },
-    }))).toBe(false)
-    expect(isSameOriginRequest(new Request('https://rendo.example/api/auth', {
-      method: 'POST',
-    }))).toBe(false)
+    expect(
+      isSameOriginRequest(
+        new Request('https://rendo.example/api/auth', {
+          method: 'POST',
+          headers: { origin: 'https://rendo.example', 'sec-fetch-site': 'same-origin' },
+        }),
+      ),
+    ).toBe(true)
+    expect(
+      isSameOriginRequest(
+        new Request('https://rendo.example/api/auth', {
+          method: 'POST',
+          headers: { origin: 'https://attacker.example', 'sec-fetch-site': 'cross-site' },
+        }),
+      ),
+    ).toBe(false)
+    expect(
+      isSameOriginRequest(
+        new Request('https://rendo.example/api/auth', {
+          method: 'POST',
+        }),
+      ),
+    ).toBe(false)
   })
 })
 

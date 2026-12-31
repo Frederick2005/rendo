@@ -14,9 +14,7 @@ function getDatabase() {
 
   const parsed = new URL(connectionString)
   const local =
-    parsed.hostname === 'localhost' ||
-    parsed.hostname === '127.0.0.1' ||
-    parsed.hostname === '::1'
+    parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1'
 
   database = postgres(connectionString, {
     max: 8,
@@ -54,7 +52,9 @@ export async function withRendoRuntime<T>(
     await transaction.unsafe("SET LOCAL search_path = ''")
     await transaction.unsafe("SELECT set_config('statement_timeout', '10s', true)")
     await transaction.unsafe("SELECT set_config('lock_timeout', '3s', true)")
-    await transaction.unsafe("SELECT set_config('idle_in_transaction_session_timeout', '15s', true)")
+    await transaction.unsafe(
+      "SELECT set_config('idle_in_transaction_session_timeout', '15s', true)",
+    )
 
     const claims = JSON.stringify({
       sub: context.user.id,
@@ -62,41 +62,29 @@ export async function withRendoRuntime<T>(
       aal: context.claims.aal,
     })
 
-    await transaction.unsafe(
-      "SELECT set_config('request.jwt.claim.sub', $1, true)",
-      [context.user.id],
-    )
-    await transaction.unsafe(
-      "SELECT set_config('request.jwt.claim.aal', $1, true)",
-      [context.claims.aal],
-    )
-    await transaction.unsafe(
-      "SELECT set_config('request.jwt.claims', $1, true)",
-      [claims],
-    )
-    await transaction.unsafe(
-      "SELECT set_config('request.headers', '{}', true)",
-    )
-    await transaction.unsafe(
-      "SELECT set_config('app.requested_school_id', $1, true)",
-      [requestedSchoolId ?? ''],
-    )
-    await transaction.unsafe(
-      "SELECT set_config('app.auth_email_verified', $1, true)",
-      [context.user.emailConfirmedAt ? 'true' : 'false'],
-    )
-    await transaction.unsafe(
-      "SELECT set_config('app.auth_phone_verified', $1, true)",
-      [context.user.phoneConfirmedAt ? 'true' : 'false'],
-    )
-    await transaction.unsafe(
-      "SELECT set_config('app.verified_email', $1, true)",
-      [context.user.emailConfirmedAt ? context.user.email ?? '' : ''],
-    )
-    await transaction.unsafe(
-      "SELECT set_config('app.verified_phone', $1, true)",
-      [context.user.phoneConfirmedAt ? context.user.phone ?? '' : ''],
-    )
+    await transaction.unsafe("SELECT set_config('request.jwt.claim.sub', $1, true)", [
+      context.user.id,
+    ])
+    await transaction.unsafe("SELECT set_config('request.jwt.claim.aal', $1, true)", [
+      context.claims.aal,
+    ])
+    await transaction.unsafe("SELECT set_config('request.jwt.claims', $1, true)", [claims])
+    await transaction.unsafe("SELECT set_config('request.headers', '{}', true)")
+    await transaction.unsafe("SELECT set_config('app.requested_school_id', $1, true)", [
+      requestedSchoolId ?? '',
+    ])
+    await transaction.unsafe("SELECT set_config('app.auth_email_verified', $1, true)", [
+      context.user.emailConfirmedAt ? 'true' : 'false',
+    ])
+    await transaction.unsafe("SELECT set_config('app.auth_phone_verified', $1, true)", [
+      context.user.phoneConfirmedAt ? 'true' : 'false',
+    ])
+    await transaction.unsafe("SELECT set_config('app.verified_email', $1, true)", [
+      context.user.emailConfirmedAt ? (context.user.email ?? '') : '',
+    ])
+    await transaction.unsafe("SELECT set_config('app.verified_phone', $1, true)", [
+      context.user.phoneConfirmedAt ? (context.user.phone ?? '') : '',
+    ])
 
     return operation(transaction as RuntimeTransaction)
   })

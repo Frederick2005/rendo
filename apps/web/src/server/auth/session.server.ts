@@ -1,9 +1,4 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-} from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 
 export interface StoredAuthSession {
   accessToken: string
@@ -17,9 +12,7 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 const RECOVERY_SESSION_MAX_AGE_SECONDS = 15 * 60
 
 function cookieName() {
-  return process.env.NODE_ENV === 'production'
-    ? '__Host-rendo_session'
-    : 'rendo_session'
+  return process.env.NODE_ENV === 'production' ? '__Host-rendo_session' : 'rendo_session'
 }
 
 function encryptionKey() {
@@ -49,10 +42,7 @@ export function unsealAuthSession(value: string): StoredAuthSession | null {
     const ciphertext = payload.subarray(28)
     const decipher = createDecipheriv('aes-256-gcm', encryptionKey(), iv)
     decipher.setAuthTag(tag)
-    const plaintext = Buffer.concat([
-      decipher.update(ciphertext),
-      decipher.final(),
-    ])
+    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()])
     const parsed: unknown = JSON.parse(plaintext.toString('utf8'))
     if (
       typeof parsed !== 'object' ||
@@ -74,7 +64,9 @@ export function unsealAuthSession(value: string): StoredAuthSession | null {
       refreshToken: parsed.refreshToken,
       expiresAt: parsed.expiresAt,
       tokenType: 'bearer',
-      ...('purpose' in parsed && parsed.purpose === 'password_recovery' ? { purpose: 'password_recovery' as const } : {}),
+      ...('purpose' in parsed && parsed.purpose === 'password_recovery'
+        ? { purpose: 'password_recovery' as const }
+        : {}),
     }
   } catch {
     return null
@@ -95,13 +87,8 @@ export function readAuthSession(request: Request): StoredAuthSession | null {
   return null
 }
 
-export function authSessionCookie(
-  session: StoredAuthSession,
-  request: Request,
-): string {
-  const secure =
-    process.env.NODE_ENV === 'production' ||
-    new URL(request.url).protocol === 'https:'
+export function authSessionCookie(session: StoredAuthSession, request: Request): string {
+  const secure = process.env.NODE_ENV === 'production' || new URL(request.url).protocol === 'https:'
   const parts = [
     `${cookieName()}=${sealAuthSession(session)}`,
     'Path=/',
@@ -114,9 +101,7 @@ export function authSessionCookie(
 }
 
 export function clearAuthSessionCookie(request: Request): string {
-  const secure =
-    process.env.NODE_ENV === 'production' ||
-    new URL(request.url).protocol === 'https:'
+  const secure = process.env.NODE_ENV === 'production' || new URL(request.url).protocol === 'https:'
   const parts = [
     `${cookieName()}=`,
     'Path=/',

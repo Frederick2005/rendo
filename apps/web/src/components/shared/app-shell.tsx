@@ -443,9 +443,16 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               <strong>{activeLabel}</strong>
             </div>
             <div className="topbar-actions">
-              <a className="auth-link" href="/sign-in">Sign in</a>
-              <a className="auth-link auth-link-muted" href="/account/security">Security</a>
-              <label className="role-preview" title="UI preview only. This does not authenticate a user or change school permissions.">
+              <a className="auth-link" href="/sign-in">
+                Sign in
+              </a>
+              <a className="auth-link auth-link-muted" href="/account/security">
+                Security
+              </a>
+              <label
+                className="role-preview"
+                title="UI preview only. This does not authenticate a user or change school permissions."
+              >
                 <span>Preview as</span>
                 <select
                   value={role}

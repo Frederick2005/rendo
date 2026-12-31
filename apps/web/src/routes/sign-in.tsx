@@ -2,12 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 
 type Mode =
-  | 'sign-in'
-  | 'sign-up'
-  | 'verify-signup'
-  | 'request-reset'
-  | 'verify-reset'
-  | 'set-password'
+  'sign-in' | 'sign-up' | 'verify-signup' | 'request-reset' | 'verify-reset' | 'set-password'
 
 interface ApiResult {
   [key: string]: unknown
@@ -28,8 +23,7 @@ async function postAuth(action: string, payload: Record<string, unknown> = {}) {
   const data: unknown = await response.json()
   if (!response.ok) {
     const message =
-      typeof data === 'object' && data !== null && 'error' in data &&
-      typeof data.error === 'string'
+      typeof data === 'object' && data !== null && 'error' in data && typeof data.error === 'string'
         ? data.error
         : 'The request could not be completed'
     throw new Error(message)
@@ -60,15 +54,16 @@ function SignInPage() {
   async function beginMfaIfRequired() {
     const result = await postAuth('mfa-factors')
     const listed = Array.isArray(result.factors)
-      ? result.factors.filter((item): item is TotpFactor =>
-          typeof item === 'object' &&
-          item !== null &&
-          'id' in item &&
-          typeof item.id === 'string' &&
-          'status' in item &&
-          typeof item.status === 'string' &&
-          'friendlyName' in item &&
-          typeof item.friendlyName === 'string',
+      ? result.factors.filter(
+          (item): item is TotpFactor =>
+            typeof item === 'object' &&
+            item !== null &&
+            'id' in item &&
+            typeof item.id === 'string' &&
+            'status' in item &&
+            typeof item.status === 'string' &&
+            'friendlyName' in item &&
+            typeof item.friendlyName === 'string',
         )
       : []
     const verified = listed.filter((item) => item.status === 'verified')
@@ -105,7 +100,9 @@ function SignInPage() {
       } else if (mode === 'sign-up') {
         await postAuth('sign-up', { identifier, password })
         setMode('verify-signup')
-        setMessage('If registration is permitted, a verification code has been sent to your contact.')
+        setMessage(
+          'If registration is permitted, a verification code has been sent to your contact.',
+        )
       } else if (mode === 'verify-signup') {
         await postAuth('verify-signup', { identifier, token: code })
         await navigate({ to: '/' })
@@ -135,7 +132,9 @@ function SignInPage() {
     try {
       await postAuth('mfa-verify', { factorId, challengeId, code: mfaCode })
       if (factors.length < 2) {
-        setMessage('Sign-in is verified. Privileged operations require two verified authenticators; add a backup in Security settings.')
+        setMessage(
+          'Sign-in is verified. Privileged operations require two verified authenticators; add a backup in Security settings.',
+        )
         return
       }
       const attestation = await fetch('/api/commands', {
@@ -144,11 +143,15 @@ function SignInPage() {
         body: JSON.stringify({ action: 'attest-mfa' }),
       })
       if (attestation.status === 400 || attestation.status === 403) {
-        setMessage('Your sign-in is verified. Add a second authenticator to unlock privileged school operations.')
+        setMessage(
+          'Your sign-in is verified. Add a second authenticator to unlock privileged school operations.',
+        )
         return
       }
       if (!attestation.ok) {
-        throw new Error('Sign-in succeeded, but the security attestation could not be recorded. Please try again.')
+        throw new Error(
+          'Sign-in succeeded, but the security attestation could not be recorded. Please try again.',
+        )
       }
       await navigate({ to: '/' })
     } catch (cause) {
@@ -176,24 +179,33 @@ function SignInPage() {
       }
       setChallengeId(challenge.challenge.id)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not start authenticator verification')
+      setError(
+        cause instanceof Error ? cause.message : 'Could not start authenticator verification',
+      )
     } finally {
       setBusy(false)
     }
   }
 
   const title =
-    mode === 'sign-in' ? 'Welcome back'
-      : mode === 'sign-up' ? 'Create your account'
-        : mode === 'verify-signup' ? 'Verify your contact'
-          : mode === 'request-reset' ? 'Reset your password'
-            : mode === 'verify-reset' ? 'Verify password reset'
+    mode === 'sign-in'
+      ? 'Welcome back'
+      : mode === 'sign-up'
+        ? 'Create your account'
+        : mode === 'verify-signup'
+          ? 'Verify your contact'
+          : mode === 'request-reset'
+            ? 'Reset your password'
+            : mode === 'verify-reset'
+              ? 'Verify password reset'
               : 'Choose a new password'
 
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <a className="auth-brand" href="/">rendo<span>.</span></a>
+        <a className="auth-brand" href="/">
+          rendo<span>.</span>
+        </a>
         <div className="eyebrow">SECURE SCHOOL WORKSPACE</div>
         <h1>{mfaPending ? 'Two-factor verification' : title}</h1>
         <p className="auth-description">
@@ -207,9 +219,14 @@ function SignInPage() {
             {factors.length > 1 && (
               <label>
                 Authenticator
-                <select value={factorId} onChange={(event) => void changeFactor(event.target.value)}>
+                <select
+                  value={factorId}
+                  onChange={(event) => void changeFactor(event.target.value)}
+                >
                   {factors.map((factor) => (
-                    <option key={factor.id} value={factor.id}>{factor.friendlyName}</option>
+                    <option key={factor.id} value={factor.id}>
+                      {factor.friendlyName}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -230,7 +247,8 @@ function SignInPage() {
               {busy ? 'Verifying…' : 'Verify and continue'}
             </button>
             <p className="auth-footnote">
-              Need to add or replace an authenticator? <Link to="/account/security">Open security settings</Link>.
+              Need to add or replace an authenticator?{' '}
+              <Link to="/account/security">Open security settings</Link>.
             </p>
           </form>
         ) : (
@@ -295,33 +313,64 @@ function SignInPage() {
             )}
 
             <button className="auth-primary" disabled={busy}>
-              {busy ? 'Please wait…'
-                : mode === 'sign-in' ? 'Sign in'
-                  : mode === 'sign-up' ? 'Create account'
-                    : mode === 'verify-signup' ? 'Verify account'
-                      : mode === 'request-reset' ? 'Send recovery code'
-                        : mode === 'verify-reset' ? 'Verify recovery code'
+              {busy
+                ? 'Please wait…'
+                : mode === 'sign-in'
+                  ? 'Sign in'
+                  : mode === 'sign-up'
+                    ? 'Create account'
+                    : mode === 'verify-signup'
+                      ? 'Verify account'
+                      : mode === 'request-reset'
+                        ? 'Send recovery code'
+                        : mode === 'verify-reset'
+                          ? 'Verify recovery code'
                           : 'Update password'}
             </button>
           </form>
         )}
 
         {message && <p className="auth-message">{message}</p>}
-        {error && <p className="auth-error" role="alert">{error}</p>}
+        {error && (
+          <p className="auth-error" role="alert">
+            {error}
+          </p>
+        )}
 
         {!mfaPending && mode === 'sign-in' && (
           <div className="auth-links">
-            <button type="button" onClick={() => { setMode('request-reset'); setError(''); setMessage('') }}>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('request-reset')
+                setError('')
+                setMessage('')
+              }}
+            >
               Forgot password?
             </button>
-            <button type="button" onClick={() => { setMode('sign-up'); setError(''); setMessage('') }}>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('sign-up')
+                setError('')
+                setMessage('')
+              }}
+            >
               Create account
             </button>
           </div>
         )}
         {!mfaPending && mode !== 'sign-in' && (
           <div className="auth-links">
-            <button type="button" onClick={() => { setMode('sign-in'); setError(''); setMessage('') }}>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('sign-in')
+                setError('')
+                setMessage('')
+              }}
+            >
               Back to sign in
             </button>
           </div>
@@ -329,9 +378,12 @@ function SignInPage() {
 
         <div className="auth-divider" />
         <p className="auth-footnote">
-          Account access is granted through verified school membership and permissions. Creating an account does not grant access to a school.
+          Account access is granted through verified school membership and permissions. Creating an
+          account does not grant access to a school.
         </p>
-        <Link to="/" className="auth-back">Return to demo workspace</Link>
+        <Link to="/" className="auth-back">
+          Return to demo workspace
+        </Link>
       </section>
     </main>
   )

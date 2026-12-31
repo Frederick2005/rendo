@@ -26,9 +26,7 @@ export class UnauthorizedError extends Error {
 
 const refreshInFlight = new Map<string, Promise<StoredAuthSession | null>>()
 
-async function refreshOnce(
-  refreshToken: string,
-): Promise<StoredAuthSession | null> {
+async function refreshOnce(refreshToken: string): Promise<StoredAuthSession | null> {
   const existing = refreshInFlight.get(refreshToken)
   if (existing) return existing
 
@@ -41,9 +39,7 @@ async function refreshOnce(
   }
 }
 
-export async function loadAuthContext(
-  request: Request,
-): Promise<LoadedAuthContext> {
+export async function loadAuthContext(request: Request): Promise<LoadedAuthContext> {
   const storedSession = readAuthSession(request)
   if (!storedSession) return { context: null }
 
@@ -58,9 +54,10 @@ export async function loadAuthContext(
         cookieHeader: clearAuthSessionCookie(request),
       }
     }
-    session = storedSession.purpose === 'password_recovery'
-      ? { ...refreshed, purpose: 'password_recovery' }
-      : refreshed
+    session =
+      storedSession.purpose === 'password_recovery'
+        ? { ...refreshed, purpose: 'password_recovery' }
+        : refreshed
     cookieHeader = authSessionCookie(session, request)
   }
 
@@ -75,9 +72,7 @@ export async function loadAuthContext(
   return { context: verified, cookieHeader }
 }
 
-export async function requireAuthContext(
-  request: Request,
-): Promise<AuthContext> {
+export async function requireAuthContext(request: Request): Promise<AuthContext> {
   const loaded = await loadAuthContext(request)
   if (!loaded.context) throw new UnauthorizedError()
   return loaded.context

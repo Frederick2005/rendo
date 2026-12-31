@@ -3,10 +3,7 @@ import type { AuthContext } from './auth/auth-context.server'
 import { withRendoRuntime, type RuntimeTransaction } from './db.server'
 import { listVerifiedTotpFactorCount } from './auth/supabase-auth.server'
 
-function firstString(
-  rows: Record<string, unknown>[],
-  field: string,
-): string {
+function firstString(rows: Record<string, unknown>[], field: string): string {
   const value = rows[0]?.[field]
   if (typeof value !== 'string') {
     throw new Error('The requested operation could not be completed')
@@ -27,20 +24,16 @@ export async function requestSchoolCreation(
   })
 }
 
-export async function approveSchoolCreation(
-  context: AuthContext,
-  requestId: string,
-) {
+export async function approveSchoolCreation(context: AuthContext, requestId: string) {
   const factorCount = await listVerifiedTotpFactorCount(context.session.accessToken)
   if (context.claims.aal !== 'aal2' || factorCount < 2) {
     throw new Error('Platform approval requires AAL2 and two verified TOTP authenticators')
   }
 
   return withRendoRuntime(context, null, async (transaction) => {
-    await transaction.unsafe(
-      'SELECT app_private.record_mfa_factor_attestation($1::smallint)',
-      [factorCount],
-    )
+    await transaction.unsafe('SELECT app_private.record_mfa_factor_attestation($1::smallint)', [
+      factorCount,
+    ])
     const rows = await transaction.unsafe(
       'SELECT app_private.approve_school_creation($1::uuid) AS school_id',
       [requestId],
@@ -66,30 +59,18 @@ export async function createSchoolInvitation(
       ? await listVerifiedTotpFactorCount(context.session.accessToken)
       : 0
 
-  const result = await withRendoRuntime(
-    context,
-    input.schoolId,
-    async (transaction) => {
-      if (factorCount >= 2) {
-        await transaction.unsafe(
-          'SELECT app_private.record_mfa_factor_attestation($1::smallint)',
-          [factorCount],
-        )
-      }
-      const rows = await transaction.unsafe(
-        'SELECT app_private.create_school_invitation($1::uuid, $2, $3, $4, $5, $6::timestamptz) AS invitation_id',
-        [
-          input.schoolId,
-          input.contactType,
-          input.contactValue,
-          input.roleKey,
-          tokenHash,
-          expiresAt,
-        ],
-      )
-      return { invitationId: firstString(rows, 'invitation_id') }
-    },
-  )
+  const result = await withRendoRuntime(context, input.schoolId, async (transaction) => {
+    if (factorCount >= 2) {
+      await transaction.unsafe('SELECT app_private.record_mfa_factor_attestation($1::smallint)', [
+        factorCount,
+      ])
+    }
+    const rows = await transaction.unsafe(
+      'SELECT app_private.create_school_invitation($1::uuid, $2, $3, $4, $5, $6::timestamptz) AS invitation_id',
+      [input.schoolId, input.contactType, input.contactValue, input.roleKey, tokenHash, expiresAt],
+    )
+    return { invitationId: firstString(rows, 'invitation_id') }
+  })
 
   // The raw token is returned only once. Only its SHA-256 digest is stored.
   // Phone invitations are shared out-of-band; this endpoint never sends SMS.
@@ -107,10 +88,9 @@ export async function acceptSchoolInvitation(
 
   return withRendoRuntime(context, null, async (transaction) => {
     if (factorCount >= 2) {
-      await transaction.unsafe(
-        'SELECT app_private.record_mfa_factor_attestation($1::smallint)',
-        [factorCount],
-      )
+      await transaction.unsafe('SELECT app_private.record_mfa_factor_attestation($1::smallint)', [
+        factorCount,
+      ])
     }
     const rows = await transaction.unsafe(
       'SELECT app_private.accept_school_invitation($1::uuid, $2) AS membership_id',
@@ -131,15 +111,15 @@ export async function changeMemberRole(
 
   await withRendoRuntime(context, input.schoolId, async (transaction) => {
     if (factorCount >= 2) {
-      await transaction.unsafe(
-        'SELECT app_private.record_mfa_factor_attestation($1::smallint)',
-        [factorCount],
-      )
+      await transaction.unsafe('SELECT app_private.record_mfa_factor_attestation($1::smallint)', [
+        factorCount,
+      ])
     }
-    await transaction.unsafe(
-      'SELECT app_private.change_member_role($1::uuid, $2::uuid, $3)',
-      [input.schoolId, input.membershipId, input.roleKey],
-    )
+    await transaction.unsafe('SELECT app_private.change_member_role($1::uuid, $2::uuid, $3)', [
+      input.schoolId,
+      input.membershipId,
+      input.roleKey,
+    ])
   })
   return { success: true }
 }
@@ -154,10 +134,9 @@ export async function attestCurrentUserMfa(context: AuthContext) {
   }
 
   await withRendoRuntime(context, null, async (transaction) => {
-    await transaction.unsafe(
-      'SELECT app_private.record_mfa_factor_attestation($1::smallint)',
-      [count],
-    )
+    await transaction.unsafe('SELECT app_private.record_mfa_factor_attestation($1::smallint)', [
+      count,
+    ])
   })
   return { verifiedTotpFactors: count }
 }

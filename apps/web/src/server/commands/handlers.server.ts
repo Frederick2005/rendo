@@ -9,11 +9,7 @@ import {
   requestSchoolCreation,
 } from '../operations.server'
 
-function json(
-  data: unknown,
-  status = 200,
-  extraHeaders?: HeadersInit,
-) {
+function json(data: unknown, status = 200, extraHeaders?: HeadersInit) {
   const headers = new Headers(extraHeaders)
   headers.set('Cache-Control', 'no-store')
   headers.set('Vary', 'Cookie')
@@ -25,8 +21,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isUuid(value: unknown): value is string {
-  return typeof value === 'string' &&
+  return (
+    typeof value === 'string' &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  )
 }
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
@@ -69,12 +67,14 @@ export async function handleCommandRequest(request: Request) {
   }
 
   const context = loaded.context
-  const refreshHeaders = loaded.cookieHeader
-    ? { 'Set-Cookie': loaded.cookieHeader }
-    : undefined
+  const refreshHeaders = loaded.cookieHeader ? { 'Set-Cookie': loaded.cookieHeader } : undefined
 
   if (context.session.purpose === 'password_recovery') {
-    return json({ error: 'Complete password recovery before using school operations' }, 403, refreshHeaders)
+    return json(
+      { error: 'Complete password recovery before using school operations' },
+      403,
+      refreshHeaders,
+    )
   }
 
   try {
