@@ -383,9 +383,15 @@ export async function signOutAuthSession(accessToken: string): Promise<void> {
   })
 }
 
-export async function listVerifiedTotpFactorCount(
+export interface TotpFactorSummary {
+  id: string
+  friendlyName: string
+  status: string
+}
+
+export async function listTotpFactors(
   accessToken: string,
-): Promise<number> {
+): Promise<TotpFactorSummary[]> {
   const { url } = config()
   const response = await fetch(`${url}/auth/v1/factors`, {
     method: 'GET',
@@ -403,11 +409,23 @@ export async function listVerifiedTotpFactorCount(
       : Array.isArray(data)
         ? data
         : []
-  return factors.filter((factor: unknown) => {
-    if (typeof factor !== 'object' || factor === null) return false
+  return factors.flatMap((factor: unknown) => {
+    if (typeof factor !== 'object' || factor === null) return []
     const item = factor as Record<string, unknown>
-    return item.factor_type === 'totp' && item.status === 'verified'
-  }).length
+    if (item.factor_type !== 'totp' || typeof item.id !== 'string') return []
+    return [{
+      id: item.id,
+      friendlyName: typeof item.friendly_name === 'string' ? item.friendly_name : 'Authenticator',
+      status: typeof item.status === 'string' ? item.status : 'unverified',
+    }]
+  })
+}
+
+export async function listVerifiedTotpFactorCount(
+  accessToken: string,
+): Promise<number> {
+  const factors = await listTotpFactors(accessToken)
+  return factors.filter((factor) => factor.status === 'verified').length
 }
 
 export async function enrollTotpFactor(accessToken: string, friendlyName: string) {
