@@ -7,7 +7,7 @@ Last updated: 1 January 2027
 Phase 0 design PR #14 was approved and merged. Phase 1 is split into 1a and 1b. Every implementation unit is a separate PR from latest `main`; stop after opening it for Claude audit and founder review. Never merge without founder approval.
 
 - [x] Phase 0 design accepted and merged (PR #14).
-- [ ] Phase 1a secure foundation — implementation branch `phase-1a/supabase-auth-security`; PR not opened yet.
+- [ ] Phase 1a secure foundation — PR [#15](https://github.com/Frederick2005/rendo/pull/15) is open on `phase-1a/supabase-auth-security`; awaiting CI and Claude audit.
 - [ ] Phase 1b platform operations — deferred: module switches, subscriptions/entitlements, support-access grants and full-export request/approval.
 - [ ] Phase 2 persistent student registration/search/ID cards — student CRUD and ID-card workflows remain deferred; the five-school synthetic seed was moved into 1a by founder request.
 - [ ] Phase 3 staff and academic setup.
