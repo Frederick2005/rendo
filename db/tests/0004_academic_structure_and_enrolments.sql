@@ -53,10 +53,10 @@ BEGIN
   RETURNING id INTO v_class;
 
   INSERT INTO public.streams (school_id, class_id, code, name, capacity)
-  VALUES ('55000000-0000-4000-8000-000000000055', v_class, 'N', 'North', 1)
+  VALUES ('55000000-0000-4000-8000-000000000055', v_class, 'NORTH', 'North', 1)
   RETURNING id INTO v_stream_one;
   INSERT INTO public.streams (school_id, class_id, code, name, capacity)
-  VALUES ('55000000-0000-4000-8000-000000000055', v_class, 'E', 'East', 1)
+  VALUES ('55000000-0000-4000-8000-000000000055', v_class, 'EAST', 'East', 1)
   RETURNING id INTO v_stream_two;
 
   INSERT INTO public.student_enrolments (school_id, student_id, academic_year_id, class_id, stream_id, status, start_date)

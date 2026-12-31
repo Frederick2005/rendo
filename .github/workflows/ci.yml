@@ -81,3 +81,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/tests/0004_academic_structure_and_enrolments.sql
+      - name: Apply tenant boundary hardening migration
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/migrations/0005_tenant_boundary_hardening.sql
+      - name: Verify tenant boundary hardening
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendo_test
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file db/tests/0005_tenant_boundary_hardening.sql
