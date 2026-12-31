@@ -23,6 +23,8 @@ If documents conflict, report the conflict. APPROVED_RULES.md wins over other re
 - State exactly what was run and what could not be run. Never claim an untested change works.
 - Use only the local Supabase stack and GitHub Actions. Never create, change or deploy to a hosted Supabase project during these phases.
 - Use synthetic data only. Never use real learner/staff records in development, tests, screenshots or demos.
+- Avoid TypeScript `any`; use precise types, generics, `unknown` with validation, and narrow interfaces. Any unavoidable third-party boundary must be isolated and justified.
+- Fail closed: missing identity, tenant, permission, module entitlement, MFA assurance, subscription state, version or validation result means deny; never fall back to broader access.
 - Never ask for, print, expose or commit passwords, secret keys, service-role keys or access tokens. Use placeholders in `.env.example`.
 - Do not add paid services without stating costs and alternatives. No paid provider activation without explicit approval.
 - Do not copy code, SQL, screens, wording or assets from Gibbon, Frappe Education, OpenEduCat or RosarioSIS. Do not open their source files while writing Rendo code. Use only feature descriptions and independently authored requirements already in Rendo docs.
@@ -52,6 +54,10 @@ If documents conflict, report the conflict. APPROVED_RULES.md wins over other re
 - Private Storage buckets; school-scoped policies, file type/size validation and short-lived signed downloads.
 - Recheck permission in every server operation. Hiding a button is not security.
 - Audit and history tables are append-only.
+- Posted financial records are never overwritten or deleted; correct them through linked reversals or adjustments with reason, approver and audit event.
+- AI extraction and assistance produce drafts only. A named human reviews and approves before any consequential or official record changes.
+- Design and implement for low bandwidth and intermittent connectivity; keep payloads small, paginate, preserve queued work and make retry/sync idempotent.
+- Every screen's definition of done includes explicit loading, empty and error states (plus retry/recovery where appropriate).
 - MFA required for platform administrators, school owners and bursars.
 - Rate-limit sign-in, password reset and verification; never reveal whether an account exists.
 - School funds settle directly to the school's provider account. Rendo never holds funds.
@@ -75,6 +81,7 @@ Each phase is a separate PR. Stop after each PR for review.
 - Preserve existing work; no force-push, history rewrite or destructive reset without approval.
 - Do not deploy, run destructive hosted DB actions or use production personal data.
 - Report acceptance criteria, changed files, security/migration impact, exact commands/results, checks not run and known gaps.
+- A UI feature is not done until loading, empty and error states are implemented and tested; responsiveness and low-bandwidth behaviour are part of acceptance.
 
 ## Completion
 A phase is complete only when its acceptance criteria and tests pass, documentation/status is updated, and a PR is open for review. Never merge your own PR.
