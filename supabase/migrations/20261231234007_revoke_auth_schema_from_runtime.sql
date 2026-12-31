@@ -1,0 +1,3 @@
+BEGIN;
+REVOKE USAGE ON SCHEMA auth FROM rendo_runtime;
+COMMIT;
