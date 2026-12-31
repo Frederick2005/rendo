@@ -124,6 +124,119 @@ BEGIN
 END;
 $fn$;
 
+CREATE OR REPLACE FUNCTION app_private.approve_school_creation(p_request_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_request public.school_creation_requests%ROWTYPE;
+  v_school_id uuid;
+  v_owner_role_id uuid;
+  v_role_id uuid;
+  v_role_key text;
+  v_factor_count smallint;
+  v_verified_at timestamptz;
+BEGIN
+  IF NOT app_private.is_platform_admin() OR NOT app_private.requires_aal2() THEN
+    RAISE EXCEPTION 'platform administrator AAL2 session required' USING ERRCODE = '42501';
+  END IF;
+  SELECT verified_totp_factor_count, verified_at INTO v_factor_count, v_verified_at
+  FROM public.user_mfa_security_state WHERE user_id = app_private.current_rendo_user_id();
+  IF COALESCE(v_factor_count, 0) < 2 OR v_verified_at IS NULL OR v_verified_at < now() - interval '24 hours' THEN
+    RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.school_creation_requests
+  WHERE id = p_request_id AND status = 'pending'
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'request unavailable'; END IF;
+
+  INSERT INTO public.schools (slug, name, country_code, status)
+  VALUES (v_request.proposed_slug, v_request.proposed_name, v_request.country_code, 'active')
+  RETURNING id INTO v_school_id;
+
+  INSERT INTO public.school_settings (school_id, settings)
+  VALUES (v_school_id, jsonb_build_object('district', v_request.district, 'locale', 'en-UG'));
+
+  FOR v_role_key IN SELECT unnest(ARRAY['owner','headteacher','registrar','teacher','bursar'])
+  LOOP
+    INSERT INTO public.roles (school_id, role_key, name, is_system_role)
+    VALUES (v_school_id, v_role_key, initcap(replace(v_role_key, '_', ' ')), true)
+    RETURNING id INTO v_role_id;
+
+    IF v_role_key = 'owner' THEN
+      INSERT INTO public.role_permissions (school_id, role_id, permission_key)
+      SELECT v_school_id, v_role_id, pc.permission_key FROM public.permission_catalog AS pc;
+    ELSIF v_role_key = 'headteacher' THEN
+      INSERT INTO public.role_permissions (school_id, role_id, permission_key)
+      SELECT v_school_id, v_role_id, pc.permission_key
+      FROM public.permission_catalog AS pc
+      WHERE pc.permission_key IN (
+        'school.read','school.manage','memberships.read','memberships.manage','roles.manage',
+        'audit.read','students.read','students.create','students.update','students.archive',
+        'students.guardians.read','students.enrolments.read','students.enrolments.manage',
+        'academics.read','academics.years.manage','academics.terms.manage','academics.classes.manage',
+        'academics.subjects.manage','attendance.read','attendance.record','attendance.correct',
+        'marks.read','marks.enter','marks.approve','marks.publish','reports.read','reports.export'
+      );
+    ELSIF v_role_key = 'registrar' THEN
+      INSERT INTO public.role_permissions (school_id, role_id, permission_key)
+      SELECT v_school_id, v_role_id, pc.permission_key FROM public.permission_catalog AS pc
+      WHERE pc.permission_key IN (
+        'school.read','students.read','students.create','students.update','students.archive',
+        'students.guardians.read','students.status.transition','students.enrolments.read',
+        'students.enrolments.manage','students.id_settings.manage','students.cards.read',
+        'students.cards.design','students.cards.issue','students.cards.reprint','students.cards.revoke',
+        'students.cards.export','academics.read','academics.years.manage','academics.terms.manage',
+        'academics.classes.manage','academics.subjects.manage','memberships.read','reports.read'
+      );
+    ELSIF v_role_key = 'teacher' THEN
+      INSERT INTO public.role_permissions (school_id, role_id, permission_key)
+      SELECT v_school_id, v_role_id, pc.permission_key FROM public.permission_catalog AS pc
+      WHERE pc.permission_key IN ('school.read','students.read','academics.read','students.enrolments.read','attendance.read','attendance.record','marks.read','marks.enter','reports.read');
+    ELSE
+      INSERT INTO public.role_permissions (school_id, role_id, permission_key)
+      SELECT v_school_id, v_role_id, pc.permission_key FROM public.permission_catalog AS pc
+      WHERE pc.permission_key IN ('school.read','students.read','finance.read','finance.manage','finance.receipts.issue','finance.reverse','reports.read','reports.export','students.guardians.read');
+    END IF;
+    IF v_role_key = 'owner' THEN v_owner_role_id := v_role_id; END IF;
+  END LOOP;
+
+  INSERT INTO public.school_modules (school_id, module_key, enabled)
+  SELECT v_school_id, mc.module_key, mc.is_core FROM public.module_catalog AS mc;
+
+  INSERT INTO public.school_memberships (school_id, user_id, status, joined_at)
+  VALUES (v_school_id, v_request.requester_user_id, 'active', now())
+  RETURNING id INTO v_role_id;
+
+  INSERT INTO public.membership_roles (school_id, membership_id, role_id)
+  VALUES (v_school_id, v_role_id, v_owner_role_id);
+
+  UPDATE public.school_creation_requests
+  SET status = 'approved',
+      decided_by_auth_user_id = app_private.current_auth_uid(),
+      decided_at = now(),
+      created_school_id = v_school_id
+  WHERE id = v_request.id;
+
+  INSERT INTO public.audit_events (school_id, actor_user_id, actor_kind, action, resource_type, resource_id, outcome)
+  VALUES (v_school_id, app_private.current_rendo_user_id(), 'user', 'school.created', 'school', v_school_id::text, 'success');
+
+  INSERT INTO public.platform_audit_events (actor_auth_user_id, action, resource_type, resource_id, outcome, metadata)
+  VALUES (app_private.current_auth_uid(), 'school_creation.approved', 'school_creation_request', v_request.id::text, 'success',
+          jsonb_build_object('school_id', v_school_id));
+
+  INSERT INTO public.outbox_events (school_id, event_key, event_version, aggregate_type, aggregate_id, payload)
+  VALUES (v_school_id, 'school.created', 1, 'school', v_school_id::text,
+          jsonb_build_object('school_id', v_school_id, 'created_by', v_request.requester_user_id));
+
+  RETURN v_school_id;
+END;
+$fn$;
+
 CREATE OR REPLACE FUNCTION app_private.accept_school_invitation(p_invitation_id uuid, p_token text)
 RETURNS uuid
 LANGUAGE plpgsql
