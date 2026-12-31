@@ -248,6 +248,27 @@ BEGIN
 
   v_failed := false;
   BEGIN
+    PERFORM id FROM public.school_creation_requests LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct school-request read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM id FROM public.outbox_events LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct outbox read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM email FROM public.users LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated direct user-email read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
     PERFORM app_private.request_school_creation('not-allowed-school','Not Allowed');
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
@@ -527,6 +548,17 @@ BEGIN
       'student_enrolment_placement_events'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'authenticated has SELECT grants outside the approved table list'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relkind = 'r'
+    AND c.relname IN (
+      'student_identity_details','student_medical_records',
+      'student_safeguarding_records','platform_support_access_grants',
+      'support_access_events'
+    )
+    AND has_table_privilege('authenticated', c.oid, 'SELECT');
+  IF v_count <> 0 THEN RAISE EXCEPTION 'authenticated has direct SELECT on a restricted sensitive/support table'; END IF;
 
   SELECT count(*) INTO v_count
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
