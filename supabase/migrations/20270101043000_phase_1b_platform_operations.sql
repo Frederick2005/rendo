@@ -1162,8 +1162,127 @@ $function$;
 ALTER FUNCTION app_private.assert_actor_permission_and_mfa(uuid, text, boolean)
   OWNER TO rendo_function_owner;
 
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'school-exports',
+  'school-exports',
+  false,
+  104857600,
+  ARRAY['application/zip', 'application/json', 'text/csv']
+)
+ON CONFLICT (id) DO UPDATE
+SET public = false,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+CREATE OR REPLACE FUNCTION app_private.support_read_school_summary(p_school_id uuid)
+RETURNS TABLE (
+  school_id uuid,
+  school_name text,
+  district text,
+  student_count bigint,
+  class_count bigint
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NOT app_private.is_active_support_access(p_school_id, 'school.read') THEN
+    RAISE EXCEPTION 'active school-approved support grant required' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM app_private.record_support_access_read(
+    p_school_id, 'school.read', 'school_summary', p_school_id::text
+  );
+
+  RETURN QUERY
+  SELECT
+    s.id,
+    s.name,
+    COALESCE(s.district, ''),
+    (SELECT count(*) FROM public.students AS st WHERE st.school_id = s.id),
+    (SELECT count(*) FROM public.classes AS c WHERE c.school_id = s.id)
+  FROM public.schools AS s
+  WHERE s.id = p_school_id
+    AND s.status = 'active';
+END
+$function$;
+ALTER FUNCTION app_private.support_read_school_summary(uuid) OWNER TO rendo_function_owner;
+
+CREATE OR REPLACE FUNCTION app_private.support_read_students(
+  p_school_id uuid,
+  p_search text DEFAULT NULL,
+  p_limit integer DEFAULT 50,
+  p_offset integer DEFAULT 0
+)
+RETURNS TABLE (
+  student_id uuid,
+  student_number text,
+  admission_number text,
+  first_name text,
+  last_name text,
+  student_status text,
+  class_name text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NOT app_private.is_active_support_access(p_school_id, 'students.read') THEN
+    RAISE EXCEPTION 'active school-approved support grant required' USING ERRCODE = '42501';
+  END IF;
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 100
+     OR p_offset IS NULL OR p_offset < 0 OR p_offset > 100000
+     OR (p_search IS NOT NULL AND length(p_search) > 100) THEN
+    RAISE EXCEPTION 'invalid support learner query';
+  END IF;
+
+  PERFORM app_private.record_support_access_read(
+    p_school_id, 'students.read', 'student_directory', NULL
+  );
+
+  RETURN QUERY
+  SELECT
+    st.id,
+    st.student_number::text,
+    st.admission_number::text,
+    st.first_name::text,
+    st.last_name::text,
+    st.status::text,
+    current_enrolment.class_name
+  FROM public.students AS st
+  LEFT JOIN LATERAL (
+    SELECT c.name::text AS class_name
+    FROM public.student_enrolments AS e
+    JOIN public.classes AS c
+      ON c.id = e.class_id AND c.school_id = e.school_id
+    WHERE e.school_id = st.school_id AND e.student_id = st.id
+    ORDER BY e.start_date DESC, e.created_at DESC
+    LIMIT 1
+  ) AS current_enrolment ON true
+  WHERE st.school_id = p_school_id
+    AND (
+      p_search IS NULL OR btrim(p_search) = ''
+      OR concat_ws(' ', st.first_name, st.last_name, st.other_names,
+                   st.student_number, st.admission_number, current_enrolment.class_name)
+         ILIKE '%' || btrim(p_search) || '%'
+    )
+  ORDER BY st.student_number
+  LIMIT p_limit
+  OFFSET p_offset;
+END
+$function$;
+ALTER FUNCTION app_private.support_read_students(uuid, text, integer, integer)
+  OWNER TO rendo_function_owner;
+
 REVOKE CREATE ON SCHEMA app_private FROM rendo_function_owner;
 
+REVOKE ALL ON FUNCTION app_private.support_read_school_summary(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION app_private.support_read_students(uuid, text, integer, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app_private.is_platform_owner() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app_private.assert_platform_owner_mfa() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app_private.is_platform_support() FROM PUBLIC, anon, authenticated;
@@ -1190,4 +1309,6 @@ GRANT EXECUTE ON FUNCTION app_private.request_support_access(uuid, text, text[],
 GRANT EXECUTE ON FUNCTION app_private.approve_support_access(uuid) TO rendo_runtime;
 GRANT EXECUTE ON FUNCTION app_private.revoke_support_access(uuid, text) TO rendo_runtime;
 GRANT EXECUTE ON FUNCTION app_private.record_support_access_read(uuid, text, text, text) TO rendo_runtime;
+GRANT EXECUTE ON FUNCTION app_private.support_read_school_summary(uuid) TO rendo_runtime;
+GRANT EXECUTE ON FUNCTION app_private.support_read_students(uuid, text, integer, integer) TO rendo_runtime;
 
