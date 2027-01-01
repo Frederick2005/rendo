@@ -406,8 +406,7 @@ AS $function$
         (sub.status = 'trial' AND sub.trial_ends_at IS NOT NULL AND now() <= sub.trial_ends_at)
         OR (sub.status = 'active' AND sub.current_period_end IS NOT NULL AND now() <= sub.current_period_end)
         OR (sub.status = 'past_due' AND sub.grace_ends_at IS NOT NULL AND now() <= sub.grace_ends_at)
-        OR (sub.status = 'cancelled' AND sub.cancel_at_period_end = true
-            AND sub.current_period_end IS NOT NULL AND now() <= sub.current_period_end)
+
       )
   )
 $function$;
@@ -442,8 +441,7 @@ AS $function$
           (sub.status = 'trial' AND sub.trial_ends_at IS NOT NULL AND now() <= sub.trial_ends_at)
           OR (sub.status = 'active' AND sub.current_period_end IS NOT NULL AND now() <= sub.current_period_end)
           OR (sub.status = 'past_due' AND sub.grace_ends_at IS NOT NULL AND now() <= sub.grace_ends_at)
-          OR (sub.status = 'read_only' AND sub.read_only_until IS NOT NULL AND now() <= sub.read_only_until)
-          OR (sub.status = 'cancelled' AND sub.current_period_end IS NOT NULL AND now() <= sub.current_period_end)
+
         )
     )
 $function$;
@@ -500,6 +498,26 @@ DROP TRIGGER IF EXISTS create_trial_subscription_for_school ON public.schools;
 CREATE TRIGGER create_trial_subscription_for_school
 AFTER INSERT ON public.schools
 FOR EACH ROW EXECUTE FUNCTION app_private.create_trial_subscription_for_school();
+
+CREATE OR REPLACE FUNCTION app_private.sync_school_district_from_settings()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  UPDATE public.schools
+  SET district = COALESCE(NEW.settings ->> 'district', '')
+  WHERE id = NEW.school_id;
+  RETURN NEW;
+END
+$function$;
+ALTER FUNCTION app_private.sync_school_district_from_settings() OWNER TO rendo_function_owner;
+
+DROP TRIGGER IF EXISTS sync_school_district_from_settings ON public.school_settings;
+CREATE TRIGGER sync_school_district_from_settings
+AFTER INSERT OR UPDATE OF settings ON public.school_settings
+FOR EACH ROW EXECUTE FUNCTION app_private.sync_school_district_from_settings();
 
 CREATE OR REPLACE FUNCTION app_private.set_school_module(
   p_school_id uuid,
