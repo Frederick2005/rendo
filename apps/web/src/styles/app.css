@@ -1864,3 +1864,5 @@ tbody tr:last-child td {
     text-align: left;
   }
 }
+
+.status-dot.is-error { background: #d65c67; }
