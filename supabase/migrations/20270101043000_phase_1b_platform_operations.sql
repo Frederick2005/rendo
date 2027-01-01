@@ -610,9 +610,7 @@ AS $function$
 DECLARE
   v_request public.school_export_requests%ROWTYPE;
 BEGIN
-  IF NOT app_private.is_platform_owner() OR NOT app_private.requires_aal2() THEN
-    RAISE EXCEPTION 'platform owner AAL2 session required' USING ERRCODE = '42501';
-  END IF;
+  PERFORM app_private.assert_platform_owner_mfa();
   SELECT * INTO v_request
   FROM public.school_export_requests
   WHERE id = p_request_id AND status = 'pending'
@@ -650,9 +648,7 @@ AS $function$
 DECLARE
   v_request public.school_export_requests%ROWTYPE;
 BEGIN
-  IF NOT app_private.is_platform_owner() OR NOT app_private.requires_aal2() THEN
-    RAISE EXCEPTION 'platform owner AAL2 session required' USING ERRCODE = '42501';
-  END IF;
+  PERFORM app_private.assert_platform_owner_mfa();
   IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'denial reason must be between 10 and 1,000 characters';
   END IF;
@@ -703,9 +699,7 @@ DECLARE
   v_request public.school_export_requests%ROWTYPE;
   v_artifact_id uuid;
 BEGIN
-  IF NOT app_private.is_platform_owner() OR NOT app_private.requires_aal2() THEN
-    RAISE EXCEPTION 'platform owner AAL2 session required' USING ERRCODE = '42501';
-  END IF;
+  PERFORM app_private.assert_platform_owner_mfa();
   SELECT * INTO v_request
   FROM public.school_export_requests
   WHERE id = p_request_id AND status = 'approved'
@@ -1034,6 +1028,110 @@ BEGIN
 END
 $function$;
 ALTER FUNCTION app_private.record_support_access_read(uuid, text, text, text)
+  OWNER TO rendo_function_owner;
+
+CREATE OR REPLACE FUNCTION app_private.assert_platform_owner_mfa()
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_factor_count smallint;
+  v_verified_at timestamptz;
+  v_auth_user_id uuid;
+BEGIN
+  v_auth_user_id := app_private.current_auth_uid();
+  IF v_auth_user_id IS NULL OR NOT app_private.is_platform_owner() OR NOT app_private.requires_aal2() THEN
+    RAISE EXCEPTION 'platform owner AAL2 session required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT mfa.verified_totp_factor_count, mfa.verified_at
+    INTO v_factor_count, v_verified_at
+  FROM public.user_mfa_security_state AS mfa
+  WHERE mfa.user_id = app_private.current_rendo_user_id();
+
+  IF COALESCE(v_factor_count, 0) < 2
+     OR v_verified_at IS NULL
+     OR v_verified_at < now() - interval '24 hours' THEN
+    RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN v_auth_user_id;
+END
+$function$;
+ALTER FUNCTION app_private.assert_platform_owner_mfa() OWNER TO rendo_function_owner;
+
+CREATE OR REPLACE FUNCTION app_private.assert_actor_permission_and_mfa(
+  p_school_id uuid,
+  p_permission_key text,
+  p_force_mfa boolean DEFAULT false
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_user_id uuid;
+  v_school_status text;
+  v_privileged boolean;
+  v_factor_count smallint;
+  v_verified_at timestamptz;
+BEGIN
+  v_user_id := app_private.current_rendo_user_id();
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  IF app_private.requested_school_id() IS DISTINCT FROM p_school_id
+     OR NOT app_private.is_active_member(p_school_id)
+     OR NOT app_private.has_school_permission(p_school_id, p_permission_key) THEN
+    RAISE EXCEPTION 'permission denied' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.status INTO v_school_status
+  FROM public.schools AS s
+  WHERE s.id = p_school_id;
+  IF v_school_status IS DISTINCT FROM 'active' THEN
+    RAISE EXCEPTION 'school is not active for this operation' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT app_private.can_school_mutate(p_school_id)
+     AND p_permission_key NOT IN ('subscriptions.manage', 'support.access.approve', 'exports.request') THEN
+    RAISE EXCEPTION 'school subscription is read-only or suspended' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.school_memberships AS m
+    JOIN public.membership_roles AS mr ON mr.membership_id = m.id AND mr.school_id = m.school_id
+    JOIN public.roles AS r ON r.id = mr.role_id AND r.school_id = mr.school_id
+    WHERE m.school_id = p_school_id
+      AND m.user_id = v_user_id
+      AND m.status = 'active'
+      AND r.role_key IN ('owner', 'bursar')
+  ) INTO v_privileged;
+
+  IF p_force_mfa OR v_privileged OR app_private.is_platform_admin() THEN
+    IF NOT app_private.requires_aal2() THEN
+      RAISE EXCEPTION 'AAL2 is required' USING ERRCODE = '42501';
+    END IF;
+    SELECT mfa.verified_totp_factor_count, mfa.verified_at
+      INTO v_factor_count, v_verified_at
+    FROM public.user_mfa_security_state AS mfa
+    WHERE mfa.user_id = v_user_id;
+    IF COALESCE(v_factor_count, 0) < 2
+       OR v_verified_at IS NULL
+       OR v_verified_at < now() - interval '24 hours' THEN
+      RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  RETURN v_user_id;
+END;
+$function$;
+ALTER FUNCTION app_private.assert_actor_permission_and_mfa(uuid, text, boolean)
   OWNER TO rendo_function_owner;
 
 REVOKE CREATE ON SCHEMA app_private FROM rendo_function_owner;
