@@ -7,6 +7,19 @@ import {
   changeMemberRole,
   createSchoolInvitation,
   requestSchoolCreation,
+  setSchoolModule,
+  requestSchoolExport,
+  approveSchoolExport,
+  denySchoolExport,
+  recordSchoolExportArtifact,
+  releaseSchoolExport,
+  requestSupportAccess,
+  approveSupportAccess,
+  revokeSupportAccess,
+  supportReadSchoolSummary,
+  supportReadStudents,
+  requestPlatformOwnerBootstrap,
+  approvePlatformOwnerBootstrap,
 } from '../operations.server'
 
 function json(data: unknown, status = 200, extraHeaders?: HeadersInit) {
@@ -145,6 +158,174 @@ export async function handleCommandRequest(request: Request) {
           membershipId: body.membershipId,
           roleKey: body.roleKey,
         })
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'set-school-module': {
+        if (
+          !isUuid(body.schoolId) ||
+          typeof body.moduleKey !== 'string' ||
+          body.moduleKey.length > 100 ||
+          typeof body.enabled !== 'boolean'
+        ) {
+          throw new Error('Invalid module update details')
+        }
+        const result = await setSchoolModule(context, {
+          schoolId: body.schoolId,
+          moduleKey: body.moduleKey,
+          enabled: body.enabled,
+        })
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'request-school-export': {
+        if (!isUuid(body.schoolId) || typeof body.reason !== 'string') {
+          throw new Error('Invalid export request details')
+        }
+        const result = await requestSchoolExport(context, {
+          schoolId: body.schoolId,
+          reason: body.reason,
+        })
+        return json(result, 201, refreshHeaders)
+      }
+
+      case 'approve-school-export': {
+        if (!isUuid(body.requestId)) throw new Error('Invalid export request identifier')
+        const result = await approveSchoolExport(context, body.requestId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'deny-school-export': {
+        if (!isUuid(body.requestId) || typeof body.reason !== 'string') {
+          throw new Error('Invalid export denial details')
+        }
+        const result = await denySchoolExport(context, body.requestId, body.reason)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'record-school-export-artifact': {
+        if (
+          !isUuid(body.requestId) ||
+          typeof body.storagePath !== 'string' ||
+          typeof body.checksumSha256 !== 'string' ||
+          !/^[0-9a-f]{64}$/.test(body.checksumSha256) ||
+          typeof body.fileSizeBytes !== 'number' ||
+          !Number.isSafeInteger(body.fileSizeBytes) ||
+          body.fileSizeBytes <= 0 ||
+          (body.format !== 'zip' && body.format !== 'jsonl' && body.format !== 'csv') ||
+          typeof body.expiresAt !== 'string' ||
+          !Number.isFinite(Date.parse(body.expiresAt))
+        ) {
+          throw new Error('Invalid export artifact details')
+        }
+        const result = await recordSchoolExportArtifact(context, {
+          requestId: body.requestId,
+          storagePath: body.storagePath,
+          checksumSha256: body.checksumSha256,
+          fileSizeBytes: body.fileSizeBytes,
+          format: body.format,
+          expiresAt: body.expiresAt,
+        })
+        return json(result, 201, refreshHeaders)
+      }
+
+      case 'release-school-export': {
+        if (!isUuid(body.requestId)) throw new Error('Invalid export request identifier')
+        const result = await releaseSchoolExport(context, body.requestId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'request-support-access': {
+        if (
+          !isUuid(body.schoolId) ||
+          typeof body.reason !== 'string' ||
+          !Array.isArray(body.scope) ||
+          !body.scope.every((scope) => scope === 'school.read' || scope === 'students.read') ||
+          body.scope.length < 1 ||
+          body.scope.length > 2 ||
+          typeof body.durationMinutes !== 'number' ||
+          !Number.isInteger(body.durationMinutes) ||
+          body.durationMinutes < 15 ||
+          body.durationMinutes > 240
+        ) {
+          throw new Error('Invalid support access request details')
+        }
+        const result = await requestSupportAccess(context, {
+          schoolId: body.schoolId,
+          reason: body.reason,
+          scope: body.scope,
+          durationMinutes: body.durationMinutes,
+        })
+        return json(result, 201, refreshHeaders)
+      }
+
+      case 'approve-support-access': {
+        if (!isUuid(body.schoolId) || !isUuid(body.requestId)) {
+          throw new Error('Invalid support access approval details')
+        }
+        const result = await approveSupportAccess(context, {
+          schoolId: body.schoolId,
+          requestId: body.requestId,
+        })
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'revoke-support-access': {
+        if (
+          !isUuid(body.schoolId) ||
+          !isUuid(body.grantId) ||
+          typeof body.reason !== 'string'
+        ) {
+          throw new Error('Invalid support access revocation details')
+        }
+        const result = await revokeSupportAccess(context, {
+          schoolId: body.schoolId,
+          grantId: body.grantId,
+          reason: body.reason,
+        })
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'support-read-school-summary': {
+        if (!isUuid(body.schoolId)) throw new Error('Invalid school identifier')
+        const result = await supportReadSchoolSummary(context, body.schoolId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'support-read-students': {
+        if (
+          !isUuid(body.schoolId) ||
+          (body.search !== undefined && typeof body.search !== 'string') ||
+          (body.limit !== undefined &&
+            (typeof body.limit !== 'number' || !Number.isInteger(body.limit))) ||
+          (body.offset !== undefined &&
+            (typeof body.offset !== 'number' || !Number.isInteger(body.offset)))
+        ) {
+          throw new Error('Invalid support learner query')
+        }
+        const result = await supportReadStudents(context, {
+          schoolId: body.schoolId,
+          search: typeof body.search === 'string' ? body.search : undefined,
+          limit: typeof body.limit === 'number' ? body.limit : undefined,
+          offset: typeof body.offset === 'number' ? body.offset : undefined,
+        })
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'request-platform-owner-bootstrap': {
+        if (!isUuid(body.targetAuthUserId) || typeof body.reason !== 'string') {
+          throw new Error('Invalid platform-owner bootstrap request')
+        }
+        const result = await requestPlatformOwnerBootstrap(context, {
+          targetAuthUserId: body.targetAuthUserId,
+          reason: body.reason,
+        })
+        return json(result, 201, refreshHeaders)
+      }
+
+      case 'approve-platform-owner-bootstrap': {
+        if (!isUuid(body.requestId)) throw new Error('Invalid platform-owner request identifier')
+        const result = await approvePlatformOwnerBootstrap(context, body.requestId)
         return json(result, 200, refreshHeaders)
       }
 
