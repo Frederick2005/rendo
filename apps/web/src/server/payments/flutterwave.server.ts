@@ -339,7 +339,9 @@ export async function handleFlutterwaveCallback(request: Request): Promise<Respo
   try {
     const result = await verifyAndApplyFlutterwaveTransaction(transactionId)
     return Response.redirect(
-      paymentCallbackLocation(`/?payment=${result.status === 'successful' ? 'verified' : 'pending'}`),
+      paymentCallbackLocation(
+        `/?payment=${result.status === 'successful' ? 'verified' : 'pending'}`,
+      ),
       303,
     )
   } catch {
