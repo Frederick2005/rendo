@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { withRendoPaymentRuntime } from './db.server'
+import { withRendoPaymentRuntime } from '../db.server'
 
 interface FlutterwaveVerifiedTransaction {
   id: string
