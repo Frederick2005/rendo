@@ -20,17 +20,16 @@ function UnconnectedModule({ view }: { view: string }) {
 }
 
 export function Overview() {
-  const { role, view } = useWorkspace()
+  const { role, view, schoolId } = useWorkspace()
   const isDashboard = roleConfigs[role].nav[0].label === view
-  const isStudentDirectory =
-    view.toLowerCase().includes('student') || view.toLowerCase().includes('class allocation')
+  const isStudentDirectory = view === 'Students' || view === 'Class allocation'
 
   return (
     <div className="workspace-content">
       {isDashboard ? (
         <LiveDemoOverview />
       ) : isStudentDirectory ? (
-        <LiveStudentDirectory />
+        <LiveStudentDirectory key={schoolId ?? 'no-school'} />
       ) : (
         <UnconnectedModule view={view} />
       )}
