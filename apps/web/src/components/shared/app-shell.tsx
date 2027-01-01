@@ -476,7 +476,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                 <div className="avatar">{school?.school_name.charAt(0) ?? 'R'}</div>
                 <span>
                   <strong>{school?.school_name.replace('Rendo Demo: ', '') ?? 'Demo workspace'}</strong>
-                  <small>School administrator preview</small>
+                  <small>Public demo · read-only</small>
                 </span>
               </div>
             </div>
