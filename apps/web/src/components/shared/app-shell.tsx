@@ -4,11 +4,6 @@ export type RoleId =
   'platform' | 'owner' | 'headteacher' | 'teacher' | 'bursar' | 'registrar' | 'parent' | 'student'
 type NavItem = { label: string; icon: string }
 type RoleConfig = {
-  title: string
-  subtitle: string
-  initials: string
-  name: string
-  school: string
   nav: [NavItem, ...NavItem[]]
 }
 
@@ -55,6 +50,10 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
       { label: 'Inventory', icon: 'list' },
       { label: 'Reports', icon: 'chart' },
       { label: 'Settings', icon: 'settings' },
+      { label: 'Modules', icon: 'list' },
+      { label: 'Subscription & billing', icon: 'wallet' },
+      { label: 'Support access', icon: 'shield' },
+      { label: 'Data exports', icon: 'upload' },
     ],
   },
   headteacher: {
@@ -391,7 +390,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
           <div className="workspace-switch">
             <span className="switch-label">WORKSPACE</span>
             <div className="school-switch">
-              <div className="school-monogram">D</div>
+              <div className="school-monogram">{school?.school_name.charAt(0) ?? 'R'}</div>
               <div className="school-switch-copy">
                 <select
                   className="school-switch-select"
@@ -424,7 +423,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               >
                 <Glyph name={item.icon} />
                 <span>{item.label}</span>
-                {item.label === 'Approvals' && <em>3</em>}
               </button>
             ))}
           </nav>
@@ -475,10 +473,10 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               <span className="demo-session-badge">Read-only demo</span>
               <div className="topbar-divider" />
               <div className="profile-button">
-                <div className="avatar">RD</div>
+                <div className="avatar">{school?.school_name.charAt(0) ?? 'R'}</div>
                 <span>
-                  <strong>Rendo Demo</strong>
-                  <small>Public demo access</small>
+                  <strong>{school?.school_name.replace('Rendo Demo: ', '') ?? 'Demo workspace'}</strong>
+                  <small>School administrator preview</small>
                 </span>
               </div>
             </div>
