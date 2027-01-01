@@ -47,6 +47,7 @@ function AccessMessage({ error }: { error: string }) {
 export function ModulesWorkspace() {
   const { school, schoolId } = useWorkspace()
   const [modules, setModules] = useState<ApiRecord[]>([])
+  const [readOnlyDemo, setReadOnlyDemo] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busyModule, setBusyModule] = useState('')
   const [error, setError] = useState('')
@@ -59,8 +60,21 @@ export function ModulesWorkspace() {
     try {
       const result = await postWorkspaceCommand('get-school-modules', { schoolId })
       setModules(apiRows(result))
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load module settings')
+      setReadOnlyDemo(false)
+    } catch {
+      try {
+        const response = await fetch(`/api/demo-modules?schoolId=${encodeURIComponent(schoolId)}`, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        })
+        const data: unknown = await response.json()
+        if (!response.ok || !isApiRecord(data)) throw new Error('Demo modules could not be loaded')
+        setModules(apiRows(data.modules))
+        setReadOnlyDemo(true)
+        setError('')
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Could not load module settings')
+      }
     } finally {
       setLoading(false)
     }
@@ -71,7 +85,7 @@ export function ModulesWorkspace() {
   }, [load])
 
   async function toggleModule(module: ApiRecord) {
-    if (!schoolId) return
+    if (!schoolId || readOnlyDemo) return
     const moduleKey = apiString(module.module_key)
     setBusyModule(moduleKey)
     setError('')
@@ -107,6 +121,7 @@ export function ModulesWorkspace() {
           Refresh
         </button>
       </div>
+      {readOnlyDemo && <div className="workspace-notice">This public demo reads module settings directly from Supabase. Changes require an authenticated school-owner membership.</div>}
       {message && <div className="workspace-notice workspace-notice-success">{message}</div>}
       {error && (error.includes('permission') || error.includes('authenticated') || error.includes('AAL2') || error.includes('two-factor')) ? (
         <AccessMessage error={error} />
@@ -145,11 +160,12 @@ export function ModulesWorkspace() {
                 <div className="phase1b-card-footer">
                   <button
                     className={enabled ? 'workspace-button workspace-button-secondary' : 'workspace-button'}
-                    disabled={core || !entitled || busyModule === key || loading}
+                    disabled={readOnlyDemo || core || !entitled || busyModule === key || loading}
                     onClick={() => void toggleModule(module)}
                   >
                     {busyModule === key ? 'Saving…' : enabled ? 'Disable module' : 'Enable module'}
                   </button>
+                  {readOnlyDemo && <small>Public demo is read-only.</small>}
                   {core && <small>Core modules cannot be disabled.</small>}
                   {!core && !entitled && <small>Upgrade the subscription to enable this module.</small>}
                 </div>
