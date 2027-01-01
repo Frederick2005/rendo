@@ -226,14 +226,61 @@ export async function verifyAndApplyFlutterwaveTransaction(transactionId: string
   return { status: transaction.status, paymentId: null }
 }
 
+async function readWebhookPayload(request: Request): Promise<unknown> {
+  const reader = request.body?.getReader()
+  if (!reader) throw new Error('Webhook payload is empty')
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      totalBytes += value.byteLength
+      if (totalBytes > 16_384) {
+        await reader.cancel()
+        throw new RangeError('Webhook payload is too large')
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+
+  const bytes = new Uint8Array(totalBytes)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return JSON.parse(new TextDecoder().decode(bytes)) as unknown
+}
+
+function paymentCallbackLocation(path: string): URL {
+  const configuredOrigin = process.env.APP_BASE_URL
+  if (!configuredOrigin) throw new Error('APP_BASE_URL must be configured on the server')
+  const origin = new URL(configuredOrigin)
+  if (
+    origin.protocol !== 'https:' &&
+    origin.hostname !== 'localhost' &&
+    origin.hostname !== '127.0.0.1'
+  ) {
+    throw new Error('APP_BASE_URL must use HTTPS outside local development')
+  }
+  return new URL(path, origin)
+}
+
 export async function handleFlutterwaveWebhook(request: Request): Promise<Response> {
   const secretHash = process.env.FLW_SECRET_HASH
   if (!secretHash) {
     return Response.json({ error: 'Payment webhook is not configured' }, { status: 503 })
   }
-  const contentLength = Number(request.headers.get('content-length') ?? '0')
-  if (contentLength > 16_384) {
-    return Response.json({ error: 'Webhook payload is too large' }, { status: 413 })
+  const contentLengthHeader = request.headers.get('content-length')
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader)
+    if (!Number.isSafeInteger(contentLength) || contentLength < 0 || contentLength > 16_384) {
+      return Response.json({ error: 'Webhook payload is too large' }, { status: 413 })
+    }
   }
   const signature = request.headers.get('verif-hash')
   if (!signature || !safeEqual(signature, secretHash)) {
@@ -242,9 +289,12 @@ export async function handleFlutterwaveWebhook(request: Request): Promise<Respon
 
   let payload: unknown
   try {
-    payload = await request.json()
-  } catch {
-    return Response.json({ error: 'Invalid webhook payload' }, { status: 400 })
+    payload = await readWebhookPayload(request)
+  } catch (error) {
+    return Response.json(
+      { error: error instanceof RangeError ? 'Webhook payload is too large' : 'Invalid webhook payload' },
+      { status: error instanceof RangeError ? 413 : 400 },
+    )
   }
 
   try {
@@ -275,16 +325,23 @@ export async function handleFlutterwaveWebhook(request: Request): Promise<Respon
 
 export async function handleFlutterwaveCallback(request: Request): Promise<Response> {
   const url = new URL(request.url)
-  const transactionId = url.searchParams.get('transaction_id')
-  if (!transactionId) {
-    return Response.redirect(new URL('/?payment=unverified', url.origin), 303)
+  let unverifiedLocation: URL
+  try {
+    unverifiedLocation = paymentCallbackLocation('/?payment=unverified')
+  } catch {
+    return Response.json({ error: 'Payment callback is not configured' }, { status: 503 })
   }
+
+  const transactionId = url.searchParams.get('transaction_id')
+  if (!transactionId) return Response.redirect(unverifiedLocation, 303)
 
   try {
     const result = await verifyAndApplyFlutterwaveTransaction(transactionId)
-    const state = result.status === 'successful' ? 'verified' : 'pending'
-    return Response.redirect(new URL(`/?payment=${state}`, url.origin), 303)
+    return Response.redirect(
+      paymentCallbackLocation(`/?payment=${result.status === 'successful' ? 'verified' : 'pending'}`),
+      303,
+    )
   } catch {
-    return Response.redirect(new URL('/account/billing?payment=unverified', url.origin), 303)
+    return Response.redirect(paymentCallbackLocation('/account/billing?payment=unverified'), 303)
   }
 }
