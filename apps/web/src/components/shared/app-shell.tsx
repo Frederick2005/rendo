@@ -14,11 +14,6 @@ type RoleConfig = {
 
 export const roleConfigs: Record<RoleId, RoleConfig> = {
   platform: {
-    title: 'Platform admin',
-    subtitle: 'Mathyra operations',
-    initials: 'MA',
-    name: 'Mathyra Admin',
-    school: 'Rendo Platform',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Schools', icon: 'school' },
@@ -31,11 +26,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   owner: {
-    title: 'School owner',
-    subtitle: 'Leadership workspace',
-    initials: 'JM',
-    name: 'Jane Mukasa',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'School profile', icon: 'school' },
@@ -68,11 +58,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   headteacher: {
-    title: 'Headteacher',
-    subtitle: 'School leadership',
-    initials: 'DK',
-    name: 'David Kato',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Attendance', icon: 'calendar' },
@@ -87,11 +72,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   teacher: {
-    title: 'Teacher',
-    subtitle: 'Teaching workspace',
-    initials: 'AN',
-    name: 'Agnes Nanyonga',
-    school: 'Greenhill College',
     nav: [
       { label: 'My day', icon: 'grid' },
       { label: 'My classes', icon: 'school' },
@@ -104,11 +84,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   bursar: {
-    title: 'Bursar',
-    subtitle: 'Finance workspace',
-    initials: 'PN',
-    name: 'Peter Nsubuga',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Fee collection', icon: 'wallet' },
@@ -120,11 +95,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   registrar: {
-    title: 'Registrar',
-    subtitle: 'Admissions & records',
-    initials: 'SN',
-    name: 'Sarah Namuli',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Admissions', icon: 'inbox' },
@@ -138,11 +108,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   parent: {
-    title: 'Parent portal',
-    subtitle: 'Family workspace',
-    initials: 'GM',
-    name: 'Grace Mutesi',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'My children', icon: 'users' },
@@ -154,11 +119,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   student: {
-    title: 'Student portal',
-    subtitle: 'Learning workspace',
-    initials: 'TM',
-    name: 'Tendo Mutesi',
-    school: 'Greenhill College',
     nav: [
       { label: 'My overview', icon: 'grid' },
       { label: 'My timetable', icon: 'clock' },
