@@ -677,6 +677,16 @@ BEGIN
       grace_ends_at = now() + interval '1 year 14 days',
       read_only_until = now() + interval '1 year 28 days'
   WHERE school_id = v_school_created;
+
+  PERFORM set_config('app.requested_school_id', v_school_created::text, true);
+  INSERT INTO public.students (
+    school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number
+  )
+  SELECT
+    v_school_created, 'Support', 'Test ' || g,
+    DATE '2010-01-01', 'female', 'enrolled', DATE '2027-01-01',
+    'SUPPORT-' || lpad(g::text, 3, '0')
+  FROM generate_series(1, 10) AS g;
 END
 $phase1b_setup$;
 
