@@ -91,6 +91,37 @@ export async function withRendoRuntime<T>(
   return result as unknown as T
 }
 
+/**
+ * Execute a provider-verified payment operation as the restricted runtime role.
+ * This path has no user JWT and is only used after the server verifies the
+ * provider webhook signature and independently verifies the transaction.
+ */
+export async function withRendoPaymentRuntime<T>(
+  operation: (transaction: RuntimeTransaction) => Promise<T>,
+  providerVerified = false,
+  providerKey = 'flutterwave',
+): Promise<T> {
+  const sql = getDatabase()
+  const result = await sql.begin(async (transaction) => {
+    await transaction.unsafe('SET LOCAL ROLE rendo_runtime')
+    await transaction.unsafe("SET LOCAL search_path = ''")
+    await transaction.unsafe("SELECT set_config('statement_timeout', '10s', true)")
+    await transaction.unsafe("SELECT set_config('lock_timeout', '3s', true)")
+    await transaction.unsafe(
+      "SELECT set_config('idle_in_transaction_session_timeout', '15s', true)",
+    )
+    await transaction.unsafe("SELECT set_config('app.payment_worker', 'true', true)")
+    await transaction.unsafe("SELECT set_config('app.payment_provider_verified', $1, true)", [
+      providerVerified ? 'true' : 'false',
+    ])
+    await transaction.unsafe("SELECT set_config('app.payment_provider_key', $1, true)", [
+      providerKey,
+    ])
+    return operation(transaction)
+  })
+  return result as unknown as T
+}
+
 export async function closeRendoDatabase() {
   if (!database) return
   const current = database
