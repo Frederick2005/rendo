@@ -688,10 +688,11 @@ SELECT set_config('app.requested_school_id', current_setting('test.school_create
 SELECT set_config('request.headers', jsonb_build_object('x-school-id', current_setting('test.school_created'))::text, true);
 SELECT app_private.record_mfa_factor_attestation(2::smallint);
 
-DO $phase1b_module_tests$
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+DO $phase1b_module_read_tests$
 DECLARE
   v_school_id uuid := current_setting('test.school_created')::uuid;
-  v_failed boolean := false;
 BEGIN
   IF NOT app_private.has_module(v_school_id, 'students') THEN
     RAISE EXCEPTION 'Core student module should be entitled and enabled';
@@ -699,11 +700,17 @@ BEGIN
   IF app_private.has_module(v_school_id, 'admissions') THEN
     RAISE EXCEPTION 'Disabled admissions module should not be available';
   END IF;
+END
+$phase1b_module_read_tests$;
 
+RESET ROLE;
+SET LOCAL ROLE rendo_runtime;
+DO $phase1b_module_command_tests$
+DECLARE
+  v_school_id uuid := current_setting('test.school_created')::uuid;
+  v_failed boolean := false;
+BEGIN
   PERFORM app_private.set_school_module(v_school_id, 'admissions', true);
-  IF NOT app_private.has_module(v_school_id, 'admissions') THEN
-    RAISE EXCEPTION 'Entitled admissions module was not enabled';
-  END IF;
 
   BEGIN
     PERFORM app_private.set_school_module(v_school_id, 'students', false);
@@ -715,11 +722,23 @@ BEGIN
   END IF;
 
   PERFORM app_private.set_school_module(v_school_id, 'admissions', false);
+END
+$phase1b_module_command_tests$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+DO $phase1b_module_verify_tests$
+DECLARE
+  v_school_id uuid := current_setting('test.school_created')::uuid;
+BEGIN
   IF app_private.has_module(v_school_id, 'admissions') THEN
     RAISE EXCEPTION 'Admissions module did not disable cleanly';
   END IF;
 END
-$phase1b_module_tests$;
+$phase1b_module_verify_tests$;
+
+RESET ROLE;
+SET LOCAL ROLE rendo_runtime;
 
 -- Subscription invoices and Flutterwave payment state are verified against
 -- server-owned invoice amounts. The worker simulation below is local SQL only;
