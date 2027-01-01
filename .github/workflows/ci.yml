@@ -15,10 +15,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: TEMPORARY — print canonical Prettier output
-        run: |
-          pnpm exec prettier apps/web/src/server/payments/flutterwave.server.ts
-          pnpm exec prettier tests/flutterwave-payments.test.ts
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm build
