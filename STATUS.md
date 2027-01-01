@@ -7,7 +7,7 @@ Last updated: 1 January 2027
 Phase 0 design PR #14 was approved and merged. Founder update (1 January 2027): consolidate Phase 1a, Phase 1b and the live demo-data UI integration into one review unit on PR #15 so Claude can audit one complete delivery. Do not open a separate Phase 1b PR. Stop after opening the consolidated PR for Claude audit and founder review. Never merge without founder approval.
 
 - [x] Phase 0 design accepted and merged (PR #14).
-- [ ] Consolidated Phase 1 delivery — PR [#15](https://github.com/Frederick2005/rendo/pull/15) remains open and unmerged. Phase 1a security plus live demo-data connection are implemented; Phase 1b module switches, subscriptions, subscription billing, support-access grants and full-export workflows are being added to the same review unit.
+- [ ] Consolidated Phase 1 delivery — PR [#15](https://github.com/Frederick2005/rendo/pull/15) remains open and unmerged. Phase 1a security, the live synthetic demo and Phase 1b modules/subscriptions/billing/support/export workflows are implemented in the same review unit. The PR remains open and unmerged for Claude's consolidated audit.
 - [ ] Phase 2 persistent student registration/search/ID cards — student CRUD and ID-card workflows remain deferred; the five-school synthetic seed was moved into 1a by founder request.
 - [ ] Phase 3 staff and academic setup.
 - [ ] Phase 4 attendance including offline capture.
@@ -23,12 +23,17 @@ Phase 0 design PR #14 was approved and merged. Founder update (1 January 2027): 
 - [x] Supabase read-only demo API, RLS-limited to the synthetic schools; live school selector, dashboard counts, recent learners and paginated/searchable student directory use database responses rather than frontend sample records.
 - [x] Anonymous direct writes remain denied; the Supabase security advisor returned zero lints after switching the demo read functions to invoker permissions and RLS.
 - [x] Hosted security SQL test passed after final privilege changes; test transaction rolled back. Verification found zero test Auth users, invitations or school-creation requests remaining.
-- [x] Supabase security advisor returned zero lints.
+- [x] Supabase security advisor returned zero lints after Phase 1a and Phase 1b changes.
 - [x] Authenticated direct table writes denied; direct permission/module catalog reads denied; platform admin/MFA/audit/identity tables have no direct authenticated SELECT.
-- [ ] Fresh local `supabase db reset`, demo RPC/Data API assertions and the existing tenant-isolation test must pass in the latest CI run.
-- [ ] Application format/lint/build/typecheck/unit/smoke checks and browser bundle secret scan must pass after the live UI changes.
+- [ ] Fresh local `supabase db reset`, complete Phase 1a/1b SQL assertions, demo RPC/Data API assertions and existing tenant-isolation tests must pass in the latest CI run.
+- [ ] Application format/lint/build/typecheck/unit/smoke checks and browser bundle secret scan must pass after the Phase 1b UI and payment changes.
 - [ ] Real email/SMS delivery, real TOTP enrollment and full browser Auth flow remain unverified; no SMTP/SMS provider is configured.
-- [x] Live demo UI reads through a server-side PostgREST adapter using the publishable key only; no service-role or database password is exposed. The public demo is read-only.
+- [x] Live demo UI reads five schools and 5,000 synthetic learner rows through server-side PostgREST using the publishable key only; module settings and the demo subscription summary also come from safe SECURITY INVOKER RPCs under anon RLS. No service-role key or database password is exposed. The public demo is read-only.
+- [x] Phase 1b: subscription plan entitlements, module dependency checks, billing invoices, idempotent Flutterwave checkout attempts, provider-side transaction verification, webhook signature validation, duplicate/replay protection, verified failure retries, support access grants, audited read-only support operations, full-export request/approval metadata, private export bucket and two-person platform-owner bootstrap.
+- [x] Phase 1b school-owner workspaces are wired to database-backed server operations: Modules, Subscription & billing, Support access and Data exports. Public demo views fall back to safe database-backed read-only module/subscription summaries.
+- [ ] Flutterwave credentials, plan prices and production checkout are not configured. No real payments have been attempted. The demo/trial plans remain zero-priced.
+- [ ] Export generation worker, signed-download delivery and retention cleanup remain to be completed.
+- [ ] Platform-owner plan pricing/entitlement management UI remains to be completed.
 - [ ] Claude independent audit and founder review pending. Do not merge.
 
 ## Open items restored from the 31 December review
@@ -79,4 +84,4 @@ Existing domain modules, student ID allocation, academic structure and tenant te
 
 ## Verification
 
-Phase 0 PR #14 is approved and merged. PR #15 remains open and unmerged. Hosted Phase 1a SQL tests and the new demo RPC/RLS tests passed; the Supabase security advisor reports zero lints after the invoker/RLS change. GitHub Actions run `53059666976` passed the earlier Phase 1a baseline, but it predates the live demo UI and latest migration changes. The latest local Supabase, PostgREST and application checks are pending. Remaining gaps include real email/SMS delivery, the full phone/password/TOTP browser journey, authenticated demo write access, production deployment and provider-backed payments.
+Phase 0 PR #14 is approved and merged. PR #15 remains open and unmerged. The hosted temporary project has applied all current Phase 1b migrations. The five-school/5,000-learner seed was verified; hosted `anon`-role calls to the demo module and subscription RPCs returned the expected synthetic-only records; Supabase security advisor reports zero lints. GitHub Actions run `53059666976` passed the earlier Phase 1a baseline, but it predates the consolidated Phase 1b implementation. The latest fresh local Supabase, PostgREST and application checks are pending. Remaining gaps include real email/SMS delivery, the full phone/password/TOTP browser journey, authenticated demo mutations, Flutterwave test credentials and checkout smoke, paid plan prices, export generation/download and production deployment.
