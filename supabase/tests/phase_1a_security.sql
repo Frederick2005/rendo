@@ -56,6 +56,7 @@ DECLARE
   v_user_d uuid := '44444444-4444-4444-8444-444444444444';
   v_user_e uuid := '55555555-5555-4555-8555-555555555555';
   v_user_f uuid := '66666666-6666-4666-8666-666666666666';
+  v_user_g uuid := '77777777-7777-4777-8777-777777777777';
   v_profile_a uuid;
   v_profile_b uuid;
   v_owner_role uuid;
@@ -86,6 +87,8 @@ BEGIN
     (v_user_e, 'authenticated', 'authenticated', 'security-e@rendo.invalid', now(), NULL, NULL,
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
     (v_user_f, 'authenticated', 'authenticated', 'security-f@rendo.invalid', now(), NULL, NULL,
+     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+    (v_user_g, 'authenticated', 'authenticated', 'security-g@rendo.invalid', now(), NULL, NULL,
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
 
   SELECT id INTO v_profile_a FROM public.users WHERE auth_user_id = v_user_a;
@@ -180,8 +183,8 @@ BEGIN
   INSERT INTO public.platform_admins (
     auth_user_id, created_by_auth_user_id, approved_by_auth_user_id, admin_role, status
   ) VALUES
-    (v_user_b, v_user_d, v_user_e, 'platform_admin', 'active'),
-    (v_user_e, v_user_b, v_user_d, 'platform_admin', 'active');
+    (v_user_b, v_user_d, v_user_g, 'platform_admin', 'active'),
+    (v_user_g, v_user_b, v_user_d, 'platform_admin', 'active');
 
   PERFORM set_config('test.profile_a', v_profile_a::text, true);
   PERFORM set_config('test.school_a', v_school_a::text, true);
@@ -192,6 +195,7 @@ BEGIN
   PERFORM set_config('test.user_d', v_user_d::text, true);
   PERFORM set_config('test.user_e', v_user_e::text, true);
   PERFORM set_config('test.user_f', v_user_f::text, true);
+  PERFORM set_config('test.user_g', v_user_g::text, true);
   PERFORM set_config('test.token_one', 'RendoFakeInvitationToken-20270101-001', true);
   PERFORM set_config('test.token_two', 'RendoFakeInvitationToken-20270101-002', true);
   PERFORM set_config('test.token_hash_one', encode(extensions.digest(convert_to('RendoFakeInvitationToken-20270101-001','UTF8'),'sha256'),'hex'), true);
@@ -484,8 +488,8 @@ BEGIN
 END
 $phase1b_owner_self_approval$;
 
-SELECT set_config('request.jwt.claim.sub', current_setting('test.user_e'), true);
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_e'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_g'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_g'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
 SELECT app_private.record_mfa_factor_attestation(2::smallint);
 SELECT app_private.approve_platform_owner_bootstrap(
   current_setting('test.owner_bootstrap_request_id')::uuid
