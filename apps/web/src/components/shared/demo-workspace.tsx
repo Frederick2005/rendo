@@ -32,29 +32,32 @@ function useDemoStudents(schoolId: string | null, search: string, page: number, 
       offset: String((page - 1) * pageSize),
     })
 
-    setLoading(true)
-    setError(null)
-    fetch(`/api/demo-students?${params.toString()}`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
+    void Promise.resolve().then(() => {
+      if (controller.signal.aborted) return
+      setLoading(true)
+      setError(null)
+      return fetch(`/api/demo-students?${params.toString()}`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      })
+        .then(async (response) => {
+          const body: unknown = await response.json()
+          if (!response.ok || typeof body !== 'object' || body === null || !('students' in body)) {
+            throw new Error('Learner records could not be loaded.')
+          }
+          const rows = (body as { students: unknown }).students
+          if (!Array.isArray(rows)) throw new Error('Learner records response was invalid.')
+          setStudents(rows as DemoStudent[])
+        })
+        .catch((reason: unknown) => {
+          if (reason instanceof DOMException && reason.name === 'AbortError') return
+          setError(reason instanceof Error ? reason.message : 'Learner records could not be loaded.')
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false)
+        })
     })
-      .then(async (response) => {
-        const body: unknown = await response.json()
-        if (!response.ok || typeof body !== 'object' || body === null || !('students' in body)) {
-          throw new Error('Learner records could not be loaded.')
-        }
-        const rows = (body as { students: unknown }).students
-        if (!Array.isArray(rows)) throw new Error('Learner records response was invalid.')
-        setStudents(rows as DemoStudent[])
-      })
-      .catch((reason: unknown) => {
-        if (reason instanceof DOMException && reason.name === 'AbortError') return
-        setError(reason instanceof Error ? reason.message : 'Learner records could not be loaded.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
 
     return () => controller.abort()
   }, [schoolId, search, page, pageSize])
