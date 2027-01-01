@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { AuthContext } from './auth/auth-context.server'
-import { withRendoRuntime } from './db.server'
+import { withRendoRuntime, type RuntimeTransaction } from './db.server'
 import { listVerifiedTotpFactorCount } from './auth/supabase-auth.server'
 
 function firstString(rows: Record<string, unknown>[], field: string): string {
@@ -127,7 +127,7 @@ export async function changeMemberRole(
 async function withAttestedRuntime<T>(
   context: AuthContext,
   requestedSchoolId: string | null,
-  operation: (transaction: Parameters<Parameters<typeof withRendoRuntime>[2]>[0]) => Promise<T>,
+  operation: (transaction: RuntimeTransaction) => Promise<T>,
 ): Promise<T> {
   if (context.claims.aal !== 'aal2') {
     throw new Error('Complete two-factor sign-in before this operation')
