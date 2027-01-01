@@ -4,11 +4,10 @@ Last updated: 1 January 2027
 
 ## Current delivery plan
 
-Phase 0 design PR #14 was approved and merged. Phase 1 is split into 1a and 1b. Every implementation unit is a separate PR from latest `main`; stop after opening it for Claude audit and founder review. Never merge without founder approval.
+Phase 0 design PR #14 was approved and merged. Founder update (1 January 2027): consolidate Phase 1a, Phase 1b and the live demo-data UI integration into one review unit on PR #15 so Claude can audit one complete delivery. Do not open a separate Phase 1b PR. Stop after opening the consolidated PR for Claude audit and founder review. Never merge without founder approval.
 
 - [x] Phase 0 design accepted and merged (PR #14).
-- [ ] Phase 1a secure foundation — PR [#15](https://github.com/Frederick2005/rendo/pull/15) is open on `phase-1a/supabase-auth-security`; awaiting CI and Claude audit.
-- [ ] Phase 1b platform operations — deferred: module switches, subscriptions/entitlements, support-access grants and full-export request/approval.
+- [ ] Consolidated Phase 1 delivery — PR [#15](https://github.com/Frederick2005/rendo/pull/15) remains open and unmerged. Phase 1a security plus live demo-data connection are implemented; Phase 1b module switches, subscriptions, subscription billing, support-access grants and full-export workflows are being added to the same review unit.
 - [ ] Phase 2 persistent student registration/search/ID cards — student CRUD and ID-card workflows remain deferred; the five-school synthetic seed was moved into 1a by founder request.
 - [ ] Phase 3 staff and academic setup.
 - [ ] Phase 4 attendance including offline capture.
@@ -21,13 +20,15 @@ Phase 0 design PR #14 was approved and merged. Phase 1 is split into 1a and 1b. 
 - [x] Forward migrations 0006–0014 for Auth profile linkage, private roles, helper allow-list, server-only command functions, invitation/approval workflows, MFA attestation and narrowed function-owner grants.
 - [x] Email/phone password sign-in, signup/verification, password recovery, encrypted HttpOnly session cookie, TOTP enrollment/challenge/verification UI and server command endpoints authored.
 - [x] Five fictional Ugandan schools seeded: 500, 750, 1,000, 1,250 and 1,500 learners (5,000 total).
+- [x] Supabase read-only demo API, RLS-limited to the synthetic schools; live school selector, dashboard counts, recent learners and paginated/searchable student directory use database responses rather than frontend sample records.
+- [x] Anonymous direct writes remain denied; the Supabase security advisor returned zero lints after switching the demo read functions to invoker permissions and RLS.
 - [x] Hosted security SQL test passed after final privilege changes; test transaction rolled back. Verification found zero test Auth users, invitations or school-creation requests remaining.
 - [x] Supabase security advisor returned zero lints.
 - [x] Authenticated direct table writes denied; direct permission/module catalog reads denied; platform admin/MFA/audit/identity tables have no direct authenticated SELECT.
-- [ ] Fresh local `supabase db reset`, SQL security assertions and real PostgREST Data API tenant-isolation test must pass in CI.
-- [ ] Application format/lint/build/typecheck/unit/smoke checks and browser bundle secret scan must pass in CI.
+- [ ] Fresh local `supabase db reset`, demo RPC/Data API assertions and the existing tenant-isolation test must pass in the latest CI run.
+- [ ] Application format/lint/build/typecheck/unit/smoke checks and browser bundle secret scan must pass after the live UI changes.
 - [ ] Real email/SMS delivery, real TOTP enrollment and full browser Auth flow remain unverified; no SMTP/SMS provider is configured.
-- [ ] Server DB login password and `SESSION_COOKIE_SECRET` have not been provisioned. No web-app database connection has been attempted.
+- [x] Live demo UI reads through a server-side PostgREST adapter using the publishable key only; no service-role or database password is exposed. The public demo is read-only.
 - [ ] Claude independent audit and founder review pending. Do not merge.
 
 ## Open items restored from the 31 December review
@@ -38,13 +39,13 @@ These remain known gaps, not completed work:
 2. **Auth provider integration:** configure/test email confirmation, phone verification and password recovery with the pinned Supabase Auth version. In particular, the phone-number password-recovery flow is not yet verified. SMS provider, sender ID, rate limits and production SMTP are not configured.
 3. **Runtime credential provisioning:** provision the restricted `rendo_server_login` password and `SESSION_COOKIE_SECRET` only in the eventual server secret store. Never place them in GitHub, source code or browser environment.
 4. **End-to-end Auth/MFA:** exercise email/phone signup, verification, password sign-in, recovery, TOTP enrollment of two authenticators, AAL2 sign-in and privileged commands against a disposable local Auth stack.
-5. **Tenant-aware application reads:** database RLS and command operations are implemented, but persistent student registration/search/detail and other domain read/write services remain Phase 2 or later.
+5. **Tenant-aware application writes:** the current public demo only reads synthetic data. Persistent student registration, editing, guardian links, ID-card issuance and other domain writes remain Phase 2 or later and must use authenticated, school-scoped server commands.
 6. **Overlapping menus/navigation:** audit owner, headteacher, registrar and teacher navigation for duplicate/overlapping menu entries, inconsistent route ownership and role leakage. Hiding a menu item is not authorisation.
 7. **Mobile QA:** responsive styles exist, but visual browser QA at phone, tablet and desktop viewports remains outstanding. Include loading, empty and error states in the acceptance checklist.
 
 ## Existing frontend preview coverage (historical snapshot: 30 December 2026)
 
-The following are interactive previews and must not be mistaken for persisted production workflows:
+The following preview components are no longer used by the live demo route. Their hardcoded sample rows and metrics are not rendered; modules without a connected database workflow now show an explicit unavailable/not-yet-connected state:
 
 - Generic module workspaces: Students, Admissions, Staff, Academics, Attendance, Examinations, Finance, Communications, Reports, Inventory, Library, Transport, Boarding, Learning, Portals, Platform Operations and Settings.
 - Dedicated Behaviour, Individual Needs, School Calendar and Facilities workspaces, with tabs, searchable sample lists, detail panels, create forms and in-session state.
@@ -54,7 +55,7 @@ The following are interactive previews and must not be mistaken for persisted pr
 - Owner navigation exposes Approvals and Learning; registrar class-allocation navigation opens the student enrolment workflow.
 - Shared module tables include labelled search/table controls, keyboard-operable detail buttons, modal labelling and horizontal mobile table scrolling.
 
-All preview data is fictional and in-memory. No authentication, persistence, tenant authorisation or live server operations are implied. The responsive CSS was improved, but visual QA at narrow phone, tablet and desktop sizes was still pending at this snapshot.
+Historical note: those components contain old fictional in-memory examples but are not rendered by the current demo workspace. The current dashboard and student directory are populated by live Supabase demo RPCs and are read-only. Visual QA at narrow phone, tablet and desktop sizes remains pending.
 
 ## Competitor audit checklist
 
@@ -78,4 +79,4 @@ Existing domain modules, student ID allocation, academic structure and tenant te
 
 ## Verification
 
-Phase 0 PR #14 is approved and merged. Phase 1a PR #15 is open and unmerged for Claude and founder review. Hosted Phase 1a SQL security tests passed and the Supabase security advisor reports zero lints. GitHub Actions run `53059666976` passed all three jobs: legacy migration tests, fresh local Supabase migrations/seed plus SQL security and real PostgREST Data API tenant-isolation tests, and application format/lint/build/browser-secret scan/typecheck/unit/smoke/audit checks. Remaining verification gaps are real email/SMS delivery, the full phone/password/TOTP browser journey, production server-secret provisioning and production deployment.
+Phase 0 PR #14 is approved and merged. PR #15 remains open and unmerged. Hosted Phase 1a SQL tests and the new demo RPC/RLS tests passed; the Supabase security advisor reports zero lints after the invoker/RLS change. GitHub Actions run `53059666976` passed the earlier Phase 1a baseline, but it predates the live demo UI and latest migration changes. The latest local Supabase, PostgREST and application checks are pending. Remaining gaps include real email/SMS delivery, the full phone/password/TOTP browser journey, authenticated demo write access, production deployment and provider-backed payments.
