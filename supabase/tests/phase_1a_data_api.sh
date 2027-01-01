@@ -168,7 +168,7 @@ create_reader_membership "$SCHOOL_A_ID" "$PROFILE_A_ID"
 create_reader_membership "$SCHOOL_B_ID" "$PROFILE_B_ID"
 STUDENT_B_ID="$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -v school_id="$SCHOOL_B_ID" <<'SQL'
 BEGIN;
-SELECT set_config('app.requested_school_id', :'school_id', true) AS _requested_school_id \\gset
+SELECT set_config('app.requested_school_id', :'school_id', true) AS _requested_school_id \gset
 INSERT INTO public.students (
   school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number
 ) VALUES (
