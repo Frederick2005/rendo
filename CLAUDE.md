@@ -21,7 +21,7 @@ If documents conflict, report the conflict. APPROVED_RULES.md wins over other re
 - Phase 0 is documents only. Do not change application code, SQL, configuration or dependencies during Phase 0.
 - Read `CLAUDE.md`, `AGENTS.md`, `docs/APPROVED_RULES.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, `STATUS.md`, relevant/all `docs/specs`, `docs/research`, all of `db/` and `.github/workflows/ci.yml` before Phase 1 implementation.
 - State exactly what was run and what could not be run. Never claim an untested change works.
-- Use the local Supabase stack and GitHub Actions as the reproducible baseline. Founder-authorized exception (1 January 2027): the single temporary hosted project documented in `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md` may be used for Phase 1a integration tests only. Do not create another hosted project, enable paid services, connect real schools/users, or treat it as production. Preserve evidence and obtain founder confirmation before deleting it.
+- Use the local Supabase stack and GitHub Actions as the reproducible baseline. Founder-authorized exception (1 January 2027): the single temporary hosted project documented in `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md` may be used for synthetic-data integration tests across the consolidated Phase 1 delivery. Do not create another hosted project, enable paid services, connect real schools/users, or treat it as production. Preserve evidence and obtain founder confirmation before deleting it.
 - Use synthetic data only. Never use real learner/staff records in development, tests, screenshots or demos.
 - Avoid TypeScript `any`; use precise types, generics, `unknown` with validation, and narrow interfaces. Any unavoidable third-party boundary must be isolated and justified.
 - Fail closed: missing identity, tenant, permission, module entitlement, MFA assurance, subscription state, version or validation result means deny; never fall back to broader access.
@@ -31,13 +31,13 @@ If documents conflict, report the conflict. APPROVED_RULES.md wins over other re
 
 
 
-## Founder-authorized Phase 1a override (1 January 2027)
+## Founder-authorized Phase 1 override (1 January 2027)
 
 The founder explicitly authorised two scope changes for the current Phase 1a branch:
 - Create and use only the temporary hosted Supabase project recorded in `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md` for fake-data integration tests. This overrides older local-only wording for this one project; local Supabase and CI remain mandatory.
 - Move the guarded seed for five fictional Ugandan schools (500–1,500 learners each) forward from Phase 2 into Phase 1a. Do not load real school or learner data.
 
-Phase 1a and 1b are separate review units. Keep module switches, subscription enforcement, support-access grants and full-export approval workflows out of 1a. Claude must audit the PR; never merge it. The hosted project is not production, has no paid add-ons, and must not be used for real users. Preserve test evidence and ask the founder before irreversible deletion.
+Founder override (1 January 2027): consolidate Phase 1a security, Phase 1b platform operations, payment work confirmed in the chat, and the live demo-data UI connection into the existing PR #15. Do not split this delivery into separate PRs. Claude must audit the complete consolidated change once; never merge it. The hosted project is still temporary and synthetic-data-only, has no paid add-ons, and must not be used for real schools or real learner records. Preserve test evidence and ask the founder before irreversible deletion.
 
 ## Repository map
 - Main web app: `apps/web`
@@ -55,7 +55,7 @@ Phase 1a and 1b are separate review units. Keep module switches, subscription en
 - SQL migrations are the schema source of truth. Generated Supabase database types may be committed. Do not introduce Drizzle as a competing schema or migration authority.
 - Modular monolith, not microservices.
 - Server authorisation AND PostgreSQL RLS for every tenant-owned data area.
-- All exposed tables/views have RLS. Start with revoked default privileges and explicitly grant only the approved minimum. Separate SELECT/INSERT/UPDATE/DELETE policies name `TO authenticated`. No anon access to school data.
+- All exposed tables/views have RLS. Start with revoked default privileges and explicitly grant only the approved minimum. Separate SELECT/INSERT/UPDATE/DELETE policies name their exact roles. No anonymous access to real school data. The founder-authorised public demo is an explicit exception for synthetic `rendo-demo-*` rows only: narrowly scoped RLS permits anonymous reads, while all writes and non-demo school rows remain denied.
 - Tenant identity comes only from the Supabase Auth-verified JWT subject and assurance claim copied transaction-locally by the trusted server. `app_private.current_auth_uid()` reads those verified claim settings because the restricted function-owner role has no `auth` schema access. The browser cannot set them. The school selector remains untrusted until database-confirmed active membership and permission. Never use `user_metadata` for access decisions.
 - Link `public.users` to `auth.users`. People may belong to multiple schools.
 - Security-definer functions only when necessary, in an unexposed schema, with `search_path = ''`, fully qualified names, execute revoked from PUBLIC and narrowly granted.
@@ -75,13 +75,13 @@ Phase 1a and 1b are separate review units. Keep module switches, subscription en
 ## Phase boundaries
 Follow the founder's phase plan and `docs/design/SUPABASE_DESIGN.md`:
 - Phase 0: design documents only.
-- Phase 1a: Supabase CLI/local stack, migrations 0001–0005 preserved in meaning, Auth-verified identity, restricted server/runtime roles, RLS helpers, email/phone password sign-in, MFA, school request/approval, invitations, audit and security tests. The five-school synthetic seed is included by founder request. Phase 1b (module switches, subscriptions, support grants and full-export approval) is deferred.
-- Phase 2: complete persistent student registration/search/ID-card workflow; the five-school synthetic seed is already in Phase 1a.
+- Consolidated Phase 1: Phase 1a security foundation plus Phase 1b module switches, subscriptions/entitlements, subscription payment integration, time-limited school-approved support access and owner-requested/platform-approved full exports. It also includes the founder-requested five-school synthetic seed and live read-only demo UI. Student CRUD and ID-card issuance remain Phase 2 unless the founder explicitly changes scope.
+- Phase 2: complete persistent student registration/editing, guardian links and ID-card issuance/verification; the five-school synthetic seed and read-only demo directory are already in Phase 1.
 - Phase 3: staff and academic setup.
 - Phase 4: attendance including offline capture.
 - Phase 5: marks, approval and report cards.
 - Phase 6: fees, receipts and immutable double-entry ledger.
-Each phase is a separate PR. Stop after each PR for Claude audit and founder review.
+For this consolidated Phase 1 delivery, use the existing PR #15 as the single audit unit. Stop for Claude audit and founder review; never merge.
 
 ## Engineering rules
 - Never trust browser-supplied school IDs, actor IDs, roles, permissions, amounts, student numbers or payment status.
