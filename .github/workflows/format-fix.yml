@@ -1,0 +1,80 @@
+name: Temporary Phase 1 format fix
+
+on:
+  push:
+    branches:
+      - phase-1a/supabase-auth-security
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format changed application and documentation files
+        run: |
+          pnpm exec prettier --write \
+            apps/web/src/components/shared/app-shell.tsx \
+            apps/web/src/components/shared/demo-workspace.tsx \
+            apps/web/src/components/shared/overview-live.tsx \
+            apps/web/src/components/shared/phase1b-workspaces.tsx \
+            apps/web/src/components/shared/workspace-api.ts \
+            apps/web/src/routes/api/demo-modules.ts \
+            apps/web/src/routes/api/demo-subscription.ts \
+            apps/web/src/routes/api/payments/flutterwave/webhook.ts \
+            apps/web/src/routes/api/payments/flutterwave/callback.ts \
+            apps/web/src/routeTree.gen.ts \
+            apps/web/src/server/commands/handlers.server.ts \
+            apps/web/src/server/demo-data.server.ts \
+            apps/web/src/server/db.server.ts \
+            apps/web/src/server/operations.server.ts \
+            apps/web/src/server/payments/flutterwave.server.ts \
+            apps/web/src/styles/app.css \
+            scripts/check-client-secrets.mjs \
+            docs/PHASE_1B_IMPLEMENTATION.md \
+            docs/runbooks/SUBSCRIPTION_BILLING.md \
+            STATUS.md
+      - name: Commit formatting
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            apps/web/src/components/shared/app-shell.tsx \
+            apps/web/src/components/shared/demo-workspace.tsx \
+            apps/web/src/components/shared/overview-live.tsx \
+            apps/web/src/components/shared/phase1b-workspaces.tsx \
+            apps/web/src/components/shared/workspace-api.ts \
+            apps/web/src/routes/api/demo-modules.ts \
+            apps/web/src/routes/api/demo-subscription.ts \
+            apps/web/src/routes/api/payments/flutterwave/webhook.ts \
+            apps/web/src/routes/api/payments/flutterwave/callback.ts \
+            apps/web/src/routeTree.gen.ts \
+            apps/web/src/server/commands/handlers.server.ts \
+            apps/web/src/server/demo-data.server.ts \
+            apps/web/src/server/db.server.ts \
+            apps/web/src/server/operations.server.ts \
+            apps/web/src/server/payments/flutterwave.server.ts \
+            apps/web/src/styles/app.css \
+            scripts/check-client-secrets.mjs \
+            docs/PHASE_1B_IMPLEMENTATION.md \
+            docs/runbooks/SUBSCRIPTION_BILLING.md \
+            STATUS.md
+          git commit -m "style: format consolidated Phase 1 workspaces"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
