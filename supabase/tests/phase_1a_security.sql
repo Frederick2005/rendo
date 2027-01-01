@@ -576,6 +576,221 @@ BEGIN
 END
 $post_command_checks$;
 
+-- Phase 1b: subscription entitlements, module dependency checks, time-limited
+-- support access and platform-owner-approved full exports.
+DO $phase1b_setup$
+DECLARE
+  v_school_created uuid := current_setting('test.school_created')::uuid;
+  v_demo_plan_id uuid;
+BEGIN
+  INSERT INTO public.platform_admins (
+    auth_user_id, created_by_auth_user_id, approved_by_auth_user_id, admin_role
+  ) VALUES
+    (current_setting('test.user_e')::uuid, current_setting('test.user_d')::uuid,
+     current_setting('test.user_f')::uuid, 'support'),
+    (current_setting('test.user_d')::uuid, current_setting('test.user_b')::uuid,
+     current_setting('test.user_e')::uuid, 'platform_owner');
+
+  SELECT id INTO v_demo_plan_id FROM public.subscription_plans WHERE plan_key = 'demo';
+  UPDATE public.school_subscriptions
+  SET plan_id = v_demo_plan_id,
+      status = 'active',
+      current_period_start = now(),
+      current_period_end = now() + interval '1 year',
+      grace_ends_at = now() + interval '1 year 14 days',
+      read_only_until = now() + interval '1 year 28 days'
+  WHERE school_id = v_school_created;
+END
+$phase1b_setup$;
+
+SET LOCAL ROLE rendo_server_login;
+SET LOCAL ROLE rendo_runtime;
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_a'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_a'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT set_config('app.requested_school_id', current_setting('test.school_created'), true);
+SELECT set_config('request.headers', jsonb_build_object('x-school-id', current_setting('test.school_created'))::text, true);
+SELECT app_private.record_mfa_factor_attestation(2::smallint);
+
+DO $phase1b_module_tests$
+DECLARE
+  v_school_id uuid := current_setting('test.school_created')::uuid;
+  v_failed boolean := false;
+BEGIN
+  IF NOT app_private.can_school_mutate(v_school_id) THEN
+    RAISE EXCEPTION 'Active demo subscription should permit school mutations';
+  END IF;
+  IF NOT app_private.has_module(v_school_id, 'students') THEN
+    RAISE EXCEPTION 'Core student module should be entitled and enabled';
+  END IF;
+  IF app_private.has_module(v_school_id, 'admissions') THEN
+    RAISE EXCEPTION 'Disabled admissions module should not be available';
+  END IF;
+
+  PERFORM app_private.set_school_module(v_school_id, 'admissions', true);
+  IF NOT app_private.has_module(v_school_id, 'admissions') THEN
+    RAISE EXCEPTION 'Entitled admissions module was not enabled';
+  END IF;
+
+  BEGIN
+    PERFORM app_private.set_school_module(v_school_id, 'students', false);
+  EXCEPTION WHEN check_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'A module dependency was disabled while a dependent module remained enabled';
+  END IF;
+
+  PERFORM app_private.set_school_module(v_school_id, 'admissions', false);
+  IF app_private.has_module(v_school_id, 'admissions') THEN
+    RAISE EXCEPTION 'Admissions module did not disable cleanly';
+  END IF;
+END
+$phase1b_module_tests$;
+
+-- A support user has no standing school membership. The school owner approves
+-- a maximum-four-hour read-only grant, and every support read is audited.
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_e'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_e'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT app_private.record_mfa_factor_attestation(2::smallint);
+SELECT set_config(
+  'test.support_request_id',
+  app_private.request_support_access(
+    current_setting('test.school_created')::uuid,
+    'Investigate the demo learner directory issue reported by the school owner.',
+    ARRAY['students.read']::text[],
+    240::smallint
+  )::text,
+  true
+);
+
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_a'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_a'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT app_private.record_mfa_factor_attestation(2::smallint);
+SELECT set_config(
+  'test.support_grant_id',
+  app_private.approve_support_access(current_setting('test.support_request_id')::uuid)::text,
+  true
+);
+
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_e'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_e'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+DO $phase1b_support_read_tests$
+DECLARE
+  v_school_id uuid := current_setting('test.school_created')::uuid;
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM app_private.support_read_students(v_school_id, '', 10, 0);
+  IF v_count <> 10 THEN
+    RAISE EXCEPTION 'Approved support grant did not return the requested 10 learner rows';
+  END IF;
+END
+$phase1b_support_read_tests$;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_a'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_a'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT app_private.revoke_support_access(
+  current_setting('test.support_grant_id')::uuid,
+  'The approved support investigation is complete.'
+);
+
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_e'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_e'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+DO $phase1b_support_revoke_tests$
+DECLARE
+  v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM app_private.support_read_students(
+      current_setting('test.school_created')::uuid, '', 10, 0
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Revoked support grant still permitted a school-data read';
+  END IF;
+END
+$phase1b_support_revoke_tests$;
+
+-- A school owner can request an export even when subscription access is later
+-- restricted. Only a platform owner with fresh two-factor attestation can
+-- approve, record and release the private export artifact.
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_a'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_a'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT set_config('app.requested_school_id', current_setting('test.school_created'), true);
+SELECT set_config('request.headers', jsonb_build_object('x-school-id', current_setting('test.school_created'))::text, true);
+SELECT set_config(
+  'test.export_request_id',
+  app_private.request_school_export(
+    current_setting('test.school_created')::uuid,
+    'Provide a complete copy of the school data for the school owner.'
+  )::text,
+  true
+);
+
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_d'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_d'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT app_private.record_mfa_factor_attestation(2::smallint);
+SELECT app_private.approve_school_export(current_setting('test.export_request_id')::uuid);
+SELECT set_config(
+  'test.export_artifact_id',
+  app_private.record_school_export_artifact(
+    current_setting('test.export_request_id')::uuid,
+    'school-exports/' || current_setting('test.school_created') || '/full-export.zip',
+    repeat('a', 64),
+    1024,
+    'zip',
+    now() + interval '7 days'
+  )::text,
+  true
+);
+SELECT app_private.release_school_export(current_setting('test.export_request_id')::uuid);
+RESET ROLE;
+
+DO $phase1b_persisted_checks$
+DECLARE
+  v_school_id uuid := current_setting('test.school_created')::uuid;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.school_subscriptions sub
+    JOIN public.subscription_plans plan ON plan.id = sub.plan_id
+    WHERE sub.school_id = v_school_id AND plan.plan_key = 'demo'
+      AND sub.status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Test school subscription was not retained';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.support_access_events
+    WHERE school_id = v_school_id AND event_key = 'support_access.read'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.support_access_events
+    WHERE school_id = v_school_id AND event_key = 'support_access.revoked'
+  ) THEN
+    RAISE EXCEPTION 'Support access read/revocation audit trail is incomplete';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.school_export_requests
+    WHERE id = current_setting('test.export_request_id')::uuid
+      AND status = 'released'
+      AND released_by_auth_user_id = current_setting('test.user_d')::uuid
+  ) THEN
+    RAISE EXCEPTION 'Full export approval/release state transition did not complete';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.school_export_artifacts
+    WHERE id = current_setting('test.export_artifact_id')::uuid
+      AND school_id = v_school_id
+      AND storage_path LIKE 'school-exports/' || v_school_id::text || '/%'
+  ) THEN
+    RAISE EXCEPTION 'Full export artifact metadata was not recorded under the private school prefix';
+  END IF;
+END
+$phase1b_persisted_checks$;
+
 -- Platform administrators do not gain standing direct access to school records.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', current_setting('test.user_b'), true);
