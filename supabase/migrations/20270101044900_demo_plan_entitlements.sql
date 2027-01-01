@@ -15,7 +15,9 @@ CREATE POLICY subscription_plan_modules_demo_anon_read
     )
   );
 
-CREATE OR REPLACE FUNCTION public.rendo_demo_modules(p_school_id uuid)
+DROP FUNCTION public.rendo_demo_modules(uuid);
+
+CREATE FUNCTION public.rendo_demo_modules(p_school_id uuid)
 RETURNS TABLE (
   module_key text,
   name text,
