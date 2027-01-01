@@ -392,7 +392,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
     return () => controller.abort()
   }, [reloadKey])
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const config = roleConfigs[role]
   const context = useMemo(
     () => ({
@@ -514,14 +513,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                 Security
               </a>
               <span className="demo-session-badge">Read-only demo</span>
-              <button
-                className="icon-button notification-button"
-                aria-label="Notifications"
-                onClick={() => setNotificationsOpen((v) => !v)}
-              >
-                <Glyph name="bell" />
-                <i />
-              </button>
               <div className="topbar-divider" />
               <div className="profile-button">
                 <div className="avatar">RD</div>
@@ -532,16 +523,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               </div>
             </div>
           </header>
-          {notificationsOpen && (
-            <div className="notification-popover">
-              <div className="popover-heading">
-                <strong>Notifications</strong>
-                <span>Today</span>
-              </div>
-              <p>No live notification records are connected to the demo database yet.</p>
-              <button onClick={() => setNotificationsOpen(false)}>Close</button>
-            </div>
-          )}
           <main className="page-content">{children}</main>
           <footer className="page-footer">
             <span>© 2027 Rendo by Mathyra Technologies Ltd.</span>
