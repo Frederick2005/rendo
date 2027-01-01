@@ -107,6 +107,7 @@ Not yet verified:
 - Runtime database connection from the web app. The `rendo_server_login` password and `SESSION_COOKIE_SECRET` must be provisioned only in the eventual server secret store; neither has been committed or exposed.
 - Flutterwave test-mode checkout against provider credentials; unit tests mock the provider. No live key or real payment has been used.
 - Authenticated demo-owner editing workflows; the public demo remains read-only until a safe sandbox identity is implemented.
+- No Vercel project is currently connected in the linked Vercel account, so this branch has no live preview deployment. A preview project still needs to be created/linked and configured with server-side `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; never add a service-role key to the browser.
 - Production deployment and live user onboarding.
 
 ## Review gates
