@@ -78,6 +78,10 @@ BEGIN
     RAISE EXCEPTION 'Anonymous users unexpectedly have direct student write privileges';
   END IF;
 
+  IF has_table_privilege('anon', 'public.school_settings', 'SELECT') THEN
+    RAISE EXCEPTION 'Anonymous users unexpectedly have access to private school settings JSON';
+  END IF;
+
   IF has_table_privilege('anon', 'public.school_memberships', 'SELECT') THEN
     RAISE EXCEPTION 'Anonymous users unexpectedly have membership table SELECT';
   END IF;
