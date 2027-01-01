@@ -905,7 +905,7 @@ BEGIN
     AND c.relname IN (
       'student_identity_details','student_medical_records',
       'student_safeguarding_records','platform_support_access_grants',
-      'support_access_events'
+      'support_access_events','platform_owner_bootstrap_requests'
     )
     AND has_table_privilege('authenticated', c.oid, 'SELECT');
   IF v_count <> 0 THEN RAISE EXCEPTION 'authenticated has direct SELECT on a restricted sensitive/support table'; END IF;
@@ -920,7 +920,8 @@ BEGIN
       'set_school_module','request_school_export','approve_school_export','deny_school_export',
       'record_school_export_artifact','release_school_export','request_support_access',
       'approve_support_access','revoke_support_access','record_support_access_read',
-      'support_read_school_summary','support_read_students'
+      'support_read_school_summary','support_read_students',
+      'request_platform_owner_bootstrap','approve_platform_owner_bootstrap'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'rendo_runtime can execute % unapproved private functions', v_count; END IF;
 
@@ -936,7 +937,8 @@ BEGIN
       'audit_events','platform_audit_events','outbox_events','student_id_settings',
       'user_mfa_security_state','school_subscriptions','subscription_invoices',
       'support_access_requests','support_access_grants','school_export_requests',
-      'school_export_artifacts','subscription_events','support_access_events','school_export_events'
+      'school_export_artifacts','subscription_events','support_access_events','school_export_events',
+      'platform_admins','platform_owner_bootstrap_requests'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'function owner has write access to % unapproved tables', v_count; END IF;
 
