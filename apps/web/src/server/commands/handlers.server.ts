@@ -8,6 +8,7 @@ import {
   createSchoolInvitation,
   requestSchoolCreation,
   setSchoolModule,
+  createSubscriptionCheckout,
   requestSchoolExport,
   approveSchoolExport,
   denySchoolExport,
@@ -157,6 +158,31 @@ export async function handleCommandRequest(request: Request) {
           schoolId: body.schoolId,
           membershipId: body.membershipId,
           roleKey: body.roleKey,
+        })
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'create-subscription-checkout': {
+        if (
+          !isUuid(body.schoolId) ||
+          !isUuid(body.invoiceId) ||
+          typeof body.idempotencyKey !== 'string' ||
+          typeof body.customerName !== 'string' ||
+          typeof body.customerEmail !== 'string' ||
+          typeof body.customerPhone !== 'string'
+        ) {
+          throw new Error('Invalid subscription checkout details')
+        }
+        const appOrigin = process.env.APP_BASE_URL
+        if (!appOrigin) throw new Error('APP_BASE_URL must be configured on the server')
+        const result = await createSubscriptionCheckout(context, {
+          schoolId: body.schoolId,
+          invoiceId: body.invoiceId,
+          idempotencyKey: body.idempotencyKey,
+          customerName: body.customerName,
+          customerEmail: body.customerEmail,
+          customerPhone: body.customerPhone,
+          appOrigin,
         })
         return json(result, 200, refreshHeaders)
       }
