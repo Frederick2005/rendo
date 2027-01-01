@@ -372,9 +372,16 @@ BEGIN
 
   SELECT id INTO v_payment_id
   FROM public.platform_payments
-  WHERE tx_ref = p_tx_ref;
+  WHERE tx_ref = p_tx_ref
+    AND provider_transaction_id = p_provider_transaction_id
+    AND amount_minor = p_amount_minor
+    AND currency_code = p_currency_code;
   IF v_payment_id IS NOT NULL THEN
     RETURN v_payment_id;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.platform_payments WHERE tx_ref = p_tx_ref) THEN
+    RAISE EXCEPTION 'duplicate payment reference does not match the recorded transaction'
+      USING ERRCODE = '23514';
   END IF;
 
   IF v_attempt.status <> 'pending'
