@@ -181,6 +181,7 @@ export function ModulesWorkspace() {
 export function BillingWorkspace() {
   const { school, schoolId } = useWorkspace()
   const [subscription, setSubscription] = useState<ApiRecord | null>(null)
+  const [readOnlyDemo, setReadOnlyDemo] = useState(false)
   const [invoices, setInvoices] = useState<ApiRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -202,8 +203,24 @@ export function BillingWorkspace() {
       ])
       setSubscription(isApiRecord(subscriptionResult) ? subscriptionResult : null)
       setInvoices(apiRows(invoiceResult))
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load billing information')
+      setReadOnlyDemo(false)
+    } catch {
+      try {
+        const response = await fetch(`/api/demo-subscription?schoolId=${encodeURIComponent(schoolId)}`, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        })
+        const data: unknown = await response.json()
+        if (!response.ok || !isApiRecord(data) || !isApiRecord(data.subscription)) {
+          throw new Error('Demo subscription could not be loaded')
+        }
+        setSubscription(data.subscription)
+        setInvoices([])
+        setReadOnlyDemo(true)
+        setError('')
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Could not load billing information')
+      }
     } finally {
       setLoading(false)
     }
@@ -274,7 +291,8 @@ export function BillingWorkspace() {
           Refresh
         </button>
       </div>
-      {message && <div className="workspace-notice workspace-notice-success">{message}</div>}
+      {readOnlyDemo && <div className="workspace-notice">Public demo subscription data is loaded from Supabase. Billing changes require an authenticated school-owner membership.</div>}
+      {message && <div className="workspace-notice workspace-notice-success">{message}</div>
       {error && (error.includes('permission') || error.includes('authenticated') || error.includes('AAL2') || error.includes('two-factor')) ? (
         <AccessMessage error={error} />
       ) : error ? (
@@ -308,7 +326,7 @@ export function BillingWorkspace() {
                 <h2>Invoices</h2>
                 <p>Invoices are generated from the plan price stored in the database.</p>
               </div>
-              <button className="workspace-button" onClick={() => void issueInvoice()} disabled={busy || planAmount <= 0}>
+              <button className="workspace-button" onClick={() => void issueInvoice()} disabled={busy || readOnlyDemo || planAmount <= 0}>
                 {busy ? 'Working…' : 'Generate renewal invoice'}
               </button>
             </div>
