@@ -166,8 +166,18 @@ PROFILE_B_ID="$(profile_id "$USER_B_AUTH_ID")"
 
 create_reader_membership "$SCHOOL_A_ID" "$PROFILE_A_ID"
 create_reader_membership "$SCHOOL_B_ID" "$PROFILE_B_ID"
-STUDENT_B_ID="$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
-  -c "INSERT INTO public.students (school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number) VALUES ('$SCHOOL_B_ID'::uuid, 'API', 'Target', DATE '2010-01-01', 'female', 'enrolled', DATE '2027-01-01', 'API-TEST-TARGET') RETURNING id")"
+STUDENT_B_ID="$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -v school_id="$SCHOOL_B_ID" <<'SQL'
+BEGIN;
+SELECT set_config('app.requested_school_id', :'school_id', true) AS _requested_school_id \\gset
+INSERT INTO public.students (
+  school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number
+) VALUES (
+  :'school_id'::uuid, 'API', 'Target', DATE '2010-01-01', 'female', 'enrolled',
+  DATE '2027-01-01', 'API-TEST-TARGET'
+) RETURNING id;
+COMMIT;
+SQL
+)"
 
 # A valid School A member can read School A, but not School B.
 STATUS="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' \
