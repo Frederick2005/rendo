@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { loadAuthContext } from '../../server/auth/auth-context.server'
+import { isDemoAccessEnabled } from '../../server/demo-access.server'
 
 export const Route = createFileRoute('/api/demo')({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (!isDemoAccessEnabled()) {
+          return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+        }
         try {
           const loaded = await loadAuthContext(request)
           const headers = new Headers({ 'Cache-Control': 'no-store', Vary: 'Cookie' })

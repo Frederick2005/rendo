@@ -1220,8 +1220,7 @@ BEGIN
       'mark_subscription_payment_verified','mark_subscription_payment_failed',
       'get_school_subscription','list_subscription_invoices','get_school_modules',
       'list_support_access_requests','list_school_export_requests',
-      'list_pending_school_exports','list_pending_support_access_requests',
-      'list_demo_schools_for_current_user','list_demo_students_for_current_user'
+      'list_pending_school_exports','list_pending_support_access_requests'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'rendo_runtime can execute % unapproved private functions', v_count; END IF;
 

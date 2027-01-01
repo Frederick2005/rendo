@@ -110,6 +110,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/phase_1a_security.sql
+      - name: Install test-only authenticated demo read functions
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/demo_access_setup.sql
       - name: Verify live demo read API and synthetic-only access
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres

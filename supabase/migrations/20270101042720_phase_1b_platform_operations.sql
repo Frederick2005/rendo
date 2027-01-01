@@ -240,6 +240,10 @@ REVOKE ALL ON public.subscription_plans, public.subscription_plan_modules, publi
   public.school_export_requests, public.school_export_artifacts, public.school_export_events
 FROM anon, authenticated;
 
+GRANT SELECT ON public.schools, public.school_settings, public.students,
+  public.student_enrolments, public.classes, public.class_levels, public.academic_years
+TO rendo_function_owner;
+
 GRANT SELECT ON public.subscription_plans, public.subscription_plan_modules, public.module_dependencies
 TO rendo_function_owner;
 GRANT SELECT, INSERT, UPDATE ON public.school_subscriptions, public.subscription_invoices,

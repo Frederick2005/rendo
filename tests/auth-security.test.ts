@@ -7,6 +7,7 @@ import {
 } from '../apps/web/src/server/auth/session.server'
 import { normalizeSignInIdentifier } from '../apps/web/src/server/auth/supabase-auth.server'
 import { safeServerError } from '../apps/web/src/server/errors.server'
+import { isDemoAccessEnabled } from '../apps/web/src/server/demo-access.server'
 
 const session = {
   accessToken: 'access-token-that-must-not-be-readable',
@@ -133,5 +134,20 @@ describe('safe server error responses', () => {
       status: 503,
       message: 'The service is temporarily unavailable. Please retry.',
     })
+  })
+})
+
+describe('demo access feature gate', () => {
+  it('is disabled unless the test environment explicitly enables it', () => {
+    vi.stubEnv('RENDO_DEMO_ACCESS_ENABLED', '')
+    expect(isDemoAccessEnabled()).toBe(false)
+
+    vi.stubEnv('RENDO_DEMO_ACCESS_ENABLED', 'true')
+    expect(isDemoAccessEnabled()).toBe(true)
+
+    vi.stubEnv('RENDO_DEMO_ACCESS_ENABLED', 'false')
+    expect(isDemoAccessEnabled()).toBe(false)
+
+    vi.unstubAllEnvs()
   })
 })

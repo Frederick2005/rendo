@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { loadAuthContext } from '../../server/auth/auth-context.server'
+import { isDemoAccessEnabled } from '../../server/demo-access.server'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -7,6 +8,9 @@ export const Route = createFileRoute('/api/demo-students')({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (!isDemoAccessEnabled()) {
+          return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+        }
         const url = new URL(request.url)
         const schoolId = url.searchParams.get('schoolId') ?? ''
         const search = (url.searchParams.get('search') ?? '').trim()
