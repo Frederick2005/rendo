@@ -231,6 +231,9 @@ BEGIN
   SELECT * INTO v_attempt
   FROM public.platform_payment_attempts
   WHERE school_id = p_school_id AND idempotency_key = p_idempotency_key;
+  IF FOUND AND v_attempt.invoice_id <> p_invoice_id THEN
+    RAISE EXCEPTION 'idempotency key was already used for another invoice';
+  END IF;
   IF NOT FOUND THEN
     SELECT * INTO v_attempt
     FROM public.platform_payment_attempts
