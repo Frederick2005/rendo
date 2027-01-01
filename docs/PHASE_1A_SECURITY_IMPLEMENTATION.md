@@ -1,6 +1,6 @@
 # Phase 1a security implementation
 
-**Status:** In progress; awaiting local CI and independent Claude audit. This document records what has actually been implemented and tested. It is not a production-readiness declaration.
+**Status:** Implementation and fresh local CI pass; awaiting independent Claude audit and founder review. This document records what has actually been implemented and tested. It is not a production-readiness declaration.
 
 ## Founder-authorized scope
 
@@ -8,12 +8,12 @@ On 1 January 2027 the founder authorised:
 - The single temporary hosted Supabase project documented in `PHASE_1A_HOSTED_TEST_AUTHORIZATION.md` for fake-data integration tests, overriding the earlier local-only restriction for this project only.
 - Moving the five-school synthetic seed forward from Phase 2 into Phase 1a.
 
-Phase 1a remains separate from Phase 1b. Module switches, subscriptions/entitlement enforcement, support-access grants and full-export approval workflows remain deferred.
+The founder later expanded PR #15 to include Phase 1b module switches, subscriptions/entitlement enforcement, platform subscription billing, support-access grants and export request/approval metadata. The export-generation worker/download/retention pipeline and platform-owner plan-pricing UI remain outstanding and are part of the single Claude handoff.
 
 ## Database migrations
 
 - The original `db/migrations/0001`–`0005` files remain unchanged. Their five Supabase CLI copies were compared against the originals and are byte-for-byte identical.
-- Forward migrations `20261231230541`–`20261231234007` add the Auth/security boundary and tighten privileges. The hosted migration history contains two identical, idempotent `trusted_auth_claim_context` entries from the initial test setup; both are mirrored locally so fresh local and hosted migration histories match.
+- Forward migrations through `20270101046100` add the Auth/security boundary, Phase 1b module/subscription/payment/support/export foundations and subsequent privilege corrections. Original `db/migrations/0001`–`0005` remain unchanged. Later corrections are forward-only migrations.
 - Do not edit an applied migration. Make later corrections in a new forward migration.
 - `app_private` is not exposed in PostgREST.
 - Every exposed public table has RLS. Authenticated users have no direct table writes.
@@ -32,7 +32,7 @@ Phase 1a remains separate from Phase 1b. Module switches, subscriptions/entitlem
 
 - Sign-in uses email or E.164 phone plus password, following decision D-016.
 - New Auth accounts receive only a minimal `public.users` profile. They gain no school access until verified membership is created through invitation acceptance or school approval.
-- School approval creates school settings, five initial roles and permissions, the owner's membership, audit events and an outbox event. It initializes module-state defaults (core enabled, non-core disabled) only; there is no module-switch UI or mutation command and no subscription is created in Phase 1a.
+- School approval creates school settings, five initial roles and permissions, the owner's membership, audit events and an outbox event. It initializes module-state defaults (core enabled, non-core disabled). Phase 1b adds the server-only module-switch command and attaches a trial subscription to newly approved non-demo schools; no module-switch UI or paid entitlement is assumed for the public demo.
 - Email confirmation, phone verification and password recovery use Supabase Auth one-time codes. Sign-in and password-reset responses do not reveal whether an account exists.
 - Passwords are handled only by Supabase Auth; Rendo does not store password hashes.
 - Sessions are encrypted with AES-256-GCM and held in HttpOnly, SameSite=Lax cookies. Production uses the `__Host-` cookie prefix and Secure.
@@ -70,9 +70,9 @@ The founder requested that the five seeded demo schools be visible from the appl
 - The web server calls these RPCs using only the publishable key. No service-role or database credential is sent to the browser.
 - The workspace school selector, dashboard totals, latest learner list and paginated student directory are now populated from Supabase. Search runs against the database.
 - Modules without persisted database workflows no longer show their old in-memory sample rows or invented metrics; they show an explicit not-yet-connected state instead.
-- The public demo is read-only. Creating or editing learners still requires a real authenticated school membership and a separately tested server command; no anonymous write shortcut was added.
+- The public demo is read-only. Creating or editing learners still requires a real authenticated school membership and a separately tested server command; no anonymous write shortcut was added. A dedicated authenticated demo-owner sandbox is still needed before a visitor can exercise write workflows against the five demo tenants.
 
-Hosted verification: the demo school RPC returned five schools and 5,000 learners; the student RPC returned a 25-row page; anonymous direct table reads were RLS-limited to the synthetic demo records; anonymous write privileges remained absent; and the security advisor returned zero lints. The fresh local Supabase/PostgREST CI rerun remains the reproducibility gate.
+Hosted verification: the demo school RPC returned five schools and 5,000 learners; the student RPC returned a 25-row page; anonymous direct table reads were RLS-limited to the synthetic demo records; anonymous write privileges remained absent; and the security advisor returned zero lints. Fresh local CI passed in run `53096275527`, including migrations/seed, SQL security assertions, live demo RPC checks and real PostgREST tenant-isolation/write-denial requests.
 
 ## Reproducible local test
 
@@ -95,16 +95,18 @@ The CI workflow runs both the SQL security assertions and the real local PostgRE
 Temporary project: `Rendo Test`, reference `ckodywcfxyoubdqtdhmt`, region `eu-west-1`. Creation-time project cost quote was $0/month. It is not production and contains only the five synthetic demo schools.
 
 Verified on the hosted project:
-- All migrations through `20261231234007` applied; the local CLI migration filenames mirror the hosted history, including the duplicate idempotent claim-context entry.
+- All forward migrations through `20270101046100` applied to the temporary hosted test project; the fresh local Supabase reset applies the same migration files and guarded seed.
 - `supabase/tests/phase_1a_security.sql` executed successfully after final privilege tightening.
 - The hosted SQL assertions cover cross-school reads and command attempts, direct table privilege denial, wrong-role and signed-out database-role access, restricted helper/command execution, Auth metadata privilege forgery, two-factor/MFA gates, invitation phone matching, replay rejection, school request/approval and owner membership creation.
-- The separate `supabase/tests/phase_1a_data_api.sh` test exercises actual local PostgREST HTTP requests using disposable local Auth users. It passed in GitHub Actions run `53059666976`, including positive School A/School B reads, cross-school read denial, own/foreign-school write denial, wrong-role permission-catalog denial and signed-out learner-read denial.
+- The separate `supabase/tests/phase_1a_data_api.sh` test exercises actual local PostgREST HTTP requests using disposable local Auth users. It passed in GitHub Actions run `53096275527`: positive School A/School B reads, cross-school read denial, own/foreign-school write denial, wrong-role permission-catalog denial, and anonymous direct reads restricted to the five synthetic demo tenants.
 - Post-test counts: 5 schools, 5,000 students; zero test Auth users, invitations or school-creation requests remained because the security test runs in a rollback transaction.
 - Supabase security advisor returned zero lints.
 
 Not yet verified:
 - Real email/SMS delivery, the phone-password recovery path and the full password/phone-verification/TOTP browser journey. No SMTP/SMS provider has been configured for the temporary project.
 - Runtime database connection from the web app. The `rendo_server_login` password and `SESSION_COOKIE_SECRET` must be provisioned only in the eventual server secret store; neither has been committed or exposed.
+- Flutterwave test-mode checkout against provider credentials; unit tests mock the provider. No live key or real payment has been used.
+- Authenticated demo-owner editing workflows; the public demo remains read-only until a safe sandbox identity is implemented.
 - Production deployment and live user onboarding.
 
 ## Review gates
