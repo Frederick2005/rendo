@@ -90,6 +90,8 @@ export interface FileRoutesByTo {
   '/api/commands': typeof ApiCommandsRoute
   '/api/demo': typeof ApiDemoRoute
   '/api/demo-students': typeof ApiDemoStudentsRoute
+  '/api/payments/flutterwave/webhook': typeof ApiFlutterwaveWebhookRoute
+  '/api/payments/flutterwave/callback': typeof ApiFlutterwaveCallbackRoute
   '/sign-in': typeof SignInRoute
   '/account/security': typeof AccountSecurityRoute
 }
@@ -101,6 +103,8 @@ export interface FileRoutesById {
   '/api/commands': typeof ApiCommandsRoute
   '/api/demo': typeof ApiDemoRoute
   '/api/demo-students': typeof ApiDemoStudentsRoute
+  '/api/payments/flutterwave/webhook': typeof ApiFlutterwaveWebhookRoute
+  '/api/payments/flutterwave/callback': typeof ApiFlutterwaveCallbackRoute
   '/sign-in': typeof SignInRoute
   '/account/security': typeof AccountSecurityRoute
 }
@@ -118,6 +122,10 @@ export interface RootRouteChildren {
   HealthRoute: typeof HealthRoute
   ApiAuthRoute: typeof ApiAuthRoute
   ApiCommandsRoute: typeof ApiCommandsRoute
+  ApiDemoRoute: typeof ApiDemoRoute
+  ApiDemoStudentsRoute: typeof ApiDemoStudentsRoute
+  ApiFlutterwaveWebhookRoute: typeof ApiFlutterwaveWebhookRoute
+  ApiFlutterwaveCallbackRoute: typeof ApiFlutterwaveCallbackRoute
   SignInRoute: typeof SignInRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
 }
