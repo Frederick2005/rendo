@@ -154,10 +154,7 @@ CREATE TABLE IF NOT EXISTS public.support_access_grants (
   revoked_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (expires_at > starts_at AND expires_at <= starts_at + interval '4 hours'),
-  CHECK (scope <@ ARRAY[
-    'school.read', 'students.read', 'academics.read', 'attendance.read',
-    'finance.read', 'reports.read', 'audit.read'
-  ]::text[])
+  CHECK (scope <@ ARRAY['school.read', 'students.read']::text[])
 );
 
 CREATE TABLE IF NOT EXISTS public.support_access_events (
@@ -859,10 +856,7 @@ BEGIN
   IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000
      OR p_duration_minutes NOT BETWEEN 15 AND 240
      OR p_scope IS NULL OR cardinality(p_scope) < 1 OR cardinality(p_scope) > 10
-     OR NOT (p_scope <@ ARRAY[
-       'school.read', 'students.read', 'academics.read', 'attendance.read',
-       'finance.read', 'reports.read', 'audit.read'
-     ]::text[]) THEN
+     OR NOT (p_scope <@ ARRAY['school.read', 'students.read']::text[]) THEN
     RAISE EXCEPTION 'invalid support access request';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.schools WHERE id = p_school_id AND status = 'active') THEN
