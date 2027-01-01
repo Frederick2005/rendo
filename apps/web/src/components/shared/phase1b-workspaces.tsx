@@ -55,8 +55,6 @@ export function ModulesWorkspace() {
 
   const load = useCallback(async () => {
     if (!schoolId) return
-    setLoading(true)
-    setError('')
     try {
       const result = await postWorkspaceCommand('get-school-modules', { schoolId })
       setModules(apiRows(result))
@@ -83,6 +81,12 @@ export function ModulesWorkspace() {
   useEffect(() => {
     void load()
   }, [load])
+
+  async function refresh() {
+    setLoading(true)
+    setError('')
+    await load()
+  }
 
   async function toggleModule(module: ApiRecord) {
     if (!schoolId || readOnlyDemo) return
@@ -119,7 +123,7 @@ export function ModulesWorkspace() {
         </div>
         <button
           className="workspace-button workspace-button-secondary"
-          onClick={() => void load()}
+          onClick={() => void refresh()}
           disabled={loading}
         >
           Refresh
@@ -217,8 +221,6 @@ export function BillingWorkspace() {
 
   const load = useCallback(async () => {
     if (!schoolId) return
-    setLoading(true)
-    setError('')
     try {
       const [subscriptionResult, invoiceResult] = await Promise.all([
         postWorkspaceCommand('get-school-subscription', { schoolId }),
@@ -255,6 +257,12 @@ export function BillingWorkspace() {
   useEffect(() => {
     void load()
   }, [load])
+
+  async function refresh() {
+    setLoading(true)
+    setError('')
+    await load()
+  }
 
   async function issueInvoice() {
     if (!schoolId) return
@@ -318,7 +326,7 @@ export function BillingWorkspace() {
         </div>
         <button
           className="workspace-button workspace-button-secondary"
-          onClick={() => void load()}
+          onClick={() => void refresh()}
           disabled={loading}
         >
           Refresh
@@ -523,8 +531,6 @@ export function SupportAccessWorkspace() {
 
   const load = useCallback(async () => {
     if (!schoolId) return
-    setLoading(true)
-    setError('')
     try {
       setRequests(apiRows(await postWorkspaceCommand('list-support-access-requests', { schoolId })))
     } catch (cause) {
@@ -537,6 +543,12 @@ export function SupportAccessWorkspace() {
   useEffect(() => {
     void load()
   }, [load])
+
+  async function refresh() {
+    setLoading(true)
+    setError('')
+    await load()
+  }
 
   async function approve(requestId: string) {
     if (!schoolId) return
@@ -586,7 +598,7 @@ export function SupportAccessWorkspace() {
         </div>
         <button
           className="workspace-button workspace-button-secondary"
-          onClick={() => void load()}
+          onClick={() => void refresh()}
           disabled={loading}
         >
           Refresh
@@ -670,8 +682,6 @@ export function DataExportsWorkspace() {
 
   const load = useCallback(async () => {
     if (!schoolId) return
-    setLoading(true)
-    setError('')
     try {
       setRequests(apiRows(await postWorkspaceCommand('list-school-export-requests', { schoolId })))
     } catch (cause) {
@@ -684,6 +694,12 @@ export function DataExportsWorkspace() {
   useEffect(() => {
     void load()
   }, [load])
+
+  async function refresh() {
+    setLoading(true)
+    setError('')
+    await load()
+  }
 
   async function requestExport() {
     if (!schoolId) return
@@ -716,7 +732,7 @@ export function DataExportsWorkspace() {
         </div>
         <button
           className="workspace-button workspace-button-secondary"
-          onClick={() => void load()}
+          onClick={() => void refresh()}
           disabled={loading}
         >
           Refresh
