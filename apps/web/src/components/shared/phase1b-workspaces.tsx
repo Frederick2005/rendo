@@ -292,7 +292,7 @@ export function BillingWorkspace() {
         </button>
       </div>
       {readOnlyDemo && <div className="workspace-notice">Public demo subscription data is loaded from Supabase. Billing changes require an authenticated school-owner membership.</div>}
-      {message && <div className="workspace-notice workspace-notice-success">{message}</div>
+      {message && <div className="workspace-notice workspace-notice-success">{message}</div>}
       {error && (error.includes('permission') || error.includes('authenticated') || error.includes('AAL2') || error.includes('two-factor')) ? (
         <AccessMessage error={error} />
       ) : error ? (
