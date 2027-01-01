@@ -394,17 +394,33 @@ END
 $second_tenant_tests$;
 RESET ROLE;
 
--- Anonymous clients cannot read school data.
+-- Anonymous clients can read only the explicitly synthetic demo dataset.
+-- They cannot read private settings or mutate any school table.
 SET LOCAL ROLE anon;
 DO $anon_tests$
 DECLARE
+  v_count integer;
   v_failed boolean := false;
 BEGIN
+  SELECT count(*) INTO v_count FROM public.schools;
+  IF v_count <> 5 THEN RAISE EXCEPTION 'Anonymous role expected exactly five demo schools, got %', v_count; END IF;
+
+  SELECT count(*) INTO v_count FROM public.students;
+  IF v_count <> 5000 THEN RAISE EXCEPTION 'Anonymous role expected 5,000 synthetic learners, got %', v_count; END IF;
+
   BEGIN
-    PERFORM id FROM public.schools LIMIT 1;
+    PERFORM school_id FROM public.school_settings LIMIT 1;
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
-  IF NOT v_failed THEN RAISE EXCEPTION 'Anonymous school read unexpectedly succeeded'; END IF;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Anonymous private school_settings read unexpectedly succeeded'; END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.students (school_id, first_name, last_name, status, admission_date)
+    VALUES (current_setting('test.school_a')::uuid, 'Anonymous', 'Write', 'enrolled', DATE '2027-01-01');
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Anonymous direct student INSERT unexpectedly succeeded'; END IF;
 END
 $anon_tests$;
 RESET ROLE;
@@ -648,7 +664,11 @@ BEGIN
     AND has_function_privilege('rendo_runtime', p.oid, 'EXECUTE')
     AND p.proname NOT IN (
       'request_school_creation','approve_school_creation','create_school_invitation',
-      'accept_school_invitation','change_member_role','record_mfa_factor_attestation'
+      'accept_school_invitation','change_member_role','record_mfa_factor_attestation',
+      'set_school_module','request_school_export','approve_school_export','deny_school_export',
+      'record_school_export_artifact','release_school_export','request_support_access',
+      'approve_support_access','revoke_support_access','record_support_access_read',
+      'support_read_school_summary','support_read_students'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'rendo_runtime can execute % unapproved private functions', v_count; END IF;
 
@@ -662,7 +682,9 @@ BEGIN
       'school_creation_requests','school_invitations','schools','school_settings',
       'roles','role_permissions','school_modules','school_memberships','membership_roles',
       'audit_events','platform_audit_events','outbox_events','student_id_settings',
-      'user_mfa_security_state'
+      'user_mfa_security_state','school_subscriptions','subscription_invoices',
+      'support_access_requests','support_access_grants','school_export_requests',
+      'school_export_artifacts'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'function owner has write access to % unapproved tables', v_count; END IF;
 
