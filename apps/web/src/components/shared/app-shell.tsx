@@ -322,7 +322,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
 
   useEffect(() => {
     const controller = new AbortController()
-    setStatus('loading')
     fetch('/api/demo', {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
@@ -362,7 +361,10 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
       schoolId,
       setSchoolId,
       status,
-      retry: () => setReloadKey((value) => value + 1),
+      retry: () => {
+        setStatus('loading')
+        setReloadKey((value) => value + 1)
+      },
     }),
     [role, view, schools, school, schoolId, status],
   )
