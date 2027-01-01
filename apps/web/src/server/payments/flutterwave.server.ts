@@ -247,13 +247,13 @@ export async function handleFlutterwaveCallback(request: Request): Promise<Respo
   const url = new URL(request.url)
   const transactionId = url.searchParams.get('transaction_id')
   if (!transactionId) {
-    return Response.redirect(new URL('/account/billing?payment=unverified', url.origin), 303)
+    return Response.redirect(new URL('/?payment=unverified', url.origin), 303)
   }
 
   try {
     const result = await verifyAndApplyFlutterwaveTransaction(transactionId)
     const state = result.status === 'successful' ? 'verified' : 'pending'
-    return Response.redirect(new URL(`/account/billing?payment=${state}`, url.origin), 303)
+    return Response.redirect(new URL(`/?payment=${state}`, url.origin), 303)
   } catch {
     return Response.redirect(new URL('/account/billing?payment=unverified', url.origin), 303)
   }
