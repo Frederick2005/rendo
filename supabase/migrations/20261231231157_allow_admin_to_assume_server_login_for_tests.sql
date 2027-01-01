@@ -1,5 +1,7 @@
 -- Historical migration version retained for hosted migration-history continuity.
--- The test-only GRANT was removed from production migrations. Its temporary
--- role membership is now created only inside the rollback-scoped SQL test
--- transaction in supabase/tests/phase_1a_security.sql.
--- Existing hosted test databases are cleaned forward by the later security migration.
+-- The test-only GRANT was removed from production migrations. The temporary
+-- grant now exists only inside the rollback-scoped SQL test transaction in
+-- supabase/tests/phase_1a_security.sql.
+-- The follow-up security migration attempts to revoke any legacy membership;
+-- a hosted grant made by Supabase's managed supabase_admin role needs that
+-- grantor to revoke it and may remain on an existing test project.
