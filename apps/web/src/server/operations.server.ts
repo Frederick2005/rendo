@@ -124,6 +124,192 @@ export async function changeMemberRole(
   return { success: true }
 }
 
+async function withAttestedRuntime<T>(
+  context: AuthContext,
+  requestedSchoolId: string | null,
+  operation: (transaction: Parameters<Parameters<typeof withRendoRuntime>[2]>[0]) => Promise<T>,
+): Promise<T> {
+  if (context.claims.aal !== 'aal2') {
+    throw new Error('Complete two-factor sign-in before this operation')
+  }
+  const factorCount = await listVerifiedTotpFactorCount(context.session.accessToken)
+  if (factorCount < 2) {
+    throw new Error('Register and verify at least two TOTP authenticators')
+  }
+  return withRendoRuntime(context, requestedSchoolId, async (transaction) => {
+    await transaction.unsafe('SELECT app_private.record_mfa_factor_attestation($1::smallint)', [
+      factorCount,
+    ])
+    return operation(transaction)
+  })
+}
+
+export async function setSchoolModule(
+  context: AuthContext,
+  input: { schoolId: string; moduleKey: string; enabled: boolean },
+) {
+  await withAttestedRuntime(context, input.schoolId, async (transaction) => {
+    await transaction.unsafe('SELECT app_private.set_school_module($1::uuid, $2, $3)', [
+      input.schoolId,
+      input.moduleKey,
+      input.enabled,
+    ])
+  })
+  return { success: true }
+}
+
+export async function requestSchoolExport(
+  context: AuthContext,
+  input: { schoolId: string; reason: string },
+) {
+  return withAttestedRuntime(context, input.schoolId, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT app_private.request_school_export($1::uuid, $2) AS request_id',
+      [input.schoolId, input.reason],
+    )
+    return { requestId: firstString(rows, 'request_id') }
+  })
+}
+
+export async function approveSchoolExport(context: AuthContext, requestId: string) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    await transaction.unsafe('SELECT app_private.approve_school_export($1::uuid)', [requestId])
+    return { requestId }
+  })
+}
+
+export async function denySchoolExport(context: AuthContext, requestId: string, reason: string) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    await transaction.unsafe('SELECT app_private.deny_school_export($1::uuid, $2)', [
+      requestId,
+      reason,
+    ])
+    return { requestId }
+  })
+}
+
+export async function recordSchoolExportArtifact(
+  context: AuthContext,
+  input: {
+    requestId: string
+    storagePath: string
+    checksumSha256: string
+    fileSizeBytes: number
+    format: 'zip' | 'jsonl' | 'csv'
+    expiresAt: string
+  },
+) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT app_private.record_school_export_artifact($1::uuid, $2, $3, $4::bigint, $5, $6::timestamptz) AS artifact_id',
+      [
+        input.requestId,
+        input.storagePath,
+        input.checksumSha256,
+        input.fileSizeBytes,
+        input.format,
+        input.expiresAt,
+      ],
+    )
+    return { artifactId: firstString(rows, 'artifact_id') }
+  })
+}
+
+export async function releaseSchoolExport(context: AuthContext, requestId: string) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT app_private.release_school_export($1::uuid) AS artifact_id',
+      [requestId],
+    )
+    return { artifactId: firstString(rows, 'artifact_id') }
+  })
+}
+
+export async function requestSupportAccess(
+  context: AuthContext,
+  input: { schoolId: string; reason: string; scope: string[]; durationMinutes: number },
+) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT app_private.request_support_access($1::uuid, $2, $3::text[], $4::smallint) AS request_id',
+      [input.schoolId, input.reason, input.scope, input.durationMinutes],
+    )
+    return { requestId: firstString(rows, 'request_id') }
+  })
+}
+
+export async function approveSupportAccess(
+  context: AuthContext,
+  input: { schoolId: string; requestId: string },
+) {
+  return withAttestedRuntime(context, input.schoolId, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT app_private.approve_support_access($1::uuid) AS grant_id',
+      [input.requestId],
+    )
+    return { grantId: firstString(rows, 'grant_id') }
+  })
+}
+
+export async function revokeSupportAccess(
+  context: AuthContext,
+  input: { schoolId: string; grantId: string; reason: string },
+) {
+  await withAttestedRuntime(context, input.schoolId, async (transaction) => {
+    await transaction.unsafe('SELECT app_private.revoke_support_access($1::uuid, $2)', [
+      input.grantId,
+      input.reason,
+    ])
+  })
+  return { success: true }
+}
+
+export async function supportReadSchoolSummary(context: AuthContext, schoolId: string) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT * FROM app_private.support_read_school_summary($1::uuid)',
+      [schoolId],
+    )
+    return rows[0] ?? null
+  })
+}
+
+export async function supportReadStudents(
+  context: AuthContext,
+  input: { schoolId: string; search?: string; limit?: number; offset?: number },
+) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT * FROM app_private.support_read_students($1::uuid, $2, $3::integer, $4::integer)',
+      [input.schoolId, input.search ?? null, input.limit ?? 50, input.offset ?? 0],
+    )
+    return rows
+  })
+}
+
+export async function requestPlatformOwnerBootstrap(
+  context: AuthContext,
+  input: { targetAuthUserId: string; reason: string },
+) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT app_private.request_platform_owner_bootstrap($1::uuid, $2) AS request_id',
+      [input.targetAuthUserId, input.reason],
+    )
+    return { requestId: firstString(rows, 'request_id') }
+  })
+}
+
+export async function approvePlatformOwnerBootstrap(context: AuthContext, requestId: string) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT app_private.approve_platform_owner_bootstrap($1::uuid) AS target_auth_user_id',
+      [requestId],
+    )
+    return { targetAuthUserId: firstString(rows, 'target_auth_user_id') }
+  })
+}
+
 export async function attestCurrentUserMfa(context: AuthContext) {
   if (context.claims.aal !== 'aal2') {
     throw new Error('Complete two-factor sign-in before attesting authenticators')
