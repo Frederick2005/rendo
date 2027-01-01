@@ -79,7 +79,13 @@ export function ModulesWorkspace() {
   }, [schoolId])
 
   useEffect(() => {
-    void load()
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return load()
+    })
+    return () => {
+      active = false
+    }
   }, [load])
 
   async function refresh() {
@@ -255,7 +261,13 @@ export function BillingWorkspace() {
   }, [schoolId])
 
   useEffect(() => {
-    void load()
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return load()
+    })
+    return () => {
+      active = false
+    }
   }, [load])
 
   async function refresh() {
@@ -541,7 +553,13 @@ export function SupportAccessWorkspace() {
   }, [schoolId])
 
   useEffect(() => {
-    void load()
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return load()
+    })
+    return () => {
+      active = false
+    }
   }, [load])
 
   async function refresh() {
@@ -692,7 +710,13 @@ export function DataExportsWorkspace() {
   }, [schoolId])
 
   useEffect(() => {
-    void load()
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return load()
+    })
+    return () => {
+      active = false
+    }
   }, [load])
 
   async function refresh() {
