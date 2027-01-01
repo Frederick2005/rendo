@@ -746,9 +746,7 @@ DECLARE
   v_request public.school_export_requests%ROWTYPE;
   v_artifact_id uuid;
 BEGIN
-  IF NOT app_private.is_platform_owner() OR NOT app_private.requires_aal2() THEN
-    RAISE EXCEPTION 'platform owner AAL2 session required' USING ERRCODE = '42501';
-  END IF;
+  PERFORM app_private.assert_platform_owner_mfa();
   SELECT * INTO v_request
   FROM public.school_export_requests
   WHERE id = p_request_id AND status = 'ready'
@@ -1137,6 +1135,7 @@ ALTER FUNCTION app_private.assert_actor_permission_and_mfa(uuid, text, boolean)
 REVOKE CREATE ON SCHEMA app_private FROM rendo_function_owner;
 
 REVOKE ALL ON FUNCTION app_private.is_platform_owner() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION app_private.assert_platform_owner_mfa() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app_private.is_platform_support() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app_private.can_school_mutate(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app_private.set_school_module(uuid, text, boolean) FROM PUBLIC, anon, authenticated;
