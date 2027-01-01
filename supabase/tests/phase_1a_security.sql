@@ -186,6 +186,8 @@ BEGIN
   PERFORM set_config('test.user_a', v_user_a::text, true);
   PERFORM set_config('test.user_b', v_user_b::text, true);
   PERFORM set_config('test.user_c', v_user_c::text, true);
+  PERFORM set_config('test.user_d', v_user_d::text, true);
+  PERFORM set_config('test.user_e', v_user_e::text, true);
   PERFORM set_config('test.user_f', v_user_f::text, true);
   PERFORM set_config('test.token_one', 'RendoFakeInvitationToken-20270101-001', true);
   PERFORM set_config('test.token_two', 'RendoFakeInvitationToken-20270101-002', true);
