@@ -31,6 +31,7 @@
 
 - D-028 (2027-01-01) Workflow delivery order: persistent student registration/enrolment first, then staff and academic setup, then marks entry/approval/report cards, then attendance, then school fees. Marks are deliberately ahead of attendance. Each unit is a separate PR and waits for Claude's audit before the next begins.
 - D-029 (2027-01-01) Scope freeze: stop all new work on subscription billing, payments, plan pricing and the export pipeline until the founder explicitly reopens it. Payment processing remains disabled. Use synthetic test data only; do not introduce paid billing or live payment flows as part of the school-workflow phases.
+- D-030 (2027-01-01) Demo access boundary: synthetic demo seed and authenticated demo-read setup are test-only (`supabase/seed.sql` and `supabase/tests/demo_access_setup.sql`), never production seed/migration data. Public/anonymous demo access is removed by forward migration. Demo API routes require a verified sign-in and active school permission, and remain disabled unless `RENDO_DEMO_ACCESS_ENABLED=true`; only the Rendo Test deployment may enable that flag.
 
 ## Superseded proposals (do not implement)
 - P-001 Better Auth for sign-in — rejected by D-004; use Supabase Auth.
