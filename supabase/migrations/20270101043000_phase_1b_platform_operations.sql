@@ -401,6 +401,7 @@ AS $function$
       AND (
         (sub.status = 'trial' AND sub.trial_ends_at IS NOT NULL AND now() <= sub.trial_ends_at)
         OR (sub.status = 'active' AND sub.current_period_end IS NOT NULL AND now() <= sub.current_period_end)
+        OR (sub.status = 'active' AND sub.grace_ends_at IS NOT NULL AND now() <= sub.grace_ends_at)
         OR (sub.status = 'past_due' AND sub.grace_ends_at IS NOT NULL AND now() <= sub.grace_ends_at)
 
       )
@@ -436,6 +437,7 @@ AS $function$
         AND (
           (sub.status = 'trial' AND sub.trial_ends_at IS NOT NULL AND now() <= sub.trial_ends_at)
           OR (sub.status = 'active' AND sub.current_period_end IS NOT NULL AND now() <= sub.current_period_end)
+          OR (sub.status = 'active' AND sub.grace_ends_at IS NOT NULL AND now() <= sub.grace_ends_at)
           OR (sub.status = 'past_due' AND sub.grace_ends_at IS NOT NULL AND now() <= sub.grace_ends_at)
 
         )
