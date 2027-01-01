@@ -88,14 +88,14 @@ sign_in() {
 
 school_id() {
   local slug="$1"
-  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -v slug="$slug" \
-    -c "SELECT id FROM public.schools WHERE slug = :'slug'"
+  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
+    -c "SELECT id FROM public.schools WHERE slug = '$slug'"
 }
 
 profile_id() {
   local auth_id="$1"
-  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -v auth_id="$auth_id" \
-    -c "SELECT id FROM public.users WHERE auth_user_id = :'auth_id'::uuid"
+  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
+    -c "SELECT id FROM public.users WHERE auth_user_id = '$auth_id'::uuid"
 }
 
 create_reader_membership() {
@@ -103,8 +103,7 @@ create_reader_membership() {
   local profile_id="$2"
   local role_id
   role_id="$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
-    -v school_id="$school_id" \
-    -c "INSERT INTO public.roles (school_id, role_key, name, is_system_role) VALUES (:'school_id'::uuid, 'teacher', 'Rendo API Test Reader', true) RETURNING id")"
+    -c "INSERT INTO public.roles (school_id, role_key, name, is_system_role) VALUES ('$school_id'::uuid, 'teacher', 'Rendo API Test Reader', true) RETURNING id")"
   psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 \
     -v school_id="$school_id" -v profile_id="$profile_id" -v role_id="$role_id" <<'SQL'
 INSERT INTO public.role_permissions (school_id, role_id, permission_key)
@@ -167,8 +166,8 @@ PROFILE_B_ID="$(profile_id "$USER_B_AUTH_ID")"
 
 create_reader_membership "$SCHOOL_A_ID" "$PROFILE_A_ID"
 create_reader_membership "$SCHOOL_B_ID" "$PROFILE_B_ID"
-STUDENT_B_ID="$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -v school_id="$SCHOOL_B_ID" \
-  -c "INSERT INTO public.students (school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number) VALUES (:'school_id'::uuid, 'API', 'Target', DATE '2010-01-01', 'female', 'enrolled', DATE '2027-01-01', 'API-TEST-TARGET') RETURNING id")"
+STUDENT_B_ID="$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
+  -c "INSERT INTO public.students (school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number) VALUES ('$SCHOOL_B_ID'::uuid, 'API', 'Target', DATE '2010-01-01', 'female', 'enrolled', DATE '2027-01-01', 'API-TEST-TARGET') RETURNING id")"
 
 # A valid School A member can read School A, but not School B.
 STATUS="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' \
