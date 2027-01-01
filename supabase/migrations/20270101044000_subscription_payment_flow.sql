@@ -50,6 +50,9 @@ CREATE INDEX IF NOT EXISTS platform_payment_attempts_school_status_idx
   ON public.platform_payment_attempts (school_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS platform_payment_attempts_invoice_idx
   ON public.platform_payment_attempts (invoice_id);
+CREATE UNIQUE INDEX IF NOT EXISTS platform_payment_attempts_one_open_per_invoice
+  ON public.platform_payment_attempts (invoice_id)
+  WHERE status IN ('created', 'pending', 'successful');
 CREATE INDEX IF NOT EXISTS platform_payment_events_tx_ref_idx
   ON public.platform_payment_events (tx_ref);
 CREATE INDEX IF NOT EXISTS platform_payments_school_paid_idx
@@ -228,6 +231,11 @@ BEGIN
   SELECT * INTO v_attempt
   FROM public.platform_payment_attempts
   WHERE school_id = p_school_id AND idempotency_key = p_idempotency_key;
+  IF NOT FOUND THEN
+    SELECT * INTO v_attempt
+    FROM public.platform_payment_attempts
+    WHERE invoice_id = p_invoice_id AND status IN ('created', 'pending', 'successful');
+  END IF;
   IF FOUND THEN
     RETURN QUERY
     SELECT v_attempt.id, v_attempt.tx_ref, v_attempt.amount_minor,
@@ -283,7 +291,7 @@ BEGIN
 
   UPDATE public.platform_payment_attempts
   SET checkout_url = p_checkout_url, status = 'pending', updated_at = now()
-  WHERE id = p_attempt_id AND school_id = p_school_id AND status = 'created';
+  WHERE id = p_attempt_id AND school_id = p_school_id AND status IN ('created', 'pending');
   IF NOT FOUND THEN RAISE EXCEPTION 'payment attempt unavailable'; END IF;
 END
 $function$;
@@ -379,6 +387,13 @@ BEGIN
      OR v_invoice.amount_minor <> p_amount_minor
      OR v_invoice.currency_code <> p_currency_code THEN
     RAISE EXCEPTION 'verified transaction does not match the invoice' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT id INTO v_payment_id
+  FROM public.platform_payments
+  WHERE invoice_id = v_invoice.id;
+  IF v_payment_id IS NOT NULL THEN
+    RETURN v_payment_id;
   END IF;
 
   SELECT * INTO v_subscription
