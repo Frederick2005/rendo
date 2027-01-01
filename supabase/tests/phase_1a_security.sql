@@ -400,6 +400,7 @@ SET LOCAL ROLE anon;
 DO $anon_tests$
 DECLARE
   v_count integer;
+  v_plan text;
   v_failed boolean := false;
 BEGIN
   SELECT count(*) INTO v_count FROM public.schools;
@@ -407,6 +408,24 @@ BEGIN
 
   SELECT count(*) INTO v_count FROM public.students;
   IF v_count <> 5000 THEN RAISE EXCEPTION 'Anonymous role expected 5,000 synthetic learners, got %', v_count; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.rendo_demo_modules(current_setting('test.school_a')::uuid);
+  IF v_count <> 13 THEN
+    RAISE EXCEPTION 'Anonymous role expected 13 database-backed demo modules, got %', v_count;
+  END IF;
+
+  SELECT plan_key INTO v_plan
+  FROM public.rendo_demo_subscription(current_setting('test.school_a')::uuid);
+  IF v_plan IS DISTINCT FROM 'demo' THEN
+    RAISE EXCEPTION 'Anonymous demo subscription preview returned an unexpected plan';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.rendo_demo_modules('00000000-0000-0000-0000-000000000000'::uuid);
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Anonymous demo module RPC exposed a non-demo school';
+  END IF;
 
   BEGIN
     PERFORM school_id FROM public.school_settings LIMIT 1;
