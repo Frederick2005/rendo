@@ -1,5 +1,11 @@
 import { roleConfigs, useWorkspace } from './app-shell'
 import { LiveDemoOverview, LiveStudentDirectory } from './demo-workspace'
+import {
+  BillingWorkspace,
+  DataExportsWorkspace,
+  ModulesWorkspace,
+  SupportAccessWorkspace,
+} from './phase1b-workspaces'
 
 function UnconnectedModule({ view }: { view: string }) {
   return (
@@ -30,6 +36,14 @@ export function Overview() {
         <LiveDemoOverview />
       ) : isStudentDirectory ? (
         <LiveStudentDirectory key={schoolId ?? 'no-school'} />
+      ) : view === 'Modules' ? (
+        <ModulesWorkspace />
+      ) : view === 'Subscription & billing' ? (
+        <BillingWorkspace />
+      ) : view === 'Support access' ? (
+        <SupportAccessWorkspace />
+      ) : view === 'Data exports' ? (
+        <DataExportsWorkspace />
       ) : (
         <UnconnectedModule view={view} />
       )}
