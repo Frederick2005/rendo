@@ -930,26 +930,31 @@ FROM app_private.create_subscription_payment_attempt(
   'idempotency-retry-001'
 );
 
+SELECT set_config('app.payment_worker', 'true', true);
 DO $phase1b_payment_failure_tests$
+DECLARE
+  v_failed_status text;
+  v_retry_status text;
 BEGIN
   IF current_setting('test.retry_attempt_id')::uuid =
      current_setting('test.failed_attempt_id')::uuid THEN
     RAISE EXCEPTION 'Failed payment attempt was incorrectly reused';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.platform_payment_attempts
-    WHERE id = current_setting('test.failed_attempt_id')::uuid AND status = 'failed'
-  ) THEN
+
+  SELECT status INTO v_failed_status
+  FROM app_private.get_subscription_payment_attempt_for_verification('rendo-test-tx-fail-001');
+  SELECT status INTO v_retry_status
+  FROM app_private.get_subscription_payment_attempt_for_verification('rendo-test-tx-retry-001');
+
+  IF v_failed_status IS DISTINCT FROM 'failed' THEN
     RAISE EXCEPTION 'Verified failed payment was not marked failed';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.platform_payment_attempts
-    WHERE id = current_setting('test.retry_attempt_id')::uuid AND status = 'created'
-  ) THEN
+  IF v_retry_status IS DISTINCT FROM 'created' THEN
     RAISE EXCEPTION 'A retry attempt was not created after verified failure';
   END IF;
 END
 $phase1b_payment_failure_tests$;
+SELECT set_config('app.payment_worker', 'false', true);
 
 RESET ROLE;
 
