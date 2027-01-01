@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { AuthContext } from './auth/auth-context.server'
 import { withRendoRuntime, type RuntimeTransaction } from './db.server'
+import { createFlutterwaveCheckout } from './payments/flutterwave.server'
 import { listVerifiedTotpFactorCount } from './auth/supabase-auth.server'
 
 function firstString(rows: Record<string, unknown>[], field: string): string {
@@ -142,6 +143,76 @@ async function withAttestedRuntime<T>(
     ])
     return operation(transaction)
   })
+}
+
+export async function createSubscriptionCheckout(
+  context: AuthContext,
+  input: {
+    schoolId: string
+    invoiceId: string
+    idempotencyKey: string
+    customerName: string
+    customerEmail: string
+    customerPhone: string
+    appOrigin: string
+  },
+) {
+  if (
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.customerEmail) ||
+    !/^\+[1-9]\d{7,14}$/.test(input.customerPhone) ||
+    input.customerName.trim().length < 2 ||
+    input.customerName.trim().length > 100 ||
+    input.idempotencyKey.length < 12 ||
+    input.idempotencyKey.length > 120
+  ) {
+    throw new Error('Enter a valid billing name, email, phone number and idempotency key')
+  }
+
+  const attempt = await withAttestedRuntime(context, input.schoolId, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT * FROM app_private.create_subscription_payment_attempt($1::uuid, $2::uuid, $3, $4)',
+      [
+        input.schoolId,
+        input.invoiceId,
+        `rendo-${randomBytes(18).toString('hex')}`,
+        input.idempotencyKey,
+      ],
+    )
+    const row = rows[0]
+    if (!row) throw new Error('Subscription payment attempt could not be created')
+    const amountMinor = Number(row.amount_minor)
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+      throw new Error('Subscription invoice amount is invalid')
+    }
+    return {
+      attemptId: firstString(rows, 'attempt_id'),
+      txRef: firstString(rows, 'tx_ref'),
+      amountMinor,
+      currencyCode: firstString(rows, 'currency_code').trim(),
+      invoiceNumber: firstString(rows, 'invoice_number'),
+    }
+  })
+
+  const redirectUrl = new URL('/api/payments/flutterwave/callback', input.appOrigin).toString()
+  const checkoutUrl = await createFlutterwaveCheckout({
+    txRef: attempt.txRef,
+    amountMinor: attempt.amountMinor,
+    currencyCode: attempt.currencyCode,
+    invoiceNumber: attempt.invoiceNumber,
+    customerName: input.customerName.trim(),
+    customerEmail: input.customerEmail.trim().toLowerCase(),
+    customerPhone: input.customerPhone,
+    redirectUrl,
+  })
+
+  await withAttestedRuntime(context, input.schoolId, async (transaction) => {
+    await transaction.unsafe(
+      'SELECT app_private.attach_subscription_checkout($1::uuid, $2::uuid, $3)',
+      [input.schoolId, attempt.attemptId, checkoutUrl],
+    )
+  })
+
+  return { checkoutUrl, txRef: attempt.txRef, invoiceNumber: attempt.invoiceNumber }
 }
 
 export async function setSchoolModule(
