@@ -187,7 +187,7 @@ export function LiveStudentDirectory() {
         <div className="module-toolbar">
           <label className="module-search" aria-label="Search learners">
             <span aria-hidden="true">⌕</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, student number, admission number or class…" />
+            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search name, student number, admission number or class…" />
           </label>
           <span className="module-result-count">{loading ? 'Loading…' : `Page ${page}`}</span>
         </div>
