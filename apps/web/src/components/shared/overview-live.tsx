@@ -20,7 +20,7 @@ function UnconnectedModule({ view }: { view: string }) {
 }
 
 export function Overview() {
-  const { role, view, openCreate } = useWorkspace()
+  const { role, view } = useWorkspace()
   const isDashboard = roleConfigs[role].nav[0].label === view
   const isStudentDirectory =
     view.toLowerCase().includes('student') || view.toLowerCase().includes('class allocation')
@@ -39,11 +39,6 @@ export function Overview() {
         LIVE SYNTHETIC DATA FROM SUPABASE
         <span>Public demo · Read-only · No real school or learner information</span>
       </div>
-      {view === 'Overview' && (
-        <button className="button button-secondary" onClick={openCreate} hidden>
-          Create record
-        </button>
-      )}
     </div>
   )
 }
