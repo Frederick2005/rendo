@@ -52,7 +52,9 @@ function useDemoStudents(schoolId: string | null, search: string, page: number, 
         })
         .catch((reason: unknown) => {
           if (reason instanceof DOMException && reason.name === 'AbortError') return
-          setError(reason instanceof Error ? reason.message : 'Learner records could not be loaded.')
+          setError(
+            reason instanceof Error ? reason.message : 'Learner records could not be loaded.',
+          )
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false)
