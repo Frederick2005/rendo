@@ -33,9 +33,9 @@ describe('server Auth session security', () => {
 
   it('rejects a tampered session cookie', () => {
     const sealed = sealAuthSession(session)
-    const last = sealed.at(-1)
-    const tampered = sealed.slice(0, -1) + (last === 'A' ? 'B' : 'A')
-    expect(unsealAuthSession(tampered)).toBeNull()
+    const payload = Buffer.from(sealed, 'base64url')
+    payload[20] = (payload[20] ?? 0) ^ 1
+    expect(unsealAuthSession(payload.toString('base64url'))).toBeNull()
   })
 
   it('sets HttpOnly, SameSite and Secure cookie flags for HTTPS', () => {
