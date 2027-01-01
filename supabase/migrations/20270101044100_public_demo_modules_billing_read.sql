@@ -1,7 +1,5 @@
 -- Safe, read-only public preview of the synthetic demo schools' module and
 -- subscription settings. Mutations remain server-only and membership-gated.
-GRANT CREATE ON SCHEMA public TO postgres;
-
 CREATE OR REPLACE FUNCTION public.rendo_demo_modules(p_school_id uuid)
 RETURNS TABLE (
   module_key text,
