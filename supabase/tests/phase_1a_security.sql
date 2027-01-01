@@ -1067,7 +1067,10 @@ BEGIN
       'request_platform_owner_bootstrap','approve_platform_owner_bootstrap',
       'issue_subscription_invoice','create_subscription_payment_attempt',
       'attach_subscription_checkout','get_subscription_payment_attempt_for_verification',
-      'mark_subscription_payment_verified'
+      'mark_subscription_payment_verified',
+      'get_school_subscription','list_subscription_invoices','get_school_modules',
+      'list_support_access_requests','list_school_export_requests',
+      'list_pending_school_exports','list_pending_support_access_requests'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'rendo_runtime can execute % unapproved private functions', v_count; END IF;
 
