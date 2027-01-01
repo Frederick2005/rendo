@@ -37,6 +37,12 @@ if [[ "$(jq 'length' <<<"$DEMO_DIRECT_JSON")" != '1000' ]] ||
   echo 'FAIL: anonymous direct student table read escaped the five synthetic demo schools' >&2
   exit 1
 fi
+DEMO_SETTINGS_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/school_settings?select=school_id&limit=1" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY")"
+if [[ "$DEMO_SETTINGS_STATUS" != '401' && "$DEMO_SETTINGS_STATUS" != '403' ]]; then
+  echo "FAIL: anonymous private school_settings read returned HTTP $DEMO_SETTINGS_STATUS" >&2
+  exit 1
+fi
 printf 'PASS: public demo RPC returned five schools, 5,000 learners and a 25-row student page; direct reads were RLS-limited to demo schools.\n'
 
 DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
