@@ -177,8 +177,11 @@ BEGIN
 
   -- The test platform admin is provisioned directly by the database owner,
   -- using two distinct operator identities. Application users cannot do this.
-  INSERT INTO public.platform_admins (auth_user_id, created_by_auth_user_id, approved_by_auth_user_id)
-  VALUES (v_user_b, v_user_d, v_user_e);
+  INSERT INTO public.platform_admins (
+    auth_user_id, created_by_auth_user_id, approved_by_auth_user_id, admin_role, status
+  ) VALUES
+    (v_user_b, v_user_d, v_user_e, 'platform_admin', 'active'),
+    (v_user_e, v_user_b, v_user_d, 'platform_admin', 'active');
 
   PERFORM set_config('test.profile_a', v_profile_a::text, true);
   PERFORM set_config('test.school_a', v_school_a::text, true);
@@ -481,8 +484,8 @@ BEGIN
 END
 $phase1b_owner_self_approval$;
 
-SELECT set_config('request.jwt.claim.sub', current_setting('test.user_f'), true);
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_f'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_e'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_e'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
 SELECT app_private.record_mfa_factor_attestation(2::smallint);
 SELECT app_private.approve_platform_owner_bootstrap(
   current_setting('test.owner_bootstrap_request_id')::uuid
