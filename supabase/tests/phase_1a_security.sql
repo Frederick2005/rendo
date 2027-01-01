@@ -696,6 +696,137 @@ BEGIN
 END
 $phase1b_module_tests$;
 
+-- Subscription invoices and Flutterwave payment state are verified against
+-- server-owned invoice amounts. The worker simulation below is local SQL only;
+-- no external payment provider or real money is involved.
+SELECT set_config(
+  'test.invoice_id',
+  (SELECT invoice_id::text
+   FROM app_private.issue_subscription_invoice(current_setting('test.school_created')::uuid)),
+  true
+);
+SELECT set_config(
+  'test.payment_attempt_id',
+  attempt_id::text,
+  true
+),
+set_config('test.payment_tx_ref', tx_ref, true)
+FROM app_private.create_subscription_payment_attempt(
+  current_setting('test.school_created')::uuid,
+  current_setting('test.invoice_id')::uuid,
+  'rendo-test-tx-001',
+  'idempotency-test-001'
+);
+
+DO $phase1b_payment_attempt_tests$
+DECLARE
+  v_existing_id uuid;
+  v_existing_tx_ref text;
+BEGIN
+  SELECT attempt_id, tx_ref
+    INTO v_existing_id, v_existing_tx_ref
+  FROM app_private.create_subscription_payment_attempt(
+    current_setting('test.school_created')::uuid,
+    current_setting('test.invoice_id')::uuid,
+    'rendo-test-tx-002',
+    'idempotency-test-002'
+  );
+  IF v_existing_id <> current_setting('test.payment_attempt_id')::uuid
+     OR v_existing_tx_ref <> current_setting('test.payment_tx_ref') THEN
+    RAISE EXCEPTION 'A second open payment attempt was created for the same invoice';
+  END IF;
+END
+$phase1b_payment_attempt_tests$;
+
+SELECT app_private.attach_subscription_checkout(
+  current_setting('test.school_created')::uuid,
+  current_setting('test.payment_attempt_id')::uuid,
+  'https://checkout.flutterwave.com/v3/hosted/pay/test'
+);
+
+RESET ROLE;
+SET LOCAL ROLE rendo_server_login;
+SET LOCAL ROLE rendo_runtime;
+SELECT set_config('app.payment_worker', 'true', true);
+SELECT set_config('app.payment_provider_verified', 'true', true);
+SELECT set_config('app.payment_provider_key', 'flutterwave', true);
+SELECT set_config(
+  'test.payment_id',
+  app_private.mark_subscription_payment_verified(
+    current_setting('test.payment_tx_ref'),
+    'test-transaction-001',
+    'flutterwave:test-transaction-001:charge.completed',
+    10000,
+    'UGX',
+    repeat('b', 64)
+  )::text,
+  true
+);
+
+DO $phase1b_payment_replay_tests$
+DECLARE
+  v_payment_id uuid;
+  v_duplicate_id uuid;
+BEGIN
+  v_payment_id := current_setting('test.payment_id')::uuid;
+  v_duplicate_id := app_private.mark_subscription_payment_verified(
+    current_setting('test.payment_tx_ref'),
+    'test-transaction-001',
+    'flutterwave:test-transaction-001:charge.completed',
+    10000,
+    'UGX',
+    repeat('b', 64)
+  );
+  IF v_duplicate_id <> v_payment_id THEN
+    RAISE EXCEPTION 'Duplicate verified webhook did not return the original payment';
+  END IF;
+
+  BEGIN
+    PERFORM app_private.mark_subscription_payment_verified(
+      current_setting('test.payment_tx_ref'),
+      'different-transaction',
+      'flutterwave:different-transaction:charge.completed',
+      9999,
+      'UGX',
+      repeat('c', 64)
+    );
+    RAISE EXCEPTION 'Mismatched replay unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$phase1b_payment_replay_tests$;
+
+RESET ROLE;
+DO $phase1b_payment_persisted_tests$
+DECLARE
+  v_school_id uuid := current_setting('test.school_created')::uuid;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.subscription_invoices
+    WHERE id = current_setting('test.invoice_id')::uuid AND status = 'paid'
+  ) THEN
+    RAISE EXCEPTION 'Verified payment did not mark its invoice paid';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.platform_payment_attempts
+    WHERE id = current_setting('test.payment_attempt_id')::uuid AND status = 'successful'
+  ) THEN
+    RAISE EXCEPTION 'Verified payment did not complete its payment attempt';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.platform_payments
+    WHERE id = current_setting('test.payment_id')::uuid
+      AND school_id = v_school_id
+      AND invoice_id = current_setting('test.invoice_id')::uuid
+      AND amount_minor = 10000
+      AND currency_code = 'UGX'
+  ) THEN
+    RAISE EXCEPTION 'Verified payment ledger row is incomplete';
+  END IF;
+END
+$phase1b_payment_persisted_tests$;
+
 -- A support user has no standing school membership. The school owner approves
 -- a maximum-four-hour read-only grant, and every support read is audited.
 SELECT set_config('request.jwt.claim.sub', current_setting('test.user_e'), true);
