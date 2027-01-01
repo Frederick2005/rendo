@@ -430,6 +430,43 @@ RESET ROLE;
 -- requires a separately provisioned platform admin with AAL2 + two factors.
 SET LOCAL ROLE rendo_server_login;
 SET LOCAL ROLE rendo_runtime;
+
+-- The requester cannot approve their own platform-owner elevation.
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_b'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_b'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT app_private.record_mfa_factor_attestation(2::smallint);
+SELECT set_config(
+  'test.owner_bootstrap_request_id',
+  app_private.request_platform_owner_bootstrap(
+    current_setting('test.user_d')::uuid,
+    'Bootstrap the initial platform owner for the Rendo test environment.'
+  )::text,
+  true
+);
+DO $phase1b_owner_self_approval$
+DECLARE
+  v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM app_private.approve_platform_owner_bootstrap(
+      current_setting('test.owner_bootstrap_request_id')::uuid
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Platform owner requester unexpectedly approved their own request';
+  END IF;
+END
+$phase1b_owner_self_approval$;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('test.user_f'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_f'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT app_private.record_mfa_factor_attestation(2::smallint);
+SELECT app_private.approve_platform_owner_bootstrap(
+  current_setting('test.owner_bootstrap_request_id')::uuid
+);
+
 SELECT set_config('request.jwt.claim.sub', current_setting('test.user_a'), true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.user_a'), 'role', 'authenticated', 'aal', 'aal1')::text, true);
 SELECT set_config('app.requested_school_id', current_setting('test.school_a'), true);
@@ -586,10 +623,10 @@ BEGIN
   INSERT INTO public.platform_admins (
     auth_user_id, created_by_auth_user_id, approved_by_auth_user_id, admin_role
   ) VALUES
-    (current_setting('test.user_e')::uuid, current_setting('test.user_d')::uuid,
-     current_setting('test.user_f')::uuid, 'support'),
-    (current_setting('test.user_d')::uuid, current_setting('test.user_b')::uuid,
-     current_setting('test.user_e')::uuid, 'platform_owner');
+    (current_setting('test.user_e')::uuid, current_setting('test.user_b')::uuid,
+     current_setting('test.user_d')::uuid, 'support'),
+    (current_setting('test.user_f')::uuid, current_setting('test.user_b')::uuid,
+     current_setting('test.user_e')::uuid, 'platform_admin');
 
   SELECT id INTO v_demo_plan_id FROM public.subscription_plans WHERE plan_key = 'demo';
   UPDATE public.school_subscriptions
