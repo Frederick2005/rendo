@@ -827,6 +827,88 @@ BEGIN
 END
 $phase1b_payment_persisted_tests$;
 
+-- A terminal provider failure is verified and recorded, then a fresh attempt
+-- can be created for the same unpaid invoice.
+SET LOCAL ROLE rendo_server_login;
+SET LOCAL ROLE rendo_runtime;
+SELECT set_config(
+  'test.failed_invoice_id',
+  (SELECT invoice_id::text
+   FROM app_private.issue_subscription_invoice(current_setting('test.school_created')::uuid)),
+  true
+);
+SELECT set_config(
+  'test.failed_attempt_id',
+  attempt_id::text,
+  true
+)
+FROM app_private.create_subscription_payment_attempt(
+  current_setting('test.school_created')::uuid,
+  current_setting('test.failed_invoice_id')::uuid,
+  'rendo-test-tx-fail-001',
+  'idempotency-fail-001'
+);
+SELECT app_private.attach_subscription_checkout(
+  current_setting('test.school_created')::uuid,
+  current_setting('test.failed_attempt_id')::uuid,
+  'https://checkout.flutterwave.com/v3/hosted/pay/fail-test'
+);
+
+RESET ROLE;
+SET LOCAL ROLE rendo_server_login;
+SET LOCAL ROLE rendo_runtime;
+SELECT set_config('app.payment_worker', 'true', true);
+SELECT set_config('app.payment_provider_verified', 'true', true);
+SELECT set_config('app.payment_provider_key', 'flutterwave', true);
+SELECT app_private.mark_subscription_payment_failed(
+  'rendo-test-tx-fail-001',
+  'test-transaction-failed-001',
+  'flutterwave:test-transaction-failed-001:charge.failed',
+  'charge.failed',
+  repeat('d', 64)
+);
+
+RESET ROLE;
+SET LOCAL ROLE rendo_server_login;
+SET LOCAL ROLE rendo_runtime;
+SELECT set_config('app.payment_worker', 'false', true);
+SELECT set_config('app.payment_provider_verified', 'false', true);
+SELECT set_config('app.payment_provider_key', '', true);
+SELECT set_config(
+  'test.retry_attempt_id',
+  attempt_id::text,
+  true
+)
+FROM app_private.create_subscription_payment_attempt(
+  current_setting('test.school_created')::uuid,
+  current_setting('test.failed_invoice_id')::uuid,
+  'rendo-test-tx-retry-001',
+  'idempotency-retry-001'
+);
+
+DO $phase1b_payment_failure_tests$
+BEGIN
+  IF current_setting('test.retry_attempt_id')::uuid =
+     current_setting('test.failed_attempt_id')::uuid THEN
+    RAISE EXCEPTION 'Failed payment attempt was incorrectly reused';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.platform_payment_attempts
+    WHERE id = current_setting('test.failed_attempt_id')::uuid AND status = 'failed'
+  ) THEN
+    RAISE EXCEPTION 'Verified failed payment was not marked failed';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.platform_payment_attempts
+    WHERE id = current_setting('test.retry_attempt_id')::uuid AND status = 'created'
+  ) THEN
+    RAISE EXCEPTION 'A retry attempt was not created after verified failure';
+  END IF;
+END
+$phase1b_payment_failure_tests$;
+
+RESET ROLE;
+
 -- A support user has no standing school membership. The school owner approves
 -- a maximum-four-hour read-only grant, and every support read is audited.
 SELECT set_config('request.jwt.claim.sub', current_setting('test.user_e'), true);
@@ -1067,7 +1149,7 @@ BEGIN
       'request_platform_owner_bootstrap','approve_platform_owner_bootstrap',
       'issue_subscription_invoice','create_subscription_payment_attempt',
       'attach_subscription_checkout','get_subscription_payment_attempt_for_verification',
-      'mark_subscription_payment_verified',
+      'mark_subscription_payment_verified','mark_subscription_payment_failed',
       'get_school_subscription','list_subscription_invoices','get_school_modules',
       'list_support_access_requests','list_school_export_requests',
       'list_pending_school_exports','list_pending_support_access_requests'
