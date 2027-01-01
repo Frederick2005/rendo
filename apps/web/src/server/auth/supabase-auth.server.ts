@@ -86,7 +86,9 @@ function parseClaims(accessToken: string, expectedUserId: string): VerifiedJwtCl
 
   let payload: Record<string, unknown>
   try {
-    payload = asRecord(JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as unknown)
+    payload = asRecord(
+      JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as unknown,
+    )
   } catch {
     throw new Error('Supabase returned an invalid access token')
   }
