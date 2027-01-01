@@ -90,7 +90,7 @@ export async function createFlutterwaveCheckout(input: {
       amount: input.amountMinor,
       currency: input.currencyCode,
       redirect_url: input.redirectUrl,
-      payment_options: 'card, mobilemoneyuganda',
+      payment_options: 'card,mobilemoneyuganda',
       customer: {
         name: input.customerName,
         email: input.customerEmail,
@@ -135,7 +135,8 @@ async function verifyFlutterwaveTransaction(
   }
   const data = asRecord(response.data)
   if (
-    typeof data.id !== 'number' && typeof data.id !== 'string'
+    (typeof data.id !== 'number' && typeof data.id !== 'string') ||
+    String(data.id) !== transactionId
   ) {
     throw new Error('Flutterwave verification omitted the transaction ID')
   }
@@ -196,11 +197,25 @@ async function applyVerifiedPayment(transaction: FlutterwaveVerifiedTransaction)
 
 export async function verifyAndApplyFlutterwaveTransaction(transactionId: string) {
   const transaction = await verifyFlutterwaveTransaction(transactionId)
-  if (transaction.status !== 'successful') {
-    return { status: transaction.status, paymentId: null }
+  if (transaction.status === 'successful') {
+    const paymentId = await applyVerifiedPayment(transaction)
+    return { status: 'successful', paymentId }
   }
-  const paymentId = await applyVerifiedPayment(transaction)
-  return { status: 'successful', paymentId }
+  if (transaction.status === 'failed' || transaction.status === 'cancelled') {
+    await withRendoPaymentRuntime(async (database) => {
+      await database.unsafe(
+        'SELECT app_private.mark_subscription_payment_failed($1, $2, $3, $4, $5)',
+        [
+          transaction.txRef,
+          transaction.id,
+          `flutterwave:${transaction.id}:charge.${transaction.status}`,
+          transaction.status === 'failed' ? 'charge.failed' : 'charge.cancelled',
+          transaction.payloadSha256,
+        ],
+      )
+    }, true, 'flutterwave')
+  }
+  return { status: transaction.status, paymentId: null }
 }
 
 export async function handleFlutterwaveWebhook(request: Request): Promise<Response> {
