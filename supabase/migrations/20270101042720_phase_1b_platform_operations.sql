@@ -864,6 +864,17 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.schools WHERE id = p_school_id AND status = 'active') THEN
     RAISE EXCEPTION 'school not found';
   END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM public.school_memberships AS m
+    JOIN public.users AS u ON u.id = m.user_id
+    WHERE m.school_id = p_school_id
+      AND m.status = 'active'
+      AND u.auth_user_id = app_private.current_auth_uid()
+  ) THEN
+    RAISE EXCEPTION 'platform support requestor must not have standing school membership'
+      USING ERRCODE = '42501';
+  END IF;
 
   INSERT INTO public.support_access_requests (
     school_id, requested_by_auth_user_id, reason, scope, requested_duration_minutes
@@ -920,6 +931,10 @@ BEGIN
       AND m.user_id = v_user_id AND m.status = 'active' AND r.role_key = 'owner'
   ) THEN
     RAISE EXCEPTION 'school owner approval required' USING ERRCODE = '42501';
+  END IF;
+  IF v_request.requested_by_auth_user_id = app_private.current_auth_uid() THEN
+    RAISE EXCEPTION 'support requester cannot approve their own access grant'
+      USING ERRCODE = '42501';
   END IF;
 
   INSERT INTO public.support_access_grants (
@@ -1017,6 +1032,14 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT app_private.is_platform_support()
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.school_memberships AS m
+      JOIN public.users AS u ON u.id = m.user_id
+      WHERE m.school_id = p_school_id
+        AND m.status = 'active'
+        AND u.auth_user_id = app_private.current_auth_uid()
+    )
     AND EXISTS (
       SELECT 1
       FROM public.support_access_grants AS g
