@@ -55,7 +55,7 @@ async function flutterwaveRequest(url: string, init: RequestInit): Promise<unkno
     signal: AbortSignal.timeout(12_000),
   })
   const text = await response.text()
-  let parsed: unknown = null
+  let parsed: unknown
   try {
     parsed = text ? (JSON.parse(text) as unknown) : null
   } catch {
