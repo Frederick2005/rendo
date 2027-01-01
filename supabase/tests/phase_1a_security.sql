@@ -628,7 +628,19 @@ BEGIN
     (current_setting('test.user_f')::uuid, current_setting('test.user_b')::uuid,
      current_setting('test.user_e')::uuid, 'platform_admin');
 
-  SELECT id INTO v_demo_plan_id FROM public.subscription_plans WHERE plan_key = 'demo';
+  INSERT INTO public.subscription_plans (
+    plan_key, name, description, currency_code, amount_minor,
+    billing_interval, trial_days, grace_days, read_only_days, is_active
+  ) VALUES (
+    'billing-test', 'Billing Test', 'Transactional test plan only.', 'UGX', 10000,
+    'monthly', 0, 14, 14, true
+  ) ON CONFLICT (plan_key) DO NOTHING;
+
+  SELECT id INTO v_demo_plan_id FROM public.subscription_plans WHERE plan_key = 'billing-test';
+  INSERT INTO public.subscription_plan_modules (plan_id, module_key, enabled)
+  SELECT v_demo_plan_id, module_key, true FROM public.module_catalog
+  ON CONFLICT (plan_id, module_key) DO NOTHING;
+
   UPDATE public.school_subscriptions
   SET plan_id = v_demo_plan_id,
       status = 'active',
