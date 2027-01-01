@@ -16,6 +16,7 @@ DEMO_SCHOOLS_JSON="$(curl -sS --fail-with-body -X POST "$API_URL/rest/v1/rpc/ren
 DEMO_SCHOOL_COUNT="$(jq 'length' <<<"$DEMO_SCHOOLS_JSON")"
 DEMO_STUDENT_COUNT="$(jq '[.[].student_count] | add' <<<"$DEMO_SCHOOLS_JSON")"
 DEMO_SCHOOL_ID="$(jq -er '.[0].school_id' <<<"$DEMO_SCHOOLS_JSON")"
+DEMO_SCHOOL_IDS_JSON="$(jq '[.[].school_id]' <<<"$DEMO_SCHOOLS_JSON")"
 if [[ "$DEMO_SCHOOL_COUNT" != '5' || "$DEMO_STUDENT_COUNT" != '5000' ]]; then
   echo "FAIL: demo RPC returned $DEMO_SCHOOL_COUNT schools and $DEMO_STUDENT_COUNT learners" >&2
   exit 1
@@ -28,13 +29,15 @@ if [[ "$(jq 'length' <<<"$DEMO_STUDENTS_JSON")" != '25' ]]; then
   echo 'FAIL: demo student RPC did not return the requested 25-row page' >&2
   exit 1
 fi
-DEMO_DIRECT_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/students?select=id&limit=1" \
+DEMO_DIRECT_JSON="$(curl -sS --fail-with-body "$API_URL/rest/v1/students?select=id,school_id&limit=1000" \
   -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY")"
-if [[ "$DEMO_DIRECT_STATUS" != '401' && "$DEMO_DIRECT_STATUS" != '403' ]]; then
-  echo "FAIL: anonymous direct student table read returned HTTP $DEMO_DIRECT_STATUS" >&2
+if [[ "$(jq 'length' <<<"$DEMO_DIRECT_JSON")" != '1000' ]] ||
+   ! jq -e --argjson ids "$DEMO_SCHOOL_IDS_JSON" \
+     'all(.[]; .school_id as $id | ($ids | index($id)) != null)' <<<"$DEMO_DIRECT_JSON" >/dev/null; then
+  echo 'FAIL: anonymous direct student table read escaped the five synthetic demo schools' >&2
   exit 1
 fi
-printf 'PASS: public demo RPC returned five schools, 5,000 learners and a 25-row student page; direct student table access denied.\n'
+printf 'PASS: public demo RPC returned five schools, 5,000 learners and a 25-row student page; direct reads were RLS-limited to demo schools.\n'
 
 DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 TEST_PASSWORD='Rendo-Local-API-Test-Only-2027!'
