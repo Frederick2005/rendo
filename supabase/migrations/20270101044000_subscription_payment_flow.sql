@@ -112,6 +112,8 @@ CREATE POLICY subscription_events_payment_worker
   ON public.subscription_events FOR INSERT TO rendo_function_owner
   WITH CHECK (current_setting('app.payment_worker', true) = 'true');
 
+GRANT CREATE ON SCHEMA app_private TO rendo_function_owner;
+
 CREATE OR REPLACE FUNCTION app_private.issue_subscription_invoice(p_school_id uuid)
 RETURNS TABLE (
   invoice_id uuid,
