@@ -18,6 +18,13 @@ BEGIN
       v_school_count, v_student_count;
   END IF;
 
+  IF (
+    SELECT count(*) FROM public.schools
+    WHERE slug LIKE 'rendo-demo-%' AND is_demo = true AND status = 'active'
+  ) <> 5 THEN
+    RAISE EXCEPTION 'All five seeded schools must be explicitly marked as active demo tenants';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM public.rendo_demo_schools()
