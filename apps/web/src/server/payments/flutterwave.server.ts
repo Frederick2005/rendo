@@ -32,6 +32,9 @@ function flutterwaveSecretKey(): string {
   if (mode !== 'live' && !key.startsWith('FLWSECK_TEST-')) {
     throw new Error('Test mode requires a Flutterwave test secret key')
   }
+  if (mode === 'live' && key.startsWith('FLWSECK_TEST-')) {
+    throw new Error('Live mode requires a live Flutterwave secret key')
+  }
   return key
 }
 
@@ -42,14 +45,13 @@ function safeEqual(leftValue: string, rightValue: string): boolean {
 }
 
 async function flutterwaveRequest(url: string, init: RequestInit): Promise<unknown> {
+  const headers = new Headers(init.headers)
+  headers.set('Authorization', `Bearer ${flutterwaveSecretKey()}`)
+  headers.set('Content-Type', 'application/json')
+  headers.set('Accept', 'application/json')
   const response = await fetch(url, {
     ...init,
-    headers: {
-      Authorization: `Bearer ${flutterwaveSecretKey()}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...init.headers,
-    },
+    headers,
     signal: AbortSignal.timeout(12_000),
   })
   const text = await response.text()
@@ -206,6 +208,10 @@ export async function handleFlutterwaveWebhook(request: Request): Promise<Respon
   if (!secretHash) {
     return Response.json({ error: 'Payment webhook is not configured' }, { status: 503 })
   }
+  const contentLength = Number(request.headers.get('content-length') ?? '0')
+  if (contentLength > 16_384) {
+    return Response.json({ error: 'Webhook payload is too large' }, { status: 413 })
+  }
   const signature = request.headers.get('verif-hash')
   if (!signature || !safeEqual(signature, secretHash)) {
     return Response.json({ error: 'Invalid payment signature' }, { status: 401 })
@@ -220,6 +226,9 @@ export async function handleFlutterwaveWebhook(request: Request): Promise<Respon
 
   try {
     const event = asRecord(payload)
+    if (event.event !== 'charge.completed' && event.event !== 'charge.failed') {
+      return Response.json({ received: true, ignored: true }, { status: 200 })
+    }
     const data = asRecord(event.data)
     const transactionId =
       typeof data.id === 'number' || typeof data.id === 'string' ? String(data.id) : ''
