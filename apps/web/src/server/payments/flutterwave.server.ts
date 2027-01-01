@@ -292,7 +292,10 @@ export async function handleFlutterwaveWebhook(request: Request): Promise<Respon
     payload = await readWebhookPayload(request)
   } catch (error) {
     return Response.json(
-      { error: error instanceof RangeError ? 'Webhook payload is too large' : 'Invalid webhook payload' },
+      {
+        error:
+          error instanceof RangeError ? 'Webhook payload is too large' : 'Invalid webhook payload',
+      },
       { status: error instanceof RangeError ? 413 : 400 },
     )
   }
