@@ -241,7 +241,11 @@ export async function handleFlutterwaveWebhook(request: Request): Promise<Respon
 
   try {
     const event = asRecord(payload)
-    if (event.event !== 'charge.completed' && event.event !== 'charge.failed') {
+    if (
+      event.event !== 'charge.completed' &&
+      event.event !== 'charge.failed' &&
+      event.event !== 'charge.cancelled'
+    ) {
       return Response.json({ received: true, ignored: true }, { status: 200 })
     }
     const data = asRecord(event.data)
