@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as ApiAuthRouteImport } from './routes/api/auth'
 import { Route as ApiCommandsRouteImport } from './routes/api/commands'
+import { Route as ApiDemoRouteImport } from './routes/api/demo'
+import { Route as ApiDemoStudentsRouteImport } from './routes/api/demo-students'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AccountSecurityRouteImport } from './routes/account/security'
 
@@ -36,6 +38,16 @@ const ApiCommandsRoute = ApiCommandsRouteImport.update({
   path: '/api/commands',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDemoRoute = ApiDemoRouteImport.update({
+  id: '/api/demo',
+  path: '/api/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDemoStudentsRoute = ApiDemoStudentsRouteImport.update({
+  id: '/api/demo-students',
+  path: '/api/demo-students',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -52,6 +64,8 @@ export interface FileRoutesByFullPath {
   '/health': typeof HealthRoute
   '/api/auth': typeof ApiAuthRoute
   '/api/commands': typeof ApiCommandsRoute
+  '/api/demo': typeof ApiDemoRoute
+  '/api/demo-students': typeof ApiDemoStudentsRoute
   '/sign-in': typeof SignInRoute
   '/account/security': typeof AccountSecurityRoute
 }
@@ -60,6 +74,8 @@ export interface FileRoutesByTo {
   '/health': typeof HealthRoute
   '/api/auth': typeof ApiAuthRoute
   '/api/commands': typeof ApiCommandsRoute
+  '/api/demo': typeof ApiDemoRoute
+  '/api/demo-students': typeof ApiDemoStudentsRoute
   '/sign-in': typeof SignInRoute
   '/account/security': typeof AccountSecurityRoute
 }
@@ -69,14 +85,16 @@ export interface FileRoutesById {
   '/health': typeof HealthRoute
   '/api/auth': typeof ApiAuthRoute
   '/api/commands': typeof ApiCommandsRoute
+  '/api/demo': typeof ApiDemoRoute
+  '/api/demo-students': typeof ApiDemoStudentsRoute
   '/sign-in': typeof SignInRoute
   '/account/security': typeof AccountSecurityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
+  fullPaths: '/' | '/health' | '/api/auth' | '/api/commands' | '/api/demo' | '/api/demo-students' | '/sign-in' | '/account/security'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
+  to: '/' | '/health' | '/api/auth' | '/api/commands' | '/api/demo' | '/api/demo-students' | '/sign-in' | '/account/security'
   id:
     '__root__' | '/' | '/health' | '/api/auth' | '/api/commands' | '/sign-in' | '/account/security'
   fileRoutesById: FileRoutesById
@@ -120,6 +138,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCommandsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/demo': {
+      id: '/api/demo'
+      path: '/api/demo'
+      fullPath: '/api/demo'
+      preLoaderRoute: typeof ApiDemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/demo-students': {
+      id: '/api/demo-students'
+      path: '/api/demo-students'
+      fullPath: '/api/demo-students'
+      preLoaderRoute: typeof ApiDemoStudentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
@@ -142,6 +174,8 @@ const rootRouteChildren: RootRouteChildren = {
   HealthRoute: HealthRoute,
   ApiAuthRoute: ApiAuthRoute,
   ApiCommandsRoute: ApiCommandsRoute,
+  ApiDemoRoute: ApiDemoRoute,
+  ApiDemoStudentsRoute: ApiDemoStudentsRoute,
   SignInRoute: SignInRoute,
   AccountSecurityRoute: AccountSecurityRoute,
 }
