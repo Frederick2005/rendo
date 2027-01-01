@@ -78,4 +78,4 @@ Existing domain modules, student ID allocation, academic structure and tenant te
 
 ## Verification
 
-Phase 0 PR #14 is approved and merged. Hosted Phase 1a security tests have passed and the Supabase security advisor reports zero lints. Local Supabase CI and application build/type/lint/test checks have not yet been verified; do not claim them as passed until GitHub Actions reports success. The current Phase 1a PR must remain unmerged for Claude and founder review.
+Phase 0 PR #14 is approved and merged. Phase 1a PR #15 is open and unmerged for Claude and founder review. Hosted Phase 1a SQL security tests passed and the Supabase security advisor reports zero lints. GitHub Actions run `53059666976` passed all three jobs: legacy migration tests, fresh local Supabase migrations/seed plus SQL security and real PostgREST Data API tenant-isolation tests, and application format/lint/build/browser-secret scan/typecheck/unit/smoke/audit checks. Remaining verification gaps are real email/SMS delivery, the full phone/password/TOTP browser journey, production server-secret provisioning and production deployment.
