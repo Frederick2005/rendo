@@ -42,13 +42,13 @@ export function Overview() {
       ) : isStudentDirectory ? (
         <LiveStudentDirectory key={schoolId ?? 'no-school'} />
       ) : view === 'Modules' ? (
-        <ModulesWorkspace />
+        <ModulesWorkspace key={schoolId ?? 'no-school'} />
       ) : view === 'Subscription & billing' ? (
-        <BillingWorkspace />
+        <BillingWorkspace key={schoolId ?? 'no-school'} />
       ) : view === 'Support access' ? (
-        <SupportAccessWorkspace />
+        <SupportAccessWorkspace key={schoolId ?? 'no-school'} />
       ) : view === 'Data exports' ? (
-        <DataExportsWorkspace />
+        <DataExportsWorkspace key={schoolId ?? 'no-school'} />
       ) : (
         <UnconnectedModule view={view} />
       )}
