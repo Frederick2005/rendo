@@ -215,6 +215,74 @@ export async function createSubscriptionCheckout(
   return { checkoutUrl, txRef: attempt.txRef, invoiceNumber: attempt.invoiceNumber }
 }
 
+export async function getSchoolSubscription(context: AuthContext, schoolId: string) {
+  return withRendoRuntime(context, schoolId, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT * FROM app_private.get_school_subscription($1::uuid)',
+      [schoolId],
+    )
+    return rows[0] ?? null
+  })
+}
+
+export async function listSubscriptionInvoices(context: AuthContext, schoolId: string) {
+  return withRendoRuntime(context, schoolId, async (transaction) => {
+    return transaction.unsafe(
+      'SELECT * FROM app_private.list_subscription_invoices($1::uuid)',
+      [schoolId],
+    )
+  })
+}
+
+export async function getSchoolModules(context: AuthContext, schoolId: string) {
+  return withRendoRuntime(context, schoolId, async (transaction) => {
+    return transaction.unsafe(
+      'SELECT * FROM app_private.get_school_modules($1::uuid)',
+      [schoolId],
+    )
+  })
+}
+
+export async function issueSubscriptionInvoice(context: AuthContext, schoolId: string) {
+  return withAttestedRuntime(context, schoolId, async (transaction) => {
+    const rows = await transaction.unsafe(
+      'SELECT * FROM app_private.issue_subscription_invoice($1::uuid)',
+      [schoolId],
+    )
+    return rows[0] ?? null
+  })
+}
+
+export async function listSupportAccessRequests(context: AuthContext, schoolId: string) {
+  return withRendoRuntime(context, schoolId, async (transaction) => {
+    return transaction.unsafe(
+      'SELECT * FROM app_private.list_support_access_requests($1::uuid)',
+      [schoolId],
+    )
+  })
+}
+
+export async function listSchoolExportRequests(context: AuthContext, schoolId: string) {
+  return withRendoRuntime(context, schoolId, async (transaction) => {
+    return transaction.unsafe(
+      'SELECT * FROM app_private.list_school_export_requests($1::uuid)',
+      [schoolId],
+    )
+  })
+}
+
+export async function listPendingSchoolExports(context: AuthContext) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    return transaction.unsafe('SELECT * FROM app_private.list_pending_school_exports()')
+  })
+}
+
+export async function listPendingSupportAccessRequests(context: AuthContext) {
+  return withAttestedRuntime(context, null, async (transaction) => {
+    return transaction.unsafe('SELECT * FROM app_private.list_pending_support_access_requests()')
+  })
+}
+
 export async function setSchoolModule(
   context: AuthContext,
   input: { schoolId: string; moduleKey: string; enabled: boolean },
