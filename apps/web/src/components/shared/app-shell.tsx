@@ -478,8 +478,8 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               </button>
             </div>
             <div className="sidebar-footer">
-              <span className="status-dot" />
-              <span>All systems operational</span>
+              <span className={`status-dot ${status === 'error' ? 'is-error' : ''}`} />
+              <span>{status === 'ready' ? 'Supabase demo connected' : status === 'loading' ? 'Connecting to Supabase' : 'Demo database unavailable'}</span>
               <span className="footer-version">v0.1 demo</span>
             </div>
           </div>
