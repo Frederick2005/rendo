@@ -174,8 +174,6 @@ export function LiveStudentDirectory() {
   const { students, loading, error } = useDemoStudents(schoolId, search, page, pageSize)
   const hasNext = students.length === pageSize
 
-  useEffect(() => setPage(1), [schoolId, search])
-
   if (status === 'loading') return <section className="module-empty"><strong>Loading student directory…</strong><span>Connecting to Supabase.</span></section>
   if (status === 'error') return <section className="module-empty"><strong>Database connection failed</strong><span>Return to Overview and retry the connection.</span></section>
   if (!school) return <section className="module-empty"><strong>Select a demo school</strong><span>Choose a school to view its learners.</span></section>
