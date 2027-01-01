@@ -76,7 +76,7 @@ function Metric({ label, value, note }: { label: string; value: string; note: st
 }
 
 export function LiveDemoOverview() {
-  const { school, schools, schoolId, setSchoolId, status, retry } = useWorkspace()
+  const { school, schools, schoolId, setSchoolId, status, retry, setView } = useWorkspace()
   const { students, loading, error } = useDemoStudents(schoolId, '', 1, 8)
 
   if (status === 'loading') {
@@ -130,7 +130,7 @@ export function LiveDemoOverview() {
           <section className="panel table-panel">
             <div className="panel-head">
               <div><h2>Recently registered learners</h2><p>Actual synthetic records from this demo school</p></div>
-              <button className="text-link" onClick={() => window.location.assign('/?view=Students')}>Open student directory →</button>
+              <button className="text-link" onClick={() => setView('Students')}>Open student directory →</button>
             </div>
             {error ? <div className="empty-state">{error}</div> : loading ? <div className="empty-state">Loading learners…</div> : (
               <div className="table-scroll">
