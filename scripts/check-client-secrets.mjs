@@ -8,6 +8,9 @@ const forbidden = [
   ['Supabase secret key variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_SECRET_KEY/i],
   ['server database URL variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SUPABASE_DB_URL/i],
   ['session encryption secret variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?SESSION_COOKIE_SECRET/i],
+  ['Flutterwave secret key variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?FLW_SECRET_KEY/i],
+  ['Flutterwave webhook hash variable', /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?FLW_SECRET_HASH/i],
+  ['Flutterwave secret key value', /FLWSECK_(?:TEST|LIVE)-[A-Za-z0-9_-]{8,}/],
   [
     'database password variable',
     /(?:VITE_|NEXT_PUBLIC_|PUBLIC_)?(?:SUPABASE_DB_PASSWORD|RENDO_SERVER_LOGIN_PASSWORD)/i,
