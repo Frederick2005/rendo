@@ -1077,7 +1077,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.school_subscriptions sub
     JOIN public.subscription_plans plan ON plan.id = sub.plan_id
-    WHERE sub.school_id = v_school_id AND plan.plan_key = 'demo'
+    WHERE sub.school_id = v_school_id AND plan.plan_key = 'billing-test'
       AND sub.status = 'active'
   ) THEN
     RAISE EXCEPTION 'Test school subscription was not retained';
