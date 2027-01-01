@@ -34,8 +34,8 @@ BEGIN
       ('rendo-demo-sunrise', 'Rendo Demo: Sunrise Comprehensive', 'Gulu', 1500)
     ) AS s(slug, school_name, district, student_count)
   LOOP
-    INSERT INTO public.schools (slug, name, country_code, timezone, currency_code, status)
-    VALUES (v_school.slug, v_school.school_name, 'UG', 'Africa/Kampala', 'UGX', 'active')
+    INSERT INTO public.schools (slug, name, country_code, timezone, currency_code, status, district, is_demo)
+    VALUES (v_school.slug, v_school.school_name, 'UG', 'Africa/Kampala', 'UGX', 'active', v_school.district, true)
     RETURNING id INTO v_school_id;
 
     PERFORM set_config('app.requested_school_id', v_school_id::text, true);
