@@ -145,7 +145,7 @@ describe('Flutterwave subscription payments', () => {
     expect(runtime).toHaveBeenCalledWith(expect.any(Function), true, 'flutterwave')
   })
 
-  it('does not settle a payment when the verified amount differs from the invoice attempt', async () => {
+  it('rejects amount mismatches before settlement', async () => {
     providerFetch.mockResolvedValue(providerVerification({ amount: 25001 }))
     unsafe.mockResolvedValueOnce([
       { amount_minor: 25000, currency_code: 'UGX', provider_key: 'flutterwave' },
@@ -159,7 +159,7 @@ describe('Flutterwave subscription payments', () => {
     expect(unsafe).toHaveBeenCalledTimes(1)
   })
 
-  it('redirects callbacks to the configured application origin, not the request Host', async () => {
+  it('uses the configured origin for payment callbacks', async () => {
     providerFetch.mockResolvedValue(providerVerification())
     unsafe
       .mockResolvedValueOnce([
