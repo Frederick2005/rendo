@@ -11,6 +11,25 @@ export interface DemoSchool {
   academic_year: string | null
 }
 
+export interface DemoModule {
+  module_key: string
+  name: string
+  description: string | null
+  is_core: boolean
+  enabled: boolean
+}
+
+export interface DemoSubscription {
+  plan_key: string
+  plan_name: string
+  currency_code: string
+  amount_minor: number
+  billing_interval: string
+  status: string
+  current_period_end: string | null
+  grace_ends_at: string | null
+}
+
 export interface DemoStudent {
   student_id: string
   student_number: string
@@ -123,4 +142,50 @@ export async function listDemoStudents(input: {
     }
     return row as unknown as DemoStudent
   })
+}
+
+export async function listDemoModules(schoolId: string): Promise<DemoModule[]> {
+  const rows = await rpc<unknown>('rendo_demo_modules', { p_school_id: schoolId })
+  if (!Array.isArray(rows)) throw new Error('Demo module response was invalid')
+  return rows.map((value) => {
+    if (typeof value !== 'object' || value === null) {
+      throw new Error('Demo module response was invalid')
+    }
+    const row = value as Record<string, unknown>
+    if (
+      typeof row.module_key !== 'string' ||
+      typeof row.name !== 'string' ||
+      (row.description !== null && typeof row.description !== 'string') ||
+      typeof row.is_core !== 'boolean' ||
+      typeof row.enabled !== 'boolean'
+    ) {
+      throw new Error('Demo module response was invalid')
+    }
+    return row as unknown as DemoModule
+  })
+}
+
+export async function getDemoSubscription(schoolId: string): Promise<DemoSubscription> {
+  const rows = await rpc<unknown>('rendo_demo_subscription', { p_school_id: schoolId })
+  if (!Array.isArray(rows) || rows.length !== 1) {
+    throw new Error('Demo subscription response was invalid')
+  }
+  const value = rows[0]
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Demo subscription response was invalid')
+  }
+  const row = value as Record<string, unknown>
+  if (
+    typeof row.plan_key !== 'string' ||
+    typeof row.plan_name !== 'string' ||
+    typeof row.currency_code !== 'string' ||
+    typeof row.amount_minor !== 'number' ||
+    typeof row.billing_interval !== 'string' ||
+    typeof row.status !== 'string' ||
+    (row.current_period_end !== null && typeof row.current_period_end !== 'string') ||
+    (row.grace_ends_at !== null && typeof row.grace_ends_at !== 'string')
+  ) {
+    throw new Error('Demo subscription response was invalid')
+  }
+  return row as unknown as DemoSubscription
 }
