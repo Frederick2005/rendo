@@ -15,6 +15,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: TEMPORARY — print canonical demo workspace formatting
+        run: pnpm exec prettier apps/web/src/components/shared/demo-workspace.tsx
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm build
