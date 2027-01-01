@@ -68,8 +68,14 @@ BEGIN
     RAISE EXCEPTION 'Demo student function accepted a non-demo school identifier';
   END IF;
 
-  IF has_table_privilege('anon', 'public.students', 'SELECT') THEN
-    RAISE EXCEPTION 'Anonymous users unexpectedly have direct student table SELECT';
+  IF NOT has_table_privilege('anon', 'public.students', 'SELECT') THEN
+    RAISE EXCEPTION 'Anonymous demo users cannot read the explicitly public synthetic learner dataset';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.students', 'INSERT')
+     OR has_table_privilege('anon', 'public.students', 'UPDATE')
+     OR has_table_privilege('anon', 'public.students', 'DELETE') THEN
+    RAISE EXCEPTION 'Anonymous users unexpectedly have direct student write privileges';
   END IF;
 
   IF has_table_privilege('anon', 'public.school_memberships', 'SELECT') THEN
@@ -88,4 +94,5 @@ SELECT count(*) FROM public.rendo_demo_students(
   10,
   0
 );
+SELECT count(*) FROM public.students;
 ROLLBACK;
