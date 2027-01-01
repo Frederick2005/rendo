@@ -137,8 +137,7 @@ CREATE TABLE IF NOT EXISTS public.support_access_requests (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (scope <@ ARRAY[
-    'school.read', 'students.read', 'academics.read', 'attendance.read',
-    'finance.read', 'reports.read', 'audit.read'
+    'school.read', 'students.read'
   ]::text[])
 );
 
@@ -547,6 +546,13 @@ BEGIN
     RAISE EXCEPTION 'core modules cannot be disabled' USING ERRCODE = '23514';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.school_modules AS sm
+    WHERE sm.school_id = p_school_id AND sm.module_key = p_module_key
+  ) THEN
+    RAISE EXCEPTION 'school module state is missing' USING ERRCODE = '23503';
+  END IF;
+
   SELECT * INTO v_subscription
   FROM public.school_subscriptions
   WHERE school_id = p_school_id;
@@ -846,6 +852,7 @@ BEGIN
     WHERE mfa.user_id = app_private.current_rendo_user_id()
       AND mfa.verified_totp_factor_count >= 2
       AND mfa.verified_at >= now() - interval '24 hours'
+      AND mfa.verified_at <= now()
   ) THEN
     RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';
   END IF;
@@ -1169,7 +1176,8 @@ BEGIN
     WHERE mfa.user_id = v_user_id;
     IF COALESCE(v_factor_count, 0) < 2
        OR v_verified_at IS NULL
-       OR v_verified_at < now() - interval '24 hours' THEN
+       OR v_verified_at < now() - interval '24 hours'
+       OR v_verified_at > now() THEN
       RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';
     END IF;
   END IF;
