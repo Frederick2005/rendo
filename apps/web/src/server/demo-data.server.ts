@@ -17,6 +17,7 @@ export interface DemoModule {
   description: string | null
   is_core: boolean
   enabled: boolean
+  plan_entitled: boolean
 }
 
 export interface DemoSubscription {
@@ -157,7 +158,8 @@ export async function listDemoModules(schoolId: string): Promise<DemoModule[]> {
       typeof row.name !== 'string' ||
       (row.description !== null && typeof row.description !== 'string') ||
       typeof row.is_core !== 'boolean' ||
-      typeof row.enabled !== 'boolean'
+      typeof row.enabled !== 'boolean' ||
+      typeof row.plan_entitled !== 'boolean'
     ) {
       throw new Error('Demo module response was invalid')
     }
