@@ -168,7 +168,9 @@ describe('Flutterwave subscription payments', () => {
       .mockResolvedValueOnce([{ payment_id: '00000000-0000-4000-8000-000000000001' }])
 
     const response = await handleFlutterwaveCallback(
-      new Request('https://attacker.example/api/payments/flutterwave/callback?transaction_id=123456'),
+      new Request(
+        'https://attacker.example/api/payments/flutterwave/callback?transaction_id=123456',
+      ),
     )
 
     expect(response.status).toBe(303)
