@@ -52,7 +52,7 @@ CREATE INDEX IF NOT EXISTS platform_payment_attempts_invoice_idx
   ON public.platform_payment_attempts (invoice_id);
 CREATE UNIQUE INDEX IF NOT EXISTS platform_payment_attempts_one_open_per_invoice
   ON public.platform_payment_attempts (invoice_id)
-  WHERE status IN ('created', 'pending', 'successful');
+  WHERE status IN ('created', 'pending');
 CREATE INDEX IF NOT EXISTS platform_payment_events_tx_ref_idx
   ON public.platform_payment_events (tx_ref);
 CREATE INDEX IF NOT EXISTS platform_payments_school_paid_idx
@@ -230,26 +230,6 @@ BEGIN
     RAISE EXCEPTION 'invalid payment reference';
   END IF;
 
-  SELECT * INTO v_attempt
-  FROM public.platform_payment_attempts
-  WHERE school_id = p_school_id AND idempotency_key = p_idempotency_key;
-  IF FOUND AND v_attempt.invoice_id <> p_invoice_id THEN
-    RAISE EXCEPTION 'idempotency key was already used for another invoice';
-  END IF;
-  IF NOT FOUND THEN
-    SELECT * INTO v_attempt
-    FROM public.platform_payment_attempts
-    WHERE invoice_id = p_invoice_id AND status IN ('created', 'pending', 'successful');
-  END IF;
-  IF FOUND THEN
-    RETURN QUERY
-    SELECT v_attempt.id, v_attempt.tx_ref, v_attempt.amount_minor,
-           v_attempt.currency_code::text, i.invoice_number
-    FROM public.subscription_invoices AS i
-    WHERE i.id = v_attempt.invoice_id;
-    RETURN;
-  END IF;
-
   SELECT * INTO v_invoice
   FROM public.subscription_invoices
   WHERE id = p_invoice_id AND school_id = p_school_id
@@ -257,6 +237,32 @@ BEGIN
   IF NOT FOUND OR v_invoice.status NOT IN ('issued', 'overdue')
      OR v_invoice.amount_minor <= 0 THEN
     RAISE EXCEPTION 'unpaid subscription invoice unavailable';
+  END IF;
+
+  SELECT * INTO v_attempt
+  FROM public.platform_payment_attempts
+  WHERE school_id = p_school_id AND idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_attempt.invoice_id <> p_invoice_id THEN
+      RAISE EXCEPTION 'idempotency key was already used for another invoice';
+    END IF;
+    IF v_attempt.status NOT IN ('created', 'pending') THEN
+      RAISE EXCEPTION 'payment attempt is no longer payable; use a new idempotency key';
+    END IF;
+    RETURN QUERY
+    SELECT v_attempt.id, v_attempt.tx_ref, v_attempt.amount_minor,
+           v_attempt.currency_code::text, v_invoice.invoice_number;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_attempt
+  FROM public.platform_payment_attempts
+  WHERE invoice_id = p_invoice_id AND status IN ('created', 'pending');
+  IF FOUND THEN
+    RETURN QUERY
+    SELECT v_attempt.id, v_attempt.tx_ref, v_attempt.amount_minor,
+           v_attempt.currency_code::text, v_invoice.invoice_number;
+    RETURN;
   END IF;
 
   INSERT INTO public.platform_payment_attempts (
