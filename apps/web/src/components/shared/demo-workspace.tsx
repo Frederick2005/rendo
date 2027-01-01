@@ -22,10 +22,7 @@ function useDemoStudents(schoolId: string | null, search: string, page: number, 
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!schoolId) {
-      setStudents([])
-      return
-    }
+    if (!schoolId) return
 
     const controller = new AbortController()
     const params = new URLSearchParams({
@@ -62,7 +59,11 @@ function useDemoStudents(schoolId: string | null, search: string, page: number, 
     return () => controller.abort()
   }, [schoolId, search, page, pageSize])
 
-  return { students, loading, error }
+  return {
+    students: schoolId ? students : [],
+    loading: schoolId ? loading : false,
+    error: schoolId ? error : null,
+  }
 }
 
 function Metric({ label, value, note }: { label: string; value: string; note: string }) {
