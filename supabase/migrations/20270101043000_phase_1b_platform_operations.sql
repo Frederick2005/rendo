@@ -326,6 +326,35 @@ FROM public.subscription_plans AS p
 JOIN public.module_catalog AS mc ON p.plan_key = 'trial' AND mc.is_core = true
 ON CONFLICT (plan_id, module_key) DO NOTHING;
 
+INSERT INTO public.school_subscriptions (
+  school_id, plan_id, status, started_at, current_period_start,
+  current_period_end, grace_ends_at, read_only_until
+)
+SELECT
+  s.id, p.id, 'active', now(), now(),
+  timestamptz '2027-12-31 23:59:59+03',
+  timestamptz '2028-01-14 23:59:59+03',
+  timestamptz '2028-01-28 23:59:59+03'
+FROM public.schools AS s
+CROSS JOIN public.subscription_plans AS p
+WHERE s.is_demo = true
+  AND p.plan_key = 'demo'
+ON CONFLICT (school_id) DO NOTHING;
+
+INSERT INTO public.subscription_events (
+  school_id, subscription_id, event_key, new_status, reason
+)
+SELECT
+  sub.school_id, sub.id, 'demo.subscription.activated', 'active',
+  'Synthetic demo subscription for hosted test environment'
+FROM public.school_subscriptions AS sub
+JOIN public.subscription_plans AS p ON p.id = sub.plan_id AND p.plan_key = 'demo'
+JOIN public.schools AS s ON s.id = sub.school_id AND s.is_demo = true
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.subscription_events AS ev
+  WHERE ev.subscription_id = sub.id AND ev.event_key = 'demo.subscription.activated'
+);
+
 GRANT CREATE ON SCHEMA app_private TO rendo_function_owner;
 
 CREATE OR REPLACE FUNCTION app_private.is_platform_owner()
