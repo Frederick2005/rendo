@@ -36,9 +36,10 @@ export const Route = createFileRoute('/api/demo-students')({
             limit: limitValue,
             offset: offsetValue,
           })
-          return Response.json({ students }, {
-            headers: { 'Cache-Control': 'no-store', Vary: 'Accept' },
-          })
+          return Response.json(
+            { students },
+            { headers: { 'Cache-Control': 'no-store', Vary: 'Accept' } },
+          )
         } catch {
           return Response.json(
             { error: 'Demo learners could not be loaded. Please retry.' },
