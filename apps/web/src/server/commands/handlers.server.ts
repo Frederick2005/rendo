@@ -381,9 +381,9 @@ export async function handleCommandRequest(request: Request) {
         }
         const result = await supportReadStudents(context, {
           schoolId: body.schoolId,
-          search: typeof body.search === 'string' ? body.search : undefined,
-          limit: typeof body.limit === 'number' ? body.limit : undefined,
-          offset: typeof body.offset === 'number' ? body.offset : undefined,
+          ...(typeof body.search === 'string' ? { search: body.search } : {}),
+          ...(typeof body.limit === 'number' ? { limit: body.limit } : {}),
+          ...(typeof body.offset === 'number' ? { offset: body.offset } : {}),
         })
         return json(result, 200, refreshHeaders)
       }
