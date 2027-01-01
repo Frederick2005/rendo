@@ -101,22 +101,8 @@ BEGIN
   END IF;
   IF p_event_key NOT IN ('charge.failed', 'charge.cancelled')
      OR p_tx_ref IS NULL OR p_provider_transaction_id IS NULL
-     OR p_provider_event_id IS NULL OR p_payload_sha256 !~ '^[0-9a-f]{64}
-
-REVOKE ALL ON FUNCTION app_private.issue_subscription_invoice(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION app_private.create_subscription_payment_attempt(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION app_private.attach_subscription_checkout(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION app_private.get_subscription_payment_attempt_for_verification(text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION app_private.mark_subscription_payment_verified(text, text, text, bigint, text, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION app_private.mark_subscription_payment_failed(text, text, text, text, text) FROM PUBLIC, anon, authenticated;
-
-GRANT EXECUTE ON FUNCTION app_private.issue_subscription_invoice(uuid) TO rendo_runtime;
-GRANT EXECUTE ON FUNCTION app_private.create_subscription_payment_attempt(uuid, uuid, text, text) TO rendo_runtime;
-GRANT EXECUTE ON FUNCTION app_private.attach_subscription_checkout(uuid, uuid, text) TO rendo_runtime;
-GRANT EXECUTE ON FUNCTION app_private.get_subscription_payment_attempt_for_verification(text) TO rendo_runtime;
-GRANT EXECUTE ON FUNCTION app_private.mark_subscription_payment_verified(text, text, text, bigint, text, text) TO rendo_runtime;
-GRANT EXECUTE ON FUNCTION app_private.mark_subscription_payment_failed(text, text, text, text, text) TO rendo_runtime;
- THEN
+     OR p_provider_event_id IS NULL
+     OR p_payload_sha256 !~ '^[0-9a-f]{64}$' THEN
     RAISE EXCEPTION 'invalid verified failed payment data';
   END IF;
 
