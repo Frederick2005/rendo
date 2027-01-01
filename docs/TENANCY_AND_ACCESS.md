@@ -28,3 +28,10 @@ Support access must be least-privilege, time-bound, purpose-bound, approved and 
 
 ## Security test matrix
 Test permitted School A access; denial of School B read/write/inference; no membership; suspended membership; read-only mutation; missing context; forged school ID; RLS denial when app checks are bypassed; pooled connection reuse without tenant leakage.
+
+
+## Phase 1a trusted identity implementation
+
+The semantic rule remains D-020: the authenticated Supabase Auth user is the only identity source. The current restricted function-owner role has no `auth` schema access, so the server verifies the access token against Supabase Auth and copies only the verified JWT subject and AAL into transaction-local PostgreSQL settings. `app_private.current_auth_uid()` reads that subject. The browser cannot set these values, and no authorization decision uses `user_metadata`.
+
+The server uses the restricted `rendo_server_login` to enter `rendo_runtime` with `SET LOCAL ROLE` inside each explicit transaction. The runtime has no direct table grants; command functions enforce membership, permissions, MFA and tenant scope. The current web adapter keeps access/refresh tokens in an encrypted HttpOnly cookie and sends no database credentials to the browser.

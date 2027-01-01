@@ -11,6 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthRouteImport } from './routes/health'
+import { Route as ApiAuthRouteImport } from './routes/api/auth'
+import { Route as ApiCommandsRouteImport } from './routes/api/commands'
+import { Route as ApiDemoRouteImport } from './routes/api/demo'
+import { Route as ApiDemoStudentsRouteImport } from './routes/api/demo-students'
+import { Route as ApiDemoModulesRouteImport } from './routes/api/demo-modules'
+import { Route as ApiDemoSubscriptionRouteImport } from './routes/api/demo-subscription'
+import { Route as ApiFlutterwaveWebhookRouteImport } from './routes/api/payments/flutterwave/webhook'
+import { Route as ApiFlutterwaveCallbackRouteImport } from './routes/api/payments/flutterwave/callback'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AccountSecurityRouteImport } from './routes/account/security'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +32,156 @@ const HealthRoute = HealthRouteImport.update({
   path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthRoute = ApiAuthRouteImport.update({
+  id: '/api/auth',
+  path: '/api/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCommandsRoute = ApiCommandsRouteImport.update({
+  id: '/api/commands',
+  path: '/api/commands',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDemoRoute = ApiDemoRouteImport.update({
+  id: '/api/demo',
+  path: '/api/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDemoStudentsRoute = ApiDemoStudentsRouteImport.update({
+  id: '/api/demo-students',
+  path: '/api/demo-students',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDemoModulesRoute = ApiDemoModulesRouteImport.update({
+  id: '/api/demo-modules',
+  path: '/api/demo-modules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDemoSubscriptionRoute = ApiDemoSubscriptionRouteImport.update({
+  id: '/api/demo-subscription',
+  path: '/api/demo-subscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFlutterwaveWebhookRoute = ApiFlutterwaveWebhookRouteImport.update({
+  id: '/api/payments/flutterwave/webhook',
+  path: '/api/payments/flutterwave/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFlutterwaveCallbackRoute = ApiFlutterwaveCallbackRouteImport.update({
+  id: '/api/payments/flutterwave/callback',
+  path: '/api/payments/flutterwave/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountSecurityRoute = AccountSecurityRouteImport.update({
+  id: '/account/security',
+  path: '/account/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
+  '/api/auth': typeof ApiAuthRoute
+  '/api/commands': typeof ApiCommandsRoute
+  '/api/demo': typeof ApiDemoRoute
+  '/api/demo-students': typeof ApiDemoStudentsRoute
+  '/api/demo-modules': typeof ApiDemoModulesRoute
+  '/api/demo-subscription': typeof ApiDemoSubscriptionRoute
+  '/api/payments/flutterwave/webhook': typeof ApiFlutterwaveWebhookRoute
+  '/api/payments/flutterwave/callback': typeof ApiFlutterwaveCallbackRoute
+  '/sign-in': typeof SignInRoute
+  '/account/security': typeof AccountSecurityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
+  '/api/auth': typeof ApiAuthRoute
+  '/api/commands': typeof ApiCommandsRoute
+  '/api/demo': typeof ApiDemoRoute
+  '/api/demo-students': typeof ApiDemoStudentsRoute
+  '/api/demo-modules': typeof ApiDemoModulesRoute
+  '/api/demo-subscription': typeof ApiDemoSubscriptionRoute
+  '/api/payments/flutterwave/webhook': typeof ApiFlutterwaveWebhookRoute
+  '/api/payments/flutterwave/callback': typeof ApiFlutterwaveCallbackRoute
+  '/sign-in': typeof SignInRoute
+  '/account/security': typeof AccountSecurityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
+  '/api/auth': typeof ApiAuthRoute
+  '/api/commands': typeof ApiCommandsRoute
+  '/api/demo': typeof ApiDemoRoute
+  '/api/demo-students': typeof ApiDemoStudentsRoute
+  '/api/payments/flutterwave/webhook': typeof ApiFlutterwaveWebhookRoute
+  '/api/payments/flutterwave/callback': typeof ApiFlutterwaveCallbackRoute
+  '/sign-in': typeof SignInRoute
+  '/account/security': typeof AccountSecurityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/health'
+  fullPaths:
+    | '/'
+    | '/health'
+    | '/api/auth'
+    | '/api/commands'
+    | '/api/demo'
+    | '/api/demo-students'
+    | '/api/demo-modules'
+    | '/api/demo-subscription'
+    | '/api/payments/flutterwave/webhook'
+    | '/api/payments/flutterwave/callback'
+    | '/sign-in'
+    | '/account/security'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health'
-  id: '__root__' | '/' | '/health'
+  to:
+    | '/'
+    | '/health'
+    | '/api/auth'
+    | '/api/commands'
+    | '/api/demo'
+    | '/api/demo-students'
+    | '/api/demo-modules'
+    | '/api/demo-subscription'
+    | '/api/payments/flutterwave/webhook'
+    | '/api/payments/flutterwave/callback'
+    | '/sign-in'
+    | '/account/security'
+  id:
+    | '__root__'
+    | '/'
+    | '/health'
+    | '/api/auth'
+    | '/api/commands'
+    | '/api/demo'
+    | '/api/demo-students'
+    | '/api/demo-modules'
+    | '/api/demo-subscription'
+    | '/api/payments/flutterwave/webhook'
+    | '/api/payments/flutterwave/callback'
+    | '/sign-in'
+    | '/account/security'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HealthRoute: typeof HealthRoute
+  ApiAuthRoute: typeof ApiAuthRoute
+  ApiCommandsRoute: typeof ApiCommandsRoute
+  ApiDemoRoute: typeof ApiDemoRoute
+  ApiDemoStudentsRoute: typeof ApiDemoStudentsRoute
+  ApiDemoModulesRoute: typeof ApiDemoModulesRoute
+  ApiDemoSubscriptionRoute: typeof ApiDemoSubscriptionRoute
+  ApiFlutterwaveWebhookRoute: typeof ApiFlutterwaveWebhookRoute
+  ApiFlutterwaveCallbackRoute: typeof ApiFlutterwaveCallbackRoute
+  SignInRoute: typeof SignInRoute
+  AccountSecurityRoute: typeof AccountSecurityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +200,92 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth': {
+      id: '/api/auth'
+      path: '/api/auth'
+      fullPath: '/api/auth'
+      preLoaderRoute: typeof ApiAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/commands': {
+      id: '/api/commands'
+      path: '/api/commands'
+      fullPath: '/api/commands'
+      preLoaderRoute: typeof ApiCommandsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/demo': {
+      id: '/api/demo'
+      path: '/api/demo'
+      fullPath: '/api/demo'
+      preLoaderRoute: typeof ApiDemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/demo-students': {
+      id: '/api/demo-students'
+      path: '/api/demo-students'
+      fullPath: '/api/demo-students'
+      preLoaderRoute: typeof ApiDemoStudentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/demo-modules': {
+      id: '/api/demo-modules'
+      path: '/api/demo-modules'
+      fullPath: '/api/demo-modules'
+      preLoaderRoute: typeof ApiDemoModulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/demo-subscription': {
+      id: '/api/demo-subscription'
+      path: '/api/demo-subscription'
+      fullPath: '/api/demo-subscription'
+      preLoaderRoute: typeof ApiDemoSubscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/flutterwave/webhook': {
+      id: '/api/payments/flutterwave/webhook'
+      path: '/api/payments/flutterwave/webhook'
+      fullPath: '/api/payments/flutterwave/webhook'
+      preLoaderRoute: typeof ApiFlutterwaveWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/flutterwave/callback': {
+      id: '/api/payments/flutterwave/callback'
+      path: '/api/payments/flutterwave/callback'
+      fullPath: '/api/payments/flutterwave/callback'
+      preLoaderRoute: typeof ApiFlutterwaveCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/security': {
+      id: '/account/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AccountSecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HealthRoute: HealthRoute,
+  ApiAuthRoute: ApiAuthRoute,
+  ApiCommandsRoute: ApiCommandsRoute,
+  ApiDemoRoute: ApiDemoRoute,
+  ApiDemoStudentsRoute: ApiDemoStudentsRoute,
+  ApiDemoModulesRoute: ApiDemoModulesRoute,
+  ApiDemoSubscriptionRoute: ApiDemoSubscriptionRoute,
+  ApiFlutterwaveWebhookRoute: ApiFlutterwaveWebhookRoute,
+  ApiFlutterwaveCallbackRoute: ApiFlutterwaveCallbackRoute,
+  SignInRoute: SignInRoute,
+  AccountSecurityRoute: AccountSecurityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,3 +1,5 @@
+> **Research evidence only.** This file records observed upstream product behaviour and source paths; it is not Rendo architecture or implementation authority. Follow `CLAUDE.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md` and the current decisions in `docs/DECISIONS.md` for Rendo's stack, security model and phase scope. Older references to Drizzle, legacy branches or previous phase plans are historical and superseded. Do not copy upstream code, schemas, text, assets or distinctive UI; obtain a separate licence review before any reuse.
+
 # Competitor repository audit inventory
 
 **Purpose:** maintain a verifiable, file-level audit of the upstream product implementations used as Rendo research references. This is not a claim that every file has already been manually reviewed.

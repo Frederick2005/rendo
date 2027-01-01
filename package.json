@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
+    "dev:demo": "bash scripts/dev-demo.sh",
     "build": "vite build",
     "start": "node apps/web/.output/server/index.mjs",
     "format": "prettier --write .",
@@ -17,7 +18,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs",
-    "check": "pnpm format:check && pnpm lint && pnpm build && pnpm typecheck && pnpm test && pnpm smoke"
+    "check": "pnpm format:check && pnpm lint && pnpm build && pnpm typecheck && pnpm test && pnpm smoke",
+    "security:bundle": "node scripts/check-client-secrets.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "1.172.1",
@@ -25,7 +27,8 @@
     "clsx": "2.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwind-merge": "3.7.3"
+    "tailwind-merge": "3.7.3",
+    "postgres": "3.4.9"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

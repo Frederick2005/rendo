@@ -24,8 +24,9 @@ try {
   const body = await health.json()
   if (!health.ok || body.status !== 'ok') throw new Error('Health check failed')
   const home = await fetch(base)
-  if (!home.ok || !(await home.text()).includes('DEMO ENVIRONMENT'))
+  if (!home.ok || !(await home.text()).includes('Public demo')) {
     throw new Error('Home page failed')
+  }
   console.log('Smoke test passed')
 } finally {
   server.kill()

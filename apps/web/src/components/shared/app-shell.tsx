@@ -1,24 +1,14 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 export type RoleId =
   'platform' | 'owner' | 'headteacher' | 'teacher' | 'bursar' | 'registrar' | 'parent' | 'student'
 type NavItem = { label: string; icon: string }
 type RoleConfig = {
-  title: string
-  subtitle: string
-  initials: string
-  name: string
-  school: string
   nav: [NavItem, ...NavItem[]]
 }
 
 export const roleConfigs: Record<RoleId, RoleConfig> = {
   platform: {
-    title: 'Platform admin',
-    subtitle: 'Mathyra operations',
-    initials: 'MA',
-    name: 'Mathyra Admin',
-    school: 'Rendo Platform',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Schools', icon: 'school' },
@@ -31,11 +21,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   owner: {
-    title: 'School owner',
-    subtitle: 'Leadership workspace',
-    initials: 'JM',
-    name: 'Jane Mukasa',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'School profile', icon: 'school' },
@@ -65,14 +50,13 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
       { label: 'Inventory', icon: 'list' },
       { label: 'Reports', icon: 'chart' },
       { label: 'Settings', icon: 'settings' },
+      { label: 'Modules', icon: 'list' },
+      { label: 'Subscription & billing', icon: 'wallet' },
+      { label: 'Support access', icon: 'shield' },
+      { label: 'Data exports', icon: 'upload' },
     ],
   },
   headteacher: {
-    title: 'Headteacher',
-    subtitle: 'School leadership',
-    initials: 'DK',
-    name: 'David Kato',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Attendance', icon: 'calendar' },
@@ -87,11 +71,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   teacher: {
-    title: 'Teacher',
-    subtitle: 'Teaching workspace',
-    initials: 'AN',
-    name: 'Agnes Nanyonga',
-    school: 'Greenhill College',
     nav: [
       { label: 'My day', icon: 'grid' },
       { label: 'My classes', icon: 'school' },
@@ -104,11 +83,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   bursar: {
-    title: 'Bursar',
-    subtitle: 'Finance workspace',
-    initials: 'PN',
-    name: 'Peter Nsubuga',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Fee collection', icon: 'wallet' },
@@ -120,11 +94,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   registrar: {
-    title: 'Registrar',
-    subtitle: 'Admissions & records',
-    initials: 'SN',
-    name: 'Sarah Namuli',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'Admissions', icon: 'inbox' },
@@ -138,11 +107,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   parent: {
-    title: 'Parent portal',
-    subtitle: 'Family workspace',
-    initials: 'GM',
-    name: 'Grace Mutesi',
-    school: 'Greenhill College',
     nav: [
       { label: 'Overview', icon: 'grid' },
       { label: 'My children', icon: 'users' },
@@ -154,11 +118,6 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
   student: {
-    title: 'Student portal',
-    subtitle: 'Learning workspace',
-    initials: 'TM',
-    name: 'Tendo Mutesi',
-    school: 'Greenhill College',
     nav: [
       { label: 'My overview', icon: 'grid' },
       { label: 'My timetable', icon: 'clock' },
@@ -170,12 +129,28 @@ export const roleConfigs: Record<RoleId, RoleConfig> = {
     ],
   },
 }
+export interface DemoSchool {
+  school_id: string
+  slug: string
+  school_name: string
+  district: string
+  currency_code: string
+  school_status: string
+  student_count: number
+  enrolled_count: number
+  class_count: number
+  academic_year: string | null
+}
 type WorkspaceContextValue = {
   role: RoleId
-  setRole: (role: RoleId) => void
   view: string
   setView: (view: string) => void
-  openCreate: () => void
+  schools: DemoSchool[]
+  school: DemoSchool | null
+  schoolId: string | null
+  setSchoolId: (id: string) => void
+  status: 'loading' | 'ready' | 'error'
+  retry: () => void
 }
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)
 export function useWorkspace() {
@@ -337,24 +312,61 @@ function Glyph({ name, size = 18 }: { name: string; size?: number }) {
   )
 }
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
-  const [role, setRoleState] = useState<RoleId>('owner')
+  const role: RoleId = 'owner'
   const [view, setView] = useState('Overview')
+  const [schools, setSchools] = useState<DemoSchool[]>([])
+  const [schoolId, setSchoolId] = useState<string | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [reloadKey, setReloadKey] = useState(0)
+  const school = schools.find((item) => item.school_id === schoolId) ?? null
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/demo', {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        const body: unknown = await response.json()
+        if (!response.ok || typeof body !== 'object' || body === null || !('schools' in body)) {
+          throw new Error('Demo schools could not be loaded')
+        }
+        const rows = (body as { schools: unknown }).schools
+        if (!Array.isArray(rows)) throw new Error('Demo schools response was invalid')
+        const next = rows as DemoSchool[]
+        setSchools(next)
+        setSchoolId((current) =>
+          current && next.some((item) => item.school_id === current)
+            ? current
+            : (next[0]?.school_id ?? null),
+        )
+        setStatus('ready')
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        setStatus('error')
+      })
+    return () => controller.abort()
+  }, [reloadKey])
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [createOpen, setCreateOpen] = useState(false)
   const config = roleConfigs[role]
   const context = useMemo(
     () => ({
       role,
-      setRole: (next: RoleId) => {
-        setRoleState(next)
-        setView(roleConfigs[next].nav[0].label)
-      },
       view,
       setView,
-      openCreate: () => setCreateOpen(true),
+      schools,
+      school,
+      schoolId,
+      setSchoolId,
+      status,
+      retry: () => {
+        setStatus('loading')
+        setReloadKey((value) => value + 1)
+      },
     }),
-    [role, view],
+    [role, view, schools, school, schoolId, status],
   )
   const activeLabel = config.nav.some((item) => item.label === view) ? view : config.nav[0].label
   return (
@@ -380,10 +392,28 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
           <div className="workspace-switch">
             <span className="switch-label">WORKSPACE</span>
             <div className="school-switch">
-              <div className="school-monogram">{role === 'platform' ? 'M' : 'G'}</div>
+              <div className="school-monogram">{school?.school_name.charAt(0) ?? 'R'}</div>
               <div className="school-switch-copy">
-                <strong>{config.school}</strong>
-                <small>{config.subtitle}</small>
+                <select
+                  className="school-switch-select"
+                  value={schoolId ?? ''}
+                  onChange={(event) => setSchoolId(event.target.value)}
+                  aria-label="Select demo school"
+                  disabled={status !== 'ready' || schools.length === 0}
+                >
+                  {schools.map((item) => (
+                    <option key={item.school_id} value={item.school_id}>
+                      {item.school_name.replace('Rendo Demo: ', '')}
+                    </option>
+                  ))}
+                </select>
+                <small>
+                  {status === 'ready'
+                    ? 'Live Supabase demo'
+                    : status === 'loading'
+                      ? 'Loading schools…'
+                      : 'Connection unavailable'}
+                </small>
               </div>
               <Glyph name="chevron" size={15} />
             </div>
@@ -401,7 +431,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               >
                 <Glyph name={item.icon} />
                 <span>{item.label}</span>
-                {item.label === 'Approvals' && <em>3</em>}
               </button>
             ))}
           </nav>
@@ -415,8 +444,14 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               </button>
             </div>
             <div className="sidebar-footer">
-              <span className="status-dot" />
-              <span>All systems operational</span>
+              <span className={`status-dot ${status === 'error' ? 'is-error' : ''}`} />
+              <span>
+                {status === 'ready'
+                  ? 'Supabase demo connected'
+                  : status === 'loading'
+                    ? 'Connecting to Supabase'
+                    : 'Demo database unavailable'}
+              </span>
               <span className="footer-version">v0.1 demo</span>
             </div>
           </div>
@@ -443,156 +478,31 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               <strong>{activeLabel}</strong>
             </div>
             <div className="topbar-actions">
-              <label className="role-preview">
-                <span>Preview as</span>
-                <select
-                  value={role}
-                  onChange={(e) => {
-                    const next = e.target.value as RoleId
-                    setRoleState(next)
-                    setView(roleConfigs[next].nav[0].label)
-                  }}
-                  aria-label="Preview workspace role"
-                >
-                  {Object.entries(roleConfigs).map(([id, item]) => (
-                    <option key={id} value={id}>
-                      {item.title}
-                    </option>
-                  ))}
-                </select>
-                <Glyph name="chevron" size={13} />
-              </label>
-              <button
-                className="icon-button notification-button"
-                aria-label="Notifications"
-                onClick={() => setNotificationsOpen((v) => !v)}
-              >
-                <Glyph name="bell" />
-                <i />
-              </button>
+              <a className="auth-link" href="/sign-in">
+                Sign in
+              </a>
+              <a className="auth-link auth-link-muted" href="/account/security">
+                Security
+              </a>
+              <span className="demo-session-badge">Read-only demo</span>
               <div className="topbar-divider" />
-              <button className="profile-button" onClick={() => setNotificationsOpen((v) => !v)}>
-                <div className="avatar">{config.initials}</div>
+              <div className="profile-button">
+                <div className="avatar">{school?.school_name.charAt(0) ?? 'R'}</div>
                 <span>
-                  <strong>{config.name}</strong>
-                  <small>{config.title}</small>
+                  <strong>
+                    {school?.school_name.replace('Rendo Demo: ', '') ?? 'Demo workspace'}
+                  </strong>
+                  <small>Public demo · read-only</small>
                 </span>
-                <Glyph name="chevron" size={14} />
-              </button>
+              </div>
             </div>
           </header>
-          {notificationsOpen && (
-            <div className="notification-popover">
-              <div className="popover-heading">
-                <strong>Notifications</strong>
-                <span>Today</span>
-              </div>
-              <p>
-                <b>New term report</b>
-                <small>Term II performance summary is ready to review.</small>
-              </p>
-              <p>
-                <b>Action required</b>
-                <small>Three items are waiting for your attention.</small>
-              </p>
-              <button onClick={() => setNotificationsOpen(false)}>Mark all as read</button>
-            </div>
-          )}
           <main className="page-content">{children}</main>
           <footer className="page-footer">
-            <span>© 2026 Rendo by Mathyra Technologies Ltd.</span>
+            <span>© 2027 Rendo by Mathyra Technologies Ltd.</span>
             <span>Help & support&nbsp; · &nbsp;Privacy&nbsp; · &nbsp;Terms</span>
           </footer>
         </div>
-        {createOpen && (
-          <div
-            className="modal-backdrop"
-            role="presentation"
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setCreateOpen(false)
-            }}
-          >
-            <section
-              className="quick-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="quick-title"
-            >
-              <button
-                className="modal-close"
-                onClick={() => setCreateOpen(false)}
-                aria-label="Close"
-              >
-                <Glyph name="close" />
-              </button>
-              <div className="eyebrow">QUICK ACTION</div>
-              <h2 id="quick-title">What would you like to create?</h2>
-              <p>Choose a task for the {config.title.toLowerCase()} workspace.</p>
-              <div className="quick-options">
-                {(role === 'teacher'
-                  ? [
-                      ['clipboard', 'Assignments'],
-                      ['calendar', 'Attendance'],
-                      ['edit', 'Marks entry'],
-                    ]
-                  : role === 'bursar'
-                    ? [
-                        ['wallet', 'Fee collection'],
-                        ['file', 'Invoices'],
-                        ['receipt', 'Expenses'],
-                      ]
-                    : role === 'registrar'
-                      ? [
-                          ['users', 'Students'],
-                          ['inbox', 'Admissions'],
-                          ['upload', 'Imports'],
-                        ]
-                      : role === 'platform'
-                        ? [
-                            ['school', 'Schools'],
-                            ['users', 'Platform users'],
-                            ['shield', 'Support access'],
-                          ]
-                        : role === 'headteacher'
-                          ? [
-                              ['calendar', 'Attendance'],
-                              ['check', 'Approvals'],
-                              ['chart', 'Reports'],
-                            ]
-                          : role === 'parent'
-                            ? [
-                                ['users', 'My children'],
-                                ['award', 'Results'],
-                                ['wallet', 'Fees & payments'],
-                              ]
-                            : role === 'student'
-                              ? [
-                                  ['clock', 'My timetable'],
-                                  ['clipboard', 'Assignments'],
-                                  ['award', 'My results'],
-                                ]
-                              : [
-                                  ['users', 'Students'],
-                                  ['calendar', 'Staff'],
-                                  ['chart', 'Reports'],
-                                ]
-                ).map(([icon = 'grid', label = '']) => (
-                  <button
-                    key={label}
-                    onClick={() => {
-                      setView(label)
-                      setCreateOpen(false)
-                    }}
-                  >
-                    <Glyph name={icon} />
-                    <span>{label}</span>
-                    <Glyph name="arrow" size={15} />
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
       </div>
     </WorkspaceContext.Provider>
   )

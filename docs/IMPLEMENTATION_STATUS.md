@@ -1,8 +1,20 @@
 # Rendo implementation status
 
-Last updated: 30 December 2026
+Last updated: 1 January 2027
 
 This is an evidence-based status ledger. A screen or specification is not proof that a production workflow is complete.
+
+## Current Phase 1a addendum (supersedes older historical rows where they conflict)
+
+- Original migrations 0001–0005 remain unchanged; Supabase CLI copies plus forward migrations 0006–0013 establish the Auth/RLS/server security boundary.
+- Email/phone password sign-in, signup/verification, password recovery, encrypted HttpOnly sessions, TOTP enrollment/challenge/verification and server command endpoints have been authored.
+- A guarded synthetic seed creates five fictional schools with 500, 750, 1,000, 1,250 and 1,500 learners (5,000 total).
+- Hosted Phase 1a security SQL tests passed after the final privilege changes; Supabase security advisor returned zero lints.
+- Local Supabase reset/CI and application build/type/lint/unit/smoke checks are still pending. Real SMTP/SMS and TOTP browser journeys are not yet verified.
+- The restricted server-login password and session-cookie secret have not been provisioned. No application-to-database connection has been attempted.
+- Temporary hosted project use is explicitly authorised only for synthetic-data integration tests; see `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md`.
+- Phase 1b module switches, subscriptions, support-access grants and full-export request/approval workflows remain deferred.
+- The five-school seed was moved from Phase 2 into Phase 1a by explicit founder request; persistent student CRUD and ID-card workflows remain Phase 2.
 
 | Domain | Implemented in this branch | Still required before production |
 |---|---|---|
@@ -36,12 +48,12 @@ Use `docs/claude/REMAINING_FEATURES_HANDOFF.md` as the ordered implementation ba
 
 ## Current implementation rules
 
-- Keep all work on feat/core-foundation-and-competitor-research until the branch is reviewed.
-- Apply migrations only to disposable CI databases until explicitly approved; do not apply them to production.
+- Current Phase 1a work is on `phase-1a/supabase-auth-security`; open a PR for Claude audit and founder review, and never merge it.
+- Apply migrations to fresh local Supabase in CI and to the single founder-authorised temporary hosted test project only; never apply them to production.
 - Do not label previews as persisted production functionality.
 - Never generate a replacement student number when reprinting an identity card.
 - Do not encode student personal data in QR payloads.
-- Before wiring live services, implement and verify authentication, trusted tenant context, permission checks and a database runtime role that cannot bypass RLS.
+- Before production, verify Auth provider configuration, provision the restricted runtime credential in server secrets, test the web database connection and exercise all privileged flows end-to-end.
 - For every domain, track migration, domain rules, server operations, UI, permissions, audit, tests and operational requirements separately.
 
 
