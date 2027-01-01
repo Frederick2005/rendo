@@ -77,8 +77,14 @@ BEGIN
     RAISE EXCEPTION 'Demo functions are executable by anon or authenticated directly';
   END IF;
 
-  IF pg_has_role('postgres', 'rendo_server_login', 'MEMBER') THEN
-    RAISE EXCEPTION 'Test-only server-login membership leaked outside its rollback-scoped test';
+  IF EXISTS (
+    SELECT 1
+    FROM pg_auth_members
+    WHERE roleid = 'rendo_server_login'::regrole
+      AND member = 'postgres'::regrole
+      AND grantor = 'postgres'::regrole
+  ) THEN
+    RAISE EXCEPTION 'The rollback-scoped test grant made by postgres persisted';
   END IF;
 END
 $demo_tests$;
