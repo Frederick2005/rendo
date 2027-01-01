@@ -13,6 +13,7 @@ DECLARE
   v_school record;
   v_school_id uuid;
   v_year_id uuid;
+  v_subscription_id uuid;
   v_first_names text[] := ARRAY[
     'Amina','Brian','Cynthia','Daniel','Esther','Faridah','Grace','Hassan','Irene','Joel',
     'Kevin','Lydia','Moses','Nadia','Oliver','Patricia','Quincy','Rita','Samuel','Tracy',
@@ -56,6 +57,30 @@ BEGIN
     SELECT v_school_id, module_key, is_core
     FROM public.module_catalog
     ON CONFLICT (school_id, module_key) DO NOTHING;
+
+    INSERT INTO public.school_subscriptions (
+      school_id, plan_id, status, started_at, current_period_start,
+      current_period_end, grace_ends_at, read_only_until
+    )
+    SELECT
+      v_school_id, p.id, 'active', now(), now(),
+      timestamptz '2027-12-31 23:59:59+03',
+      timestamptz '2028-01-14 23:59:59+03',
+      timestamptz '2028-01-28 23:59:59+03'
+    FROM public.subscription_plans AS p
+    WHERE p.plan_key = 'demo'
+    RETURNING id INTO v_subscription_id;
+
+    IF v_subscription_id IS NULL THEN
+      RAISE EXCEPTION 'Rendo demo subscription plan is missing';
+    END IF;
+
+    INSERT INTO public.subscription_events (
+      school_id, subscription_id, event_key, new_status, reason
+    ) VALUES (
+      v_school_id, v_subscription_id, 'demo.subscription.activated', 'active',
+      'Synthetic demo subscription for local and hosted test environments'
+    );
 
     INSERT INTO public.academic_years (school_id, name, start_date, end_date, status)
     VALUES (v_school_id, '2027', DATE '2027-01-01', DATE '2027-12-31', 'active')
