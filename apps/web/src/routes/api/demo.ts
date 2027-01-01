@@ -7,9 +7,10 @@ export const Route = createFileRoute('/api/demo')({
         try {
           const { listDemoSchools } = await import('../../server/demo-data.server')
           const schools = await listDemoSchools()
-          return Response.json({ schools }, {
-            headers: { 'Cache-Control': 'no-store', Vary: 'Accept' },
-          })
+          return Response.json(
+            { schools },
+            { headers: { 'Cache-Control': 'no-store', Vary: 'Accept' } },
+          )
         } catch {
           return Response.json(
             { error: 'Demo schools could not be loaded. Please retry.' },
