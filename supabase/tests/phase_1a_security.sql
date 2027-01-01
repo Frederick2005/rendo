@@ -679,6 +679,7 @@ BEGIN
   WHERE school_id = v_school_created;
 
   PERFORM set_config('app.requested_school_id', v_school_created::text, true);
+  PERFORM set_config('request.headers', jsonb_build_object('x-school-id', v_school_created)::text, true);
   INSERT INTO public.students (
     school_id, first_name, last_name, date_of_birth, sex, status, admission_date, admission_number
   )
