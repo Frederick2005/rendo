@@ -96,6 +96,8 @@ CREATE POLICY academic_years_demo_read_for_function_owner
     )
   );
 
+GRANT CREATE ON SCHEMA public TO rendo_function_owner;
+
 CREATE OR REPLACE FUNCTION public.rendo_demo_schools()
 RETURNS TABLE (
   school_id uuid,
@@ -241,3 +243,5 @@ COMMENT ON FUNCTION public.rendo_demo_schools() IS
   'Read-only public catalogue for explicitly synthetic Rendo demo schools only.';
 COMMENT ON FUNCTION public.rendo_demo_students(uuid, text, integer, integer) IS
   'Read-only paginated learner list for explicitly synthetic Rendo demo schools only.';
+
+REVOKE CREATE ON SCHEMA public FROM rendo_function_owner;
