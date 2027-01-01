@@ -503,7 +503,41 @@ BEGIN
   END IF;
   IF p_event_key NOT IN ('charge.failed', 'charge.cancelled')
      OR p_tx_ref IS NULL OR p_provider_transaction_id IS NULL
-     OR p_provider_event_id IS NULL OR p_payload_sha256 !~ '^[0-9a-f]{64}
+     OR p_provider_event_id IS NULL
+     OR p_payload_sha256 !~ '^[0-9a-f]{64}$' THEN
+    RAISE EXCEPTION 'invalid verified failed payment data';
+  END IF;
+
+  SELECT * INTO v_attempt
+  FROM public.platform_payment_attempts
+  WHERE tx_ref = p_tx_ref AND provider_key = 'flutterwave'
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'payment attempt not found'; END IF;
+  IF v_attempt.status = 'successful' THEN
+    RAISE EXCEPTION 'a successful payment cannot be marked failed' USING ERRCODE = '23514';
+  END IF;
+  IF v_attempt.status = 'failed'
+     AND v_attempt.provider_transaction_id = p_provider_transaction_id THEN
+    RETURN v_attempt.id;
+  END IF;
+
+  INSERT INTO public.platform_payment_events (
+    provider_key, provider_event_id, tx_ref, event_key, payload_sha256, processed_at
+  ) VALUES (
+    'flutterwave', p_provider_event_id, p_tx_ref, p_event_key, p_payload_sha256, now()
+  );
+
+  UPDATE public.platform_payment_attempts
+  SET status = 'failed',
+      provider_transaction_id = p_provider_transaction_id,
+      updated_at = now()
+  WHERE id = v_attempt.id;
+
+  RETURN v_attempt.id;
+END
+$function$;
+ALTER FUNCTION app_private.mark_subscription_payment_failed(text, text, text, text, text)
+  OWNER TO rendo_function_owner;
 
 REVOKE ALL ON FUNCTION app_private.issue_subscription_invoice(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app_private.create_subscription_payment_attempt(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated;
