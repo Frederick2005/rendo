@@ -16,5 +16,7 @@ public_key="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
 
 export SUPABASE_URL="$API_URL"
 export SUPABASE_PUBLISHABLE_KEY="$public_key"
+export VITE_SUPABASE_URL="$API_URL"
+export VITE_SUPABASE_PUBLISHABLE_KEY="$public_key"
 
 exec pnpm dev
