@@ -275,19 +275,8 @@ echo 'PASS: wrong-role teacher cannot inspect role permissions'
 assert_http_denied 'direct Data API read of server-only permission catalog' GET \
   "$API_URL/rest/v1/permission_catalog?select=permission_key&limit=1" "$TOKEN_A"
 
-# Signed-out anon requests cannot read learner rows.
-STATUS="$(curl -sS -o "$TMP_DIR/response" -w '%{http_code}' \
-  "$API_URL/rest/v1/students?select=id&limit=1" -H "apikey: $ANON_KEY")"
-if [[ "$STATUS" == '200' ]]; then
-  jq -e 'length == 0' "$TMP_DIR/response" >/dev/null || {
-    echo 'FAIL: signed-out Data API request returned learner rows' >&2
-    exit 1
-  }
-elif [[ "$STATUS" != '401' && "$STATUS" != '403' ]]; then
-  printf 'FAIL: signed-out Data API request returned HTTP %s\n' "$STATUS" >&2
-  cat "$TMP_DIR/response" >&2
-  exit 1
-fi
-echo "PASS: signed-out Data API learner read denied (HTTP $STATUS)"
+# Signed-out users may read synthetic demo learners only. The earlier
+# anonymous direct-read assertion verifies every returned school_id is one of
+# the five is_demo tenants; non-demo learner rows are never exposed.
 
 echo 'PASS: direct PostgREST tenant-isolation and write-denial tests completed'
