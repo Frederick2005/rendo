@@ -406,52 +406,57 @@ END
 $second_tenant_tests$;
 RESET ROLE;
 
--- Anonymous clients can read only the explicitly synthetic demo dataset.
--- They cannot read private settings or mutate any school table.
+-- Anonymous clients must not be able to read any school data or call demo RPCs.
 SET LOCAL ROLE anon;
 DO $anon_tests$
 DECLARE
-  v_count integer;
-  v_plan text;
-  v_failed boolean := false;
+  v_failed boolean;
 BEGIN
-  SELECT count(*) INTO v_count FROM public.schools;
-  IF v_count <> 5 THEN RAISE EXCEPTION 'Anonymous role expected exactly five demo schools, got %', v_count; END IF;
-
-  SELECT count(*) INTO v_count FROM public.students;
-  IF v_count <> 5000 THEN RAISE EXCEPTION 'Anonymous role expected 5,000 synthetic learners, got %', v_count; END IF;
-
-  SELECT count(*) INTO v_count
-  FROM public.rendo_demo_modules(current_setting('test.school_a')::uuid);
-  IF v_count <> 13 THEN
-    RAISE EXCEPTION 'Anonymous role expected 13 database-backed demo modules, got %', v_count;
+  IF has_table_privilege('anon', 'public.schools', 'SELECT')
+     OR has_table_privilege('anon', 'public.students', 'SELECT')
+     OR has_table_privilege('anon', 'public.student_enrolments', 'SELECT')
+     OR has_table_privilege('anon', 'public.school_settings', 'SELECT')
+     OR has_table_privilege('anon', 'public.school_modules', 'SELECT')
+     OR has_table_privilege('anon', 'public.school_subscriptions', 'SELECT') THEN
+    RAISE EXCEPTION 'Anonymous role retains SELECT privilege on school data';
   END IF;
-
-  SELECT plan_key INTO v_plan
-  FROM public.rendo_demo_subscription(current_setting('test.school_a')::uuid);
-  IF v_plan IS DISTINCT FROM 'demo' THEN
-    RAISE EXCEPTION 'Anonymous demo subscription preview returned an unexpected plan';
-  END IF;
-
-  SELECT count(*) INTO v_count
-  FROM public.rendo_demo_modules('00000000-0000-0000-0000-000000000000'::uuid);
-  IF v_count <> 0 THEN
-    RAISE EXCEPTION 'Anonymous demo module RPC exposed a non-demo school';
-  END IF;
-
-  BEGIN
-    PERFORM school_id FROM public.school_settings LIMIT 1;
-  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
-  END;
-  IF NOT v_failed THEN RAISE EXCEPTION 'Anonymous private school_settings read unexpectedly succeeded'; END IF;
 
   v_failed := false;
   BEGIN
-    INSERT INTO public.students (school_id, first_name, last_name, status, admission_date)
-    VALUES (current_setting('test.school_a')::uuid, 'Anonymous', 'Write', 'enrolled', DATE '2027-01-01');
-  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+    PERFORM 1 FROM public.schools LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
   END;
-  IF NOT v_failed THEN RAISE EXCEPTION 'Anonymous direct student INSERT unexpectedly succeeded'; END IF;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Anonymous role unexpectedly read schools';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM 1 FROM public.students LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Anonymous role unexpectedly read learner rows';
+  END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM 1 FROM public.student_enrolments LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Anonymous role unexpectedly read enrolments';
+  END IF;
+
+  IF to_regprocedure('public.rendo_demo_schools()') IS NOT NULL
+     OR to_regprocedure('public.rendo_demo_students(uuid,text,integer,integer)') IS NOT NULL
+     OR to_regprocedure('public.rendo_demo_modules(uuid)') IS NOT NULL
+     OR to_regprocedure('public.rendo_demo_subscription(uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Anonymous public demo RPCs remain installed';
+  END IF;
 END
 $anon_tests$;
 RESET ROLE;
