@@ -1,4 +1,5 @@
 import { loadAuthContext, sessionSummary } from './auth-context.server'
+import { safeServerError } from '../errors.server'
 import {
   authSessionCookie,
   clearAuthSessionCookie,
@@ -224,8 +225,7 @@ export async function handleAuthAction(request: Request) {
 
     return json({ error: 'Unknown authentication action' }, 400, refreshHeaders)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Authentication request failed'
-    const status = message.includes('temporarily unavailable') ? 503 : 400
-    return json({ error: message }, status)
+    const safe = safeServerError(error, 'authentication request')
+    return json({ error: safe.message }, safe.status)
   }
 }

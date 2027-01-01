@@ -1,5 +1,6 @@
 import { loadAuthContext } from '../auth/auth-context.server'
 import { isSameOriginRequest } from '../auth/session.server'
+import { safeServerError } from '../errors.server'
 import {
   acceptSchoolInvitation,
   approveSchoolCreation,
@@ -55,18 +56,6 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   const value: unknown = await request.json()
   if (!isRecord(value)) throw new Error('Invalid request body')
   return value
-}
-
-function errorStatus(error: unknown) {
-  if (typeof error === 'object' && error !== null && 'code' in error) {
-    const code = (error as { code?: unknown }).code
-    if (code === '42501') return 403
-    if (code === '23505') return 409
-  }
-  const message = error instanceof Error ? error.message : ''
-  if (message.includes('temporarily unavailable')) return 503
-  if (message.includes('Authentication is required')) return 401
-  return 400
 }
 
 export async function handleCommandRequest(request: Request) {
@@ -414,19 +403,7 @@ export async function handleCommandRequest(request: Request) {
         return json({ error: 'Unknown server command' }, 400, refreshHeaders)
     }
   } catch (error) {
-    const status = errorStatus(error)
-    const message =
-      status === 403
-        ? 'You do not have permission to perform this operation'
-        : status === 409
-          ? 'The requested record already exists'
-          : status === 503
-            ? 'The service is temporarily unavailable'
-            : status === 401
-              ? 'Authentication is required'
-              : error instanceof Error
-                ? error.message
-                : 'The operation could not be completed'
-    return json({ error: message }, status, refreshHeaders)
+    const safe = safeServerError(error, 'school command')
+    return json({ error: safe.message }, safe.status, refreshHeaders)
   }
 }

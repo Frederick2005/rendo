@@ -6,6 +6,7 @@ import {
   unsealAuthSession,
 } from '../apps/web/src/server/auth/session.server'
 import { normalizeSignInIdentifier } from '../apps/web/src/server/auth/supabase-auth.server'
+import { safeServerError } from '../apps/web/src/server/errors.server'
 
 const session = {
   accessToken: 'access-token-that-must-not-be-readable',
@@ -99,5 +100,38 @@ describe('Auth identifier validation', () => {
   it('rejects local-format phone numbers and malformed identifiers', () => {
     expect(() => normalizeSignInIdentifier('0700123456')).toThrow()
     expect(() => normalizeSignInIdentifier('not-an-identifier')).toThrow()
+  })
+})
+
+describe('safe server error responses', () => {
+  it('logs diagnostic details without returning them to the client', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const secret = 'postgres connection string and private SQL detail'
+    const result = safeServerError(new Error(secret), 'school command')
+
+    expect(result).toEqual({
+      status: 400,
+      message: 'The request could not be completed. Check the supplied details.',
+    })
+    expect(JSON.stringify(result)).not.toContain(secret)
+    expect(log).toHaveBeenCalledWith('[rendo] school command failed', expect.any(Error))
+    log.mockRestore()
+  })
+
+  it('maps known permission, conflict and availability errors to safe messages', () => {
+    expect(safeServerError({ code: '42501', message: 'private table name' }, 'command')).toEqual({
+      status: 403,
+      message: 'You do not have permission to perform this operation.',
+    })
+    expect(safeServerError({ code: '23505', message: 'private constraint' }, 'command')).toEqual({
+      status: 409,
+      message: 'The requested record already exists.',
+    })
+    expect(
+      safeServerError(new Error('database temporarily unavailable: host xyz'), 'auth'),
+    ).toEqual({
+      status: 503,
+      message: 'The service is temporarily unavailable. Please retry.',
+    })
   })
 })

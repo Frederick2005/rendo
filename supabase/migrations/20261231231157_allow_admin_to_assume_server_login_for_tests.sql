@@ -1,5 +1,5 @@
--- Allow the managed database administrator to exercise the exact server-login role chain in tests.
--- This does not grant the application runtime role any table privileges.
-BEGIN;
-GRANT rendo_server_login TO postgres;
-COMMIT;
+-- Historical migration version retained for hosted migration-history continuity.
+-- The test-only GRANT was removed from production migrations. Its temporary
+-- role membership is now created only inside the rollback-scoped SQL test
+-- transaction in supabase/tests/phase_1a_security.sql.
+-- Existing hosted test databases are cleaned forward by the later security migration.

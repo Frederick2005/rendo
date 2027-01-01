@@ -10,40 +10,24 @@ eval "$(supabase status -o env)"
 : "${ANON_KEY:?Supabase ANON_KEY was not returned by supabase status}"
 : "${SERVICE_ROLE_KEY:?Supabase SERVICE_ROLE_KEY was not returned by supabase status}"
 
-DEMO_SCHOOLS_JSON="$(curl -sS --fail-with-body -X POST "$API_URL/rest/v1/rpc/rendo_demo_schools" \
-  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" \
-  -H 'Content-Type: application/json' -d '{}')"
-DEMO_SCHOOL_COUNT="$(jq 'length' <<<"$DEMO_SCHOOLS_JSON")"
-DEMO_STUDENT_COUNT="$(jq '[.[].student_count] | add' <<<"$DEMO_SCHOOLS_JSON")"
-DEMO_SCHOOL_ID="$(jq -er '.[0].school_id' <<<"$DEMO_SCHOOLS_JSON")"
-DEMO_SCHOOL_IDS_JSON="$(jq '[.[].school_id]' <<<"$DEMO_SCHOOLS_JSON")"
-if [[ "$DEMO_SCHOOL_COUNT" != '5' || "$DEMO_STUDENT_COUNT" != '5000' ]]; then
-  echo "FAIL: demo RPC returned $DEMO_SCHOOL_COUNT schools and $DEMO_STUDENT_COUNT learners" >&2
-  exit 1
-fi
-DEMO_STUDENTS_JSON="$(curl -sS --fail-with-body -X POST "$API_URL/rest/v1/rpc/rendo_demo_students" \
-  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" \
-  -H 'Content-Type: application/json' \
-  -d "$(jq -cn --arg school_id "$DEMO_SCHOOL_ID" '{p_school_id:$school_id,p_search:"",p_limit:25,p_offset:0}')")"
-if [[ "$(jq 'length' <<<"$DEMO_STUDENTS_JSON")" != '25' ]]; then
-  echo 'FAIL: demo student RPC did not return the requested 25-row page' >&2
-  exit 1
-fi
-DEMO_DIRECT_JSON="$(curl -sS --fail-with-body "$API_URL/rest/v1/students?select=id,school_id&limit=1000" \
+ANON_STUDENT_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \
+  "$API_URL/rest/v1/students?select=id&limit=1" \
   -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY")"
-if [[ "$(jq 'length' <<<"$DEMO_DIRECT_JSON")" != '1000' ]] ||
-   ! jq -e --argjson ids "$DEMO_SCHOOL_IDS_JSON" \
-     'all(.[]; .school_id as $id | ($ids | index($id)) != null)' <<<"$DEMO_DIRECT_JSON" >/dev/null; then
-  echo 'FAIL: anonymous direct student table read escaped the five synthetic demo schools' >&2
+if [[ "$ANON_STUDENT_STATUS" == '200' ]]; then
+  echo 'FAIL: anonymous learner table read was accepted' >&2
   exit 1
 fi
-DEMO_SETTINGS_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/school_settings?select=school_id&limit=1" \
-  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY")"
-if [[ "$DEMO_SETTINGS_STATUS" != '401' && "$DEMO_SETTINGS_STATUS" != '403' ]]; then
-  echo "FAIL: anonymous private school_settings read returned HTTP $DEMO_SETTINGS_STATUS" >&2
-  exit 1
-fi
-printf 'PASS: public demo RPC returned five schools, 5,000 learners and a 25-row student page; direct reads were RLS-limited to demo schools.\n'
+
+for rpc in rendo_demo_schools rendo_demo_students rendo_demo_modules rendo_demo_subscription; do
+  RPC_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$API_URL/rest/v1/rpc/$rpc" \
+    -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" \
+    -H 'Content-Type: application/json' -d '{}')"
+  if [[ "$RPC_STATUS" == '200' ]]; then
+    echo "FAIL: anonymous demo RPC $rpc remains callable" >&2
+    exit 1
+  fi
+done
+printf 'PASS: anonymous learner reads and all public demo RPCs are denied.\n'
 
 DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 TEST_PASSWORD='Rendo-Local-API-Test-Only-2027!'

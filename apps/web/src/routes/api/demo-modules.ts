@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { loadAuthContext } from '../../server/auth/auth-context.server'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -8,15 +9,22 @@ export const Route = createFileRoute('/api/demo-modules')({
       GET: async ({ request }) => {
         const schoolId = new URL(request.url).searchParams.get('schoolId') ?? ''
         if (!uuidPattern.test(schoolId)) {
-          return Response.json({ error: 'Invalid demo school identifier.' }, { status: 400 })
+          return Response.json({ error: 'Invalid school identifier.' }, { status: 400 })
         }
         try {
+          const loaded = await loadAuthContext(request)
+          const headers = new Headers({ 'Cache-Control': 'no-store', Vary: 'Cookie' })
+          if (loaded.cookieHeader) headers.set('Set-Cookie', loaded.cookieHeader)
+          if (!loaded.context) {
+            return Response.json({ error: 'Authentication is required.' }, { status: 401, headers })
+          }
           const { listDemoModules } = await import('../../server/demo-data.server')
-          const modules = await listDemoModules(schoolId)
-          return Response.json({ modules }, { headers: { 'Cache-Control': 'no-store' } })
-        } catch {
+          const modules = await listDemoModules(loaded.context, schoolId)
+          return Response.json({ modules }, { headers })
+        } catch (error) {
+          console.error('[rendo] authenticated demo modules failed', error)
           return Response.json(
-            { error: 'Demo module settings could not be loaded.' },
+            { error: 'School modules could not be loaded.' },
             { status: 503, headers: { 'Cache-Control': 'no-store' } },
           )
         }

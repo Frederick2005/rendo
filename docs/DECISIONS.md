@@ -29,6 +29,9 @@
 - D-026 (2027-01-01) Temporary test environment: the founder authorised one temporary hosted Supabase project for fake-data Phase 1a integration tests. It is not production; no paid add-ons or real user/school data. Local Supabase and GitHub Actions remain mandatory. See `docs/PHASE_1A_HOSTED_TEST_AUTHORIZATION.md`.
 - D-027 (2027-01-01) Synthetic seed timing: move the guarded seed for five fictional Ugandan schools (500–1,500 learners each) from Phase 2 into Phase 1a for demos and integration tests. This does not move persistent student CRUD or ID-card workflows into Phase 1a.
 
+- D-028 (2027-01-01) Workflow delivery order: persistent student registration/enrolment first, then staff and academic setup, then marks entry/approval/report cards, then attendance, then school fees. Marks are deliberately ahead of attendance. Each unit is a separate PR and waits for Claude's audit before the next begins.
+- D-029 (2027-01-01) Scope freeze: stop all new work on subscription billing, payments, plan pricing and the export pipeline until the founder explicitly reopens it. Payment processing remains disabled. Use synthetic test data only; do not introduce paid billing or live payment flows as part of the school-workflow phases.
+
 ## Superseded proposals (do not implement)
 - P-001 Better Auth for sign-in — rejected by D-004; use Supabase Auth.
 - P-002 (historical; superseded by D-004/D-020/D-023): offline screens with local storage and a sync interface, IDs created on the device, rows carry a version.

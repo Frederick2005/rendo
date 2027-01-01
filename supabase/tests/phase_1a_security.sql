@@ -3,6 +3,9 @@
 -- The transaction rolls back all Auth test users, memberships, invitations and requests.
 BEGIN;
 
+-- Test-only role membership, scoped to this disposable database run.
+GRANT rendo_server_login TO postgres;
+
 DO $demo_seed$
 DECLARE
   v_school_count integer;

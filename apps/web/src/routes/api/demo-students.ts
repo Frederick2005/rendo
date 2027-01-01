@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { loadAuthContext } from '../../server/auth/auth-context.server'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -23,26 +24,30 @@ export const Route = createFileRoute('/api/demo-students')({
           offsetValue > 1500
         ) {
           return Response.json(
-            { error: 'Invalid demo student query.' },
+            { error: 'Invalid learner query.' },
             { status: 400, headers: { 'Cache-Control': 'no-store' } },
           )
         }
 
         try {
+          const loaded = await loadAuthContext(request)
+          const headers = new Headers({ 'Cache-Control': 'no-store', Vary: 'Cookie' })
+          if (loaded.cookieHeader) headers.set('Set-Cookie', loaded.cookieHeader)
+          if (!loaded.context) {
+            return Response.json({ error: 'Authentication is required.' }, { status: 401, headers })
+          }
           const { listDemoStudents } = await import('../../server/demo-data.server')
-          const students = await listDemoStudents({
+          const students = await listDemoStudents(loaded.context, {
             schoolId,
             search,
             limit: limitValue,
             offset: offsetValue,
           })
+          return Response.json({ students }, { headers })
+        } catch (error) {
+          console.error('[rendo] authenticated demo learner list failed', error)
           return Response.json(
-            { students },
-            { headers: { 'Cache-Control': 'no-store', Vary: 'Accept' } },
-          )
-        } catch {
-          return Response.json(
-            { error: 'Demo learners could not be loaded. Please retry.' },
+            { error: 'Learners could not be loaded. Please retry.' },
             { status: 503, headers: { 'Cache-Control': 'no-store' } },
           )
         }
