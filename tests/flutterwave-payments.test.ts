@@ -4,10 +4,7 @@ import {
   handleFlutterwaveCallback,
   handleFlutterwaveWebhook,
 } from '../apps/web/src/server/payments/flutterwave.server'
-import {
-  withRendoPaymentRuntime,
-  type RuntimeTransaction,
-} from '../apps/web/src/server/db.server'
+import { withRendoPaymentRuntime, type RuntimeTransaction } from '../apps/web/src/server/db.server'
 
 vi.mock('../apps/web/src/server/db.server', () => ({
   withRendoPaymentRuntime: vi.fn(),
@@ -18,13 +15,15 @@ const fakeDatabase = { unsafe } as unknown as RuntimeTransaction
 const runtime = vi.mocked(withRendoPaymentRuntime)
 const providerFetch = vi.fn<typeof fetch>()
 
-function providerVerification(input: {
-  id?: number
-  txRef?: string
-  amount?: number
-  currency?: string
-  status?: string
-} = {}) {
+function providerVerification(
+  input: {
+    id?: number
+    txRef?: string
+    amount?: number
+    currency?: string
+    status?: string
+  } = {},
+) {
   return Response.json({
     status: 'success',
     data: {
