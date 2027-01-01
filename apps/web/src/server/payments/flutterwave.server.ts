@@ -161,38 +161,42 @@ async function verifyFlutterwaveTransaction(
 }
 
 async function applyVerifiedPayment(transaction: FlutterwaveVerifiedTransaction) {
-  return withRendoPaymentRuntime(async (database) => {
-    const attempts = await database.unsafe(
-      'SELECT * FROM app_private.get_subscription_payment_attempt_for_verification($1)',
-      [transaction.txRef],
-    )
-    const attempt = attempts[0]
-    if (!attempt) throw new Error('Subscription payment attempt was not found')
-    if (
-      Number(attempt.amount_minor) !== transaction.amountMinor ||
-      String(attempt.currency_code).trim().toUpperCase() !== transaction.currencyCode ||
-      String(attempt.provider_key) !== 'flutterwave'
-    ) {
-      throw new Error('Verified payment does not match the expected subscription invoice')
-    }
+  return withRendoPaymentRuntime(
+    async (database) => {
+      const attempts = await database.unsafe(
+        'SELECT * FROM app_private.get_subscription_payment_attempt_for_verification($1)',
+        [transaction.txRef],
+      )
+      const attempt = attempts[0]
+      if (!attempt) throw new Error('Subscription payment attempt was not found')
+      if (
+        Number(attempt.amount_minor) !== transaction.amountMinor ||
+        String(attempt.currency_code).trim().toUpperCase() !== transaction.currencyCode ||
+        String(attempt.provider_key) !== 'flutterwave'
+      ) {
+        throw new Error('Verified payment does not match the expected subscription invoice')
+      }
 
-    const paymentRows = await database.unsafe(
-      'SELECT app_private.mark_subscription_payment_verified($1, $2, $3, $4::bigint, $5, $6) AS payment_id',
-      [
-        transaction.txRef,
-        transaction.id,
-        `flutterwave:${transaction.id}:charge.completed`,
-        transaction.amountMinor,
-        transaction.currencyCode,
-        transaction.payloadSha256,
-      ],
-    )
-    const paymentId = paymentRows[0]?.payment_id
-    if (typeof paymentId !== 'string') {
-      throw new Error('Verified payment could not be recorded')
-    }
-    return paymentId
-  }, true, 'flutterwave')
+      const paymentRows = await database.unsafe(
+        'SELECT app_private.mark_subscription_payment_verified($1, $2, $3, $4::bigint, $5, $6) AS payment_id',
+        [
+          transaction.txRef,
+          transaction.id,
+          `flutterwave:${transaction.id}:charge.completed`,
+          transaction.amountMinor,
+          transaction.currencyCode,
+          transaction.payloadSha256,
+        ],
+      )
+      const paymentId = paymentRows[0]?.payment_id
+      if (typeof paymentId !== 'string') {
+        throw new Error('Verified payment could not be recorded')
+      }
+      return paymentId
+    },
+    true,
+    'flutterwave',
+  )
 }
 
 export async function verifyAndApplyFlutterwaveTransaction(transactionId: string) {
@@ -202,18 +206,22 @@ export async function verifyAndApplyFlutterwaveTransaction(transactionId: string
     return { status: 'successful', paymentId }
   }
   if (transaction.status === 'failed' || transaction.status === 'cancelled') {
-    await withRendoPaymentRuntime(async (database) => {
-      await database.unsafe(
-        'SELECT app_private.mark_subscription_payment_failed($1, $2, $3, $4, $5)',
-        [
-          transaction.txRef,
-          transaction.id,
-          `flutterwave:${transaction.id}:charge.${transaction.status}`,
-          transaction.status === 'failed' ? 'charge.failed' : 'charge.cancelled',
-          transaction.payloadSha256,
-        ],
-      )
-    }, true, 'flutterwave')
+    await withRendoPaymentRuntime(
+      async (database) => {
+        await database.unsafe(
+          'SELECT app_private.mark_subscription_payment_failed($1, $2, $3, $4, $5)',
+          [
+            transaction.txRef,
+            transaction.id,
+            `flutterwave:${transaction.id}:charge.${transaction.status}`,
+            transaction.status === 'failed' ? 'charge.failed' : 'charge.cancelled',
+            transaction.payloadSha256,
+          ],
+        )
+      },
+      true,
+      'flutterwave',
+    )
   }
   return { status: transaction.status, paymentId: null }
 }
@@ -258,7 +266,10 @@ export async function handleFlutterwaveWebhook(request: Request): Promise<Respon
     const result = await verifyAndApplyFlutterwaveTransaction(transactionId)
     return Response.json({ received: true, status: result.status }, { status: 200 })
   } catch {
-    return Response.json({ error: 'Payment verification is temporarily unavailable' }, { status: 503 })
+    return Response.json(
+      { error: 'Payment verification is temporarily unavailable' },
+      { status: 503 },
+    )
   }
 }
 

@@ -340,7 +340,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
         setSchoolId((current) =>
           current && next.some((item) => item.school_id === current)
             ? current
-            : next[0]?.school_id ?? null,
+            : (next[0]?.school_id ?? null),
         )
         setStatus('ready')
       })
@@ -405,7 +405,13 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                     </option>
                   ))}
                 </select>
-                <small>{status === 'ready' ? 'Live Supabase demo' : status === 'loading' ? 'Loading schools…' : 'Connection unavailable'}</small>
+                <small>
+                  {status === 'ready'
+                    ? 'Live Supabase demo'
+                    : status === 'loading'
+                      ? 'Loading schools…'
+                      : 'Connection unavailable'}
+                </small>
               </div>
               <Glyph name="chevron" size={15} />
             </div>
@@ -437,7 +443,13 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             </div>
             <div className="sidebar-footer">
               <span className={`status-dot ${status === 'error' ? 'is-error' : ''}`} />
-              <span>{status === 'ready' ? 'Supabase demo connected' : status === 'loading' ? 'Connecting to Supabase' : 'Demo database unavailable'}</span>
+              <span>
+                {status === 'ready'
+                  ? 'Supabase demo connected'
+                  : status === 'loading'
+                    ? 'Connecting to Supabase'
+                    : 'Demo database unavailable'}
+              </span>
               <span className="footer-version">v0.1 demo</span>
             </div>
           </div>
@@ -475,7 +487,9 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               <div className="profile-button">
                 <div className="avatar">{school?.school_name.charAt(0) ?? 'R'}</div>
                 <span>
-                  <strong>{school?.school_name.replace('Rendo Demo: ', '') ?? 'Demo workspace'}</strong>
+                  <strong>
+                    {school?.school_name.replace('Rendo Demo: ', '') ?? 'Demo workspace'}
+                  </strong>
                   <small>Public demo · read-only</small>
                 </span>
               </div>
@@ -487,7 +501,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             <span>Help & support&nbsp; · &nbsp;Privacy&nbsp; · &nbsp;Terms</span>
           </footer>
         </div>
-
       </div>
     </WorkspaceContext.Provider>
   )

@@ -14,12 +14,17 @@ function UnconnectedModule({ view }: { view: string }) {
         <div>
           <div className="module-eyebrow">DATABASE WORKFLOW NOT YET CONNECTED</div>
           <h1>{view}</h1>
-          <p>This module does not yet have a complete persisted workflow in the current delivery.</p>
+          <p>
+            This module does not yet have a complete persisted workflow in the current delivery.
+          </p>
         </div>
       </div>
       <div className="module-empty">
         <strong>No sample records are being shown.</strong>
-        <span>Rendo now displays only records returned by the database. This workspace will become available when its tables, permissions, server operations and tests are implemented.</span>
+        <span>
+          Rendo now displays only records returned by the database. This workspace will become
+          available when its tables, permissions, server operations and tests are implemented.
+        </span>
       </div>
     </section>
   )

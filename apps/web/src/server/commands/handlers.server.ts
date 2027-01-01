@@ -351,11 +351,7 @@ export async function handleCommandRequest(request: Request) {
       }
 
       case 'revoke-support-access': {
-        if (
-          !isUuid(body.schoolId) ||
-          !isUuid(body.grantId) ||
-          typeof body.reason !== 'string'
-        ) {
+        if (!isUuid(body.schoolId) || !isUuid(body.grantId) || typeof body.reason !== 'string') {
           throw new Error('Invalid support access revocation details')
         }
         const result = await revokeSupportAccess(context, {

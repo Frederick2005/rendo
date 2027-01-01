@@ -227,19 +227,15 @@ export async function getSchoolSubscription(context: AuthContext, schoolId: stri
 
 export async function listSubscriptionInvoices(context: AuthContext, schoolId: string) {
   return withRendoRuntime(context, schoolId, async (transaction) => {
-    return transaction.unsafe(
-      'SELECT * FROM app_private.list_subscription_invoices($1::uuid)',
-      [schoolId],
-    )
+    return transaction.unsafe('SELECT * FROM app_private.list_subscription_invoices($1::uuid)', [
+      schoolId,
+    ])
   })
 }
 
 export async function getSchoolModules(context: AuthContext, schoolId: string) {
   return withRendoRuntime(context, schoolId, async (transaction) => {
-    return transaction.unsafe(
-      'SELECT * FROM app_private.get_school_modules($1::uuid)',
-      [schoolId],
-    )
+    return transaction.unsafe('SELECT * FROM app_private.get_school_modules($1::uuid)', [schoolId])
   })
 }
 
@@ -255,19 +251,17 @@ export async function issueSubscriptionInvoice(context: AuthContext, schoolId: s
 
 export async function listSupportAccessRequests(context: AuthContext, schoolId: string) {
   return withRendoRuntime(context, schoolId, async (transaction) => {
-    return transaction.unsafe(
-      'SELECT * FROM app_private.list_support_access_requests($1::uuid)',
-      [schoolId],
-    )
+    return transaction.unsafe('SELECT * FROM app_private.list_support_access_requests($1::uuid)', [
+      schoolId,
+    ])
   })
 }
 
 export async function listSchoolExportRequests(context: AuthContext, schoolId: string) {
   return withRendoRuntime(context, schoolId, async (transaction) => {
-    return transaction.unsafe(
-      'SELECT * FROM app_private.list_school_export_requests($1::uuid)',
-      [schoolId],
-    )
+    return transaction.unsafe('SELECT * FROM app_private.list_school_export_requests($1::uuid)', [
+      schoolId,
+    ])
   })
 }
 

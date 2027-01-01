@@ -126,11 +126,47 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/health' | '/api/auth' | '/api/commands' | '/api/demo' | '/api/demo-students' | '/api/demo-modules' | '/api/demo-subscription' | '/api/payments/flutterwave/webhook' | '/api/payments/flutterwave/callback' | '/sign-in' | '/account/security'
+  fullPaths:
+    | '/'
+    | '/health'
+    | '/api/auth'
+    | '/api/commands'
+    | '/api/demo'
+    | '/api/demo-students'
+    | '/api/demo-modules'
+    | '/api/demo-subscription'
+    | '/api/payments/flutterwave/webhook'
+    | '/api/payments/flutterwave/callback'
+    | '/sign-in'
+    | '/account/security'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health' | '/api/auth' | '/api/commands' | '/api/demo' | '/api/demo-students' | '/api/demo-modules' | '/api/demo-subscription' | '/api/payments/flutterwave/webhook' | '/api/payments/flutterwave/callback' | '/sign-in' | '/account/security'
+  to:
+    | '/'
+    | '/health'
+    | '/api/auth'
+    | '/api/commands'
+    | '/api/demo'
+    | '/api/demo-students'
+    | '/api/demo-modules'
+    | '/api/demo-subscription'
+    | '/api/payments/flutterwave/webhook'
+    | '/api/payments/flutterwave/callback'
+    | '/sign-in'
+    | '/account/security'
   id:
-    '__root__' | '/' | '/health' | '/api/auth' | '/api/commands' | '/api/demo' | '/api/demo-students' | '/api/demo-modules' | '/api/demo-subscription' | '/api/payments/flutterwave/webhook' | '/api/payments/flutterwave/callback' | '/sign-in' | '/account/security'
+    | '__root__'
+    | '/'
+    | '/health'
+    | '/api/auth'
+    | '/api/commands'
+    | '/api/demo'
+    | '/api/demo-students'
+    | '/api/demo-modules'
+    | '/api/demo-subscription'
+    | '/api/payments/flutterwave/webhook'
+    | '/api/payments/flutterwave/callback'
+    | '/sign-in'
+    | '/account/security'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
