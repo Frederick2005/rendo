@@ -59,6 +59,21 @@ The guarded `supabase/seed.sql` refuses to run if any school already exists. It 
 
 These are synthetic records only. A hosted query verified unique student numbers and admission numbers within every school, and exactly one enrolment for each of the 5,000 learners. No real student, guardian, staff, medical, safeguarding or financial data is included. The seed creates no real Auth users or school staff accounts.
 
+## Live synthetic demo data connection (1 January 2027)
+
+The founder requested that the five seeded demo schools be visible from the application rather than duplicated in frontend constants.
+
+- Added read-only PostgREST RPCs `public.rendo_demo_schools()` and `public.rendo_demo_students(uuid,text,integer,integer)`.
+- The RPCs are `SECURITY INVOKER`; they do not use public `SECURITY DEFINER` functions. The Supabase security advisor reports zero lints after this change.
+- Anonymous SELECT grants are limited by RLS policies to active schools with the guarded `rendo-demo-` slug prefix. The grants cover only school metadata, academic structure and the synthetic student/enrolment rows needed by the demo. Anonymous INSERT/UPDATE/DELETE remain unavailable; membership, identity, finance and other sensitive tables are not exposed.
+- The public demo functions return only non-sensitive synthetic learner fields and enforce school ID validation, pagination caps and search-length limits.
+- The web server calls these RPCs using only the publishable key. No service-role or database credential is sent to the browser.
+- The workspace school selector, dashboard totals, latest learner list and paginated student directory are now populated from Supabase. Search runs against the database.
+- Modules without persisted database workflows no longer show their old in-memory sample rows or invented metrics; they show an explicit not-yet-connected state instead.
+- The public demo is read-only. Creating or editing learners still requires a real authenticated school membership and a separately tested server command; no anonymous write shortcut was added.
+
+Hosted verification: the demo school RPC returned five schools and 5,000 learners; the student RPC returned a 25-row page; anonymous direct table reads were RLS-limited to the synthetic demo records; anonymous write privileges remained absent; and the security advisor returned zero lints. The fresh local Supabase/PostgREST CI rerun remains the reproducibility gate.
+
 ## Reproducible local test
 
 Requires Docker and the Supabase CLI version pinned in CI.
