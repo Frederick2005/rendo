@@ -899,7 +899,7 @@ BEGIN
       'audit_events','platform_audit_events','outbox_events','student_id_settings',
       'user_mfa_security_state','school_subscriptions','subscription_invoices',
       'support_access_requests','support_access_grants','school_export_requests',
-      'school_export_artifacts'
+      'school_export_artifacts','subscription_events','support_access_events','school_export_events'
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'function owner has write access to % unapproved tables', v_count; END IF;
 
