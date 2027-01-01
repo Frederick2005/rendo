@@ -1,7 +1,7 @@
 import postgres from 'postgres'
 import type { AuthContext } from './auth/auth-context.server'
 
-export type RuntimeTransaction = Parameters<Parameters<ReturnType<typeof postgres>['begin']>[0]>[0]
+export type RuntimeTransaction = postgres.TransactionSql
 
 let database: ReturnType<typeof postgres> | undefined
 
