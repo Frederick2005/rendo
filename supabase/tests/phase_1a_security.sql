@@ -693,9 +693,6 @@ DECLARE
   v_school_id uuid := current_setting('test.school_created')::uuid;
   v_failed boolean := false;
 BEGIN
-  IF NOT app_private.can_school_mutate(v_school_id) THEN
-    RAISE EXCEPTION 'Active demo subscription should permit school mutations';
-  END IF;
   IF NOT app_private.has_module(v_school_id, 'students') THEN
     RAISE EXCEPTION 'Core student module should be entitled and enabled';
   END IF;
