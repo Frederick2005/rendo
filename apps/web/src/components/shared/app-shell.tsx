@@ -184,10 +184,8 @@ export interface DemoSchool {
 }
 type WorkspaceContextValue = {
   role: RoleId
-  setRole: (role: RoleId) => void
   view: string
   setView: (view: string) => void
-  openCreate: () => void
   schools: DemoSchool[]
   school: DemoSchool | null
   schoolId: string | null
@@ -355,7 +353,7 @@ function Glyph({ name, size = 18 }: { name: string; size?: number }) {
   )
 }
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
-  const [role, setRoleState] = useState<RoleId>('owner')
+  const role: RoleId = 'owner'
   const [view, setView] = useState('Overview')
   const [schools, setSchools] = useState<DemoSchool[]>([])
   const [schoolId, setSchoolId] = useState<string | null>(null)
@@ -395,18 +393,12 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   }, [reloadKey])
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [createOpen, setCreateOpen] = useState(false)
   const config = roleConfigs[role]
   const context = useMemo(
     () => ({
       role,
-      setRole: (next: RoleId) => {
-        setRoleState(next)
-        setView(roleConfigs[next].nav[0].label)
-      },
       view,
       setView,
-      openCreate: () => setCreateOpen(true),
       schools,
       school,
       schoolId,
@@ -556,25 +548,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             <span>Help & support&nbsp; · &nbsp;Privacy&nbsp; · &nbsp;Terms</span>
           </footer>
         </div>
-        {createOpen && (
-          <div
-            className="modal-backdrop"
-            role="presentation"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setCreateOpen(false)
-            }}
-          >
-            <section className="quick-modal" role="dialog" aria-modal="true" aria-labelledby="quick-title">
-              <button className="modal-close" onClick={() => setCreateOpen(false)} aria-label="Close">
-                <Glyph name="close" />
-              </button>
-              <div className="eyebrow">DEMO ACCESS</div>
-              <h2 id="quick-title">This demo is read-only</h2>
-              <p>School records are loaded live from Supabase. Creating or changing learner records requires an authenticated school account and a permitted server operation.</p>
-              <button className="button button-primary" onClick={() => setCreateOpen(false)}>Close</button>
-            </section>
-          </div>
-        )}
+
       </div>
     </WorkspaceContext.Provider>
   )
