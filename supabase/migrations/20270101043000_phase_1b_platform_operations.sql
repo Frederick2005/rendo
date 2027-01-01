@@ -572,12 +572,7 @@ DECLARE
   v_user_id uuid;
   v_request_id uuid;
 BEGIN
-  v_user_id := app_private.current_rendo_user_id();
-  IF v_user_id IS NULL OR NOT app_private.is_active_member(p_school_id)
-     OR NOT app_private.has_school_permission(p_school_id, 'exports.request')
-     OR app_private.requested_school_id() IS DISTINCT FROM p_school_id THEN
-    RAISE EXCEPTION 'school export request permission denied' USING ERRCODE = '42501';
-  END IF;
+  v_user_id := app_private.assert_actor_permission_and_mfa(p_school_id, 'exports.request', true);
   IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'export reason must be between 10 and 1,000 characters';
   END IF;
@@ -795,8 +790,17 @@ AS $function$
 DECLARE
   v_request_id uuid;
 BEGIN
-  IF NOT app_private.is_platform_support() THEN
-    RAISE EXCEPTION 'platform support role required' USING ERRCODE = '42501';
+  IF NOT app_private.is_platform_support() OR NOT app_private.requires_aal2() THEN
+    RAISE EXCEPTION 'platform support AAL2 session required' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.user_mfa_security_state AS mfa
+    WHERE mfa.user_id = app_private.current_rendo_user_id()
+      AND mfa.verified_totp_factor_count >= 2
+      AND mfa.verified_at >= now() - interval '24 hours'
+  ) THEN
+    RAISE EXCEPTION 'two verified TOTP factors must be attested by the server' USING ERRCODE = '42501';
   END IF;
   IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000
      OR p_duration_minutes NOT BETWEEN 15 AND 240
@@ -848,28 +852,25 @@ DECLARE
   v_user_id uuid;
   v_grant_id uuid;
 BEGIN
-  v_user_id := app_private.current_rendo_user_id();
-  IF v_user_id IS NULL OR NOT app_private.requires_aal2()
-     OR NOT app_private.has_school_permission(
-       (SELECT school_id FROM public.support_access_requests WHERE id = p_request_id),
-       'support.access.approve'
-     )
-     OR NOT EXISTS (
-       SELECT 1
-       FROM public.school_memberships AS m
-       JOIN public.membership_roles AS mr ON mr.membership_id = m.id AND mr.school_id = m.school_id
-       JOIN public.roles AS r ON r.id = mr.role_id AND r.school_id = mr.school_id
-       WHERE m.school_id = (SELECT school_id FROM public.support_access_requests WHERE id = p_request_id)
-         AND m.user_id = v_user_id AND m.status = 'active' AND r.role_key = 'owner'
-     ) THEN
-    RAISE EXCEPTION 'school owner AAL2 approval required' USING ERRCODE = '42501';
-  END IF;
-
   SELECT * INTO v_request
   FROM public.support_access_requests
   WHERE id = p_request_id AND status = 'pending'
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'support access request unavailable'; END IF;
+
+  v_user_id := app_private.assert_actor_permission_and_mfa(
+    v_request.school_id, 'support.access.approve', true
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.school_memberships AS m
+    JOIN public.membership_roles AS mr ON mr.membership_id = m.id AND mr.school_id = m.school_id
+    JOIN public.roles AS r ON r.id = mr.role_id AND r.school_id = mr.school_id
+    WHERE m.school_id = v_request.school_id
+      AND m.user_id = v_user_id AND m.status = 'active' AND r.role_key = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'school owner approval required' USING ERRCODE = '42501';
+  END IF;
 
   INSERT INTO public.support_access_grants (
     request_id, school_id, support_auth_user_id, approved_by_user_id,
@@ -918,17 +919,17 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'active support grant unavailable'; END IF;
 
-  v_user_id := app_private.current_rendo_user_id();
-  IF v_user_id IS NULL OR NOT app_private.requires_aal2()
-     OR NOT app_private.has_school_permission(v_grant.school_id, 'support.access.approve')
-     OR NOT EXISTS (
-       SELECT 1 FROM public.school_memberships AS m
-       JOIN public.membership_roles AS mr ON mr.membership_id = m.id AND mr.school_id = m.school_id
-       JOIN public.roles AS r ON r.id = mr.role_id AND r.school_id = mr.school_id
-       WHERE m.school_id = v_grant.school_id AND m.user_id = v_user_id
-         AND m.status = 'active' AND r.role_key = 'owner'
-     ) THEN
-    RAISE EXCEPTION 'school owner AAL2 approval required' USING ERRCODE = '42501';
+  v_user_id := app_private.assert_actor_permission_and_mfa(
+    v_grant.school_id, 'support.access.approve', true
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.school_memberships AS m
+    JOIN public.membership_roles AS mr ON mr.membership_id = m.id AND mr.school_id = m.school_id
+    JOIN public.roles AS r ON r.id = mr.role_id AND r.school_id = mr.school_id
+    WHERE m.school_id = v_grant.school_id AND m.user_id = v_user_id
+      AND m.status = 'active' AND r.role_key = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'school owner approval required' USING ERRCODE = '42501';
   END IF;
   IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 5 AND 500 THEN
     RAISE EXCEPTION 'revocation reason is required';
