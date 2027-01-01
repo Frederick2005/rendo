@@ -47,7 +47,7 @@ CREATE POLICY subscription_plans_demo_anon_read
       SELECT 1
       FROM public.school_subscriptions AS sub
       JOIN public.schools AS s ON s.id = sub.school_id
-      WHERE sub.plan_id = id AND s.is_demo = true
+      WHERE sub.plan_id = subscription_plans.id AND s.is_demo = true
     )
   );
 
