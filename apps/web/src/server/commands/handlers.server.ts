@@ -9,6 +9,14 @@ import {
   requestSchoolCreation,
   setSchoolModule,
   createSubscriptionCheckout,
+  getSchoolSubscription,
+  listSubscriptionInvoices,
+  getSchoolModules,
+  issueSubscriptionInvoice,
+  listSupportAccessRequests,
+  listSchoolExportRequests,
+  listPendingSchoolExports,
+  listPendingSupportAccessRequests,
   requestSchoolExport,
   approveSchoolExport,
   denySchoolExport,
@@ -159,6 +167,52 @@ export async function handleCommandRequest(request: Request) {
           membershipId: body.membershipId,
           roleKey: body.roleKey,
         })
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'get-school-subscription': {
+        if (!isUuid(body.schoolId)) throw new Error('Invalid school identifier')
+        const result = await getSchoolSubscription(context, body.schoolId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'list-subscription-invoices': {
+        if (!isUuid(body.schoolId)) throw new Error('Invalid school identifier')
+        const result = await listSubscriptionInvoices(context, body.schoolId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'get-school-modules': {
+        if (!isUuid(body.schoolId)) throw new Error('Invalid school identifier')
+        const result = await getSchoolModules(context, body.schoolId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'issue-subscription-invoice': {
+        if (!isUuid(body.schoolId)) throw new Error('Invalid school identifier')
+        const result = await issueSubscriptionInvoice(context, body.schoolId)
+        return json(result, 201, refreshHeaders)
+      }
+
+      case 'list-support-access-requests': {
+        if (!isUuid(body.schoolId)) throw new Error('Invalid school identifier')
+        const result = await listSupportAccessRequests(context, body.schoolId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'list-school-export-requests': {
+        if (!isUuid(body.schoolId)) throw new Error('Invalid school identifier')
+        const result = await listSchoolExportRequests(context, body.schoolId)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'list-pending-school-exports': {
+        const result = await listPendingSchoolExports(context)
+        return json(result, 200, refreshHeaders)
+      }
+
+      case 'list-pending-support-access-requests': {
+        const result = await listPendingSupportAccessRequests(context)
         return json(result, 200, refreshHeaders)
       }
 
